@@ -40,9 +40,12 @@ public static class VersionWindows
 
     public static bool Installable(VersionChoice c) => c.Release.AssetAvailable && c.Compatibility.CanInstall;
 
-    /// <summary>The newest full release in the Update window; nothing is "latest" among older versions.</summary>
+    /// <summary>
+    /// The newest full release this copy can install, in the Update window only; a newer release that is blocked
+    /// or has no file is not "latest", and nothing is among older versions.
+    /// </summary>
     public static bool IsLatest(IReadOnlyList<VersionChoice> side, VersionChoice choice, bool older) =>
-        !older && !choice.Prerelease && ReferenceEquals(side.FirstOrDefault(c => !c.Prerelease), choice);
+        !older && !choice.Prerelease && ReferenceEquals(side.FirstOrDefault(c => !c.Prerelease && Installable(c)), choice);
 
     public static string Title(bool older) => older ? "Magpie · Downgrade" : "Magpie · Update";
     public static string Heading(bool older) => older ? "Downgrade Magpie" : "Update Magpie";

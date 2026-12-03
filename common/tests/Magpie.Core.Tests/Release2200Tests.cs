@@ -69,6 +69,10 @@ public class Release2200Tests
         // 19.0.0 cannot be installed and 19.0.0-beta006 has no file: the beta 20.0.0-beta003 is the only choice.
         Assert.Equal("20.0.0-beta003", VersionWindows.Preselect(older)!.Release.Version.ToString());
         Assert.DoesNotContain(older, c => VersionWindows.IsLatest(older, c, older: true));
+        // A newer release that cannot be installed is not the latest one.
+        var blockedFirst = VersionWindows.Side([Choice("22.0.0", available: false), .. Catalogue], Current, false);
+        Assert.False(VersionWindows.IsLatest(blockedFirst, blockedFirst[0], false));
+        Assert.True(VersionWindows.IsLatest(blockedFirst, blockedFirst[1], false));
         Assert.Null(VersionWindows.Preselect(VersionWindows.Apply(older, true, 2)));
         Assert.Equal("21.0.0", VersionWindows.Preselect(newer, AppVersion.TryParse("21.0.0"))!.Release.Version.ToString());
     }
