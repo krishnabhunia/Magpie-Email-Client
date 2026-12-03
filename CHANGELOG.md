@@ -7,6 +7,13 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 22.0.0 (3 Dec 2026)
+<!-- closes: #165 -->
+### New
+- **Updating and downgrading are now two separate windows.** The **Update** window lists only versions newer than the one you run, with the filters **All**, **New Release** and **Beta Updates**; the newest release is already chosen. The **Downgrade** window lists only older versions, with **All Older Version**, **Old Beta Version** and **Old Release Version**. Each filter shows how many versions it holds.
+- **Where they open.** The **Update to vx.y.z** button in the title bar and **Settings → Updates → Update…** open the Update window. **Settings → Updates → Downgrade…** opens the Downgrade window; it does not open from the title bar.
+- **Fewer questions for a release, more for a step back.** A release update installs once you press **Update to vx.y.z**. A beta asks once more, and a downgrade always asks, saying what it will do. As before, mail, drafts, settings and sign-ins are backed up first, and after a downgrade the automatic checks pause until you press **Resume updates**.
+
 ## 21.0.1 (23 Nov 2026)
 <!-- closes: #163 -->
 ### Fixed

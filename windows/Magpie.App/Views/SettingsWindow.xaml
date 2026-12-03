@@ -1675,7 +1675,8 @@
                                 </Border>
                                 <WrapPanel Margin="0,14,0,0">
                                     <Button Style="{StaticResource Button.Primary}" Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" Margin="0,0,8,0" />
-                                    <Button Style="{StaticResource Button.Secondary}" Content="Choose version / Roll back" Command="{Binding OpenVersionHistoryCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" Margin="0,0,8,6" />
+                                    <Button x:Name="UpdateWindowButton" Style="{StaticResource Button.Secondary}" Content="Update…" Command="{Binding OpenUpdateWindowCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" Margin="0,0,8,6" />
+                                    <Button x:Name="DowngradeWindowButton" Style="{StaticResource Button.Secondary}" Content="Downgrade…" Command="{Binding OpenDowngradeWindowCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" Margin="0,0,8,6" />
                                     <Button Style="{StaticResource Button.Secondary}" Content="History / Restore" Command="{Binding OpenTransitionHistoryCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" Margin="0,0,8,6" />
                                     <Button Style="{StaticResource Button.Secondary}" Content="Cancel" Command="{Binding CancelDownloadCommand}" Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}" Margin="0,0,8,6" />
                                     <Button Style="{StaticResource Button.Secondary}" Content="Later" FontWeight="Normal" Command="{Binding LaterCommand}" Margin="0,0,8,0"
