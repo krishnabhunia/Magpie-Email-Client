@@ -253,7 +253,7 @@ public sealed partial class ComposeViewModel : ObservableObject
     public async Task SendAsync(DateTimeOffset? when)
     {
         if (Sending || _queued) return;
-        if (HoldSendForArchives()) return;   // design SM4: Send waits until compression finishes
+        if (HoldSendForArchives(when)) return;   // design SM4: Send waits until compression finishes
         PrepareFirstPartSubject();
         Sending = true;
         try
@@ -335,6 +335,14 @@ public sealed partial class ComposeViewModel : ObservableObject
     /// <summary>Closing with unsaved changes: Keep as draft, Discard, or Cancel (false = stay open).</summary>
     public async Task<bool> ConfirmCloseAsync()
     {
+        if (ArchivesBuilding && !_queued)
+        {
+            // Design SM4: a draft kept now would miss the archive still being built.
+            var wait = await Dialogs.Ask("Still compressing", "An archive for this message is still being built. Wait for it, or discard the message.", new[] { "Wait", "Discard" }, defaultButton: 0);
+            if (wait == "Discard") return DiscardAndClose();
+            Status = "Will be ready when compression finishes.";
+            return false;
+        }
         if (!Dirty || _queued) return true;
         var answer = await Dialogs.Ask("Keep this message?", "You haven't sent this message.", new[] { "Cancel", "Discard", "Keep as draft" });
         return answer switch

@@ -91,7 +91,7 @@ public partial class ComposeWindow : Window
         d.Html = Composer.TextToParagraphs($"Part {index} of {count}: {Path.GetFileName(part)}.\nSave all the parts in one folder, then open the .001 file with 7-Zip (Keka or The Unarchiver also work) to join them.")
                  + Composer.SignatureHtml(account, reply: false);
         var w = new ComposeWindow(d);
-        w._vm.SetPart(count, baseSubject, laterParts);
+        w._vm.SetPart(index, count, baseSubject, laterParts);
         w.Show();
         w.Activate();
         await w._vm.AddAttachmentsAsync(new[] { part });
@@ -141,7 +141,12 @@ public partial class ComposeWindow : Window
         App.ThemeChanged += OnThemeChanged;
     }
 
-    public bool HasUnsavedContent => _vm.Dirty;
+    public bool HasUnsavedContent => _vm.Dirty || _vm.ArchivesBuilding;
+
+    /// <summary>Temporary archives held by open compose windows (Settings → Clean now leaves them alone).</summary>
+    public static IReadOnlyList<string> OpenTemporaryPaths() =>
+        (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Windows
+            .OfType<ComposeWindow>().SelectMany(w => w._vm.TemporaryPaths).ToList() ?? new List<string>();
 
     /// <summary>Send later: the choices from the clock now, every time the menu opens.</summary>
     private void FillSendLater(MenuFlyout menu)

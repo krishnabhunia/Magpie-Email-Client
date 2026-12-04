@@ -59,7 +59,8 @@ public sealed partial class SettingsViewModel
     [RelayCommand]
     private void CleanSendTemp()
     {
-        var removed = E.CleanSendTempNow(_ => false);
+        var open = ComposeWindow.OpenTemporaryPaths();
+        var removed = E.CleanSendTempNow(folder => E.SendTemp.Holds(folder, open));
         RefreshSendStatus();
         SendTempInfo += removed == 0 ? " · nothing to clean" : $" · {removed} removed";
     }

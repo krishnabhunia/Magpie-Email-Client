@@ -573,7 +573,7 @@ public partial class ComposeViewModel : ObservableObject
         // Claim the send before any await, so a double-click or a repeating Ctrl+Enter can't queue it twice.
         if (AttachmentOperationBusy) { Status = "Finish attaching or uploading the file, then review and press Send."; return; }
         if (Sending || _queued || RevisionBusy) return;
-        if (HoldSendForArchives()) return;   // design SM4: Send waits until compression finishes
+        if (HoldSendForArchives(when, remindIfNoReply, archiveAfterSend)) return;   // design SM4: Send waits until compression finishes
         PrepareFirstPartSubject();
         if (archiveAfterSend && !CanSendAndArchive)
         {

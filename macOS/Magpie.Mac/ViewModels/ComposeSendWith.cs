@@ -8,8 +8,11 @@ public sealed partial class ComposeViewModel
 {
     private readonly List<CancellationTokenSource> _building = new();
     private int _failedArchives;
-    private bool _sendWhenReady;
+    private (bool Pending, DateTimeOffset? When) _sendWhenReady;
     private readonly List<string> _laterParts = new();
+    private readonly List<string> _buildingJobs = new();
+    private bool _carriesPart;
+    private int _partIndex = 1;
     private int _partCount;
     private string _partBase = "";
 
@@ -18,6 +21,7 @@ public sealed partial class ComposeViewModel
         var cts = new CancellationTokenSource();
         _building.Add(cts);
         var job = E.SendTemp.NewJob();
+        _buildingJobs.Add(job);
         var count = archive.Entries.Count;
         var progress = new Progress<double>(v => Status = v < 0
             ? $"{archive.FileName}: compressing {count} {(count == 1 ? "file" : "files")}… · {SendWithText.TemporaryChip}"
@@ -28,10 +32,10 @@ public sealed partial class ComposeViewModel
             if (_detached || _queued) { E.SendTemp.Discard(result.Files, E.OutboxWaiting); return; }
             if (result.Files.Count > 1)
             {
-                _partCount = result.Files.Count;
-                _laterParts.AddRange(result.Files.Skip(1));
-                await AddAttachmentsAsync(result.Files.Take(1));
-                Status = $"{archive.FileName} is in {_partCount} parts: this email carries part 1; the others open in new emails after you send.";
+                var parts = result.Files.ToList();
+                if (!_carriesPart) { _carriesPart = true; await AddAttachmentsAsync(parts.Take(1)); parts.RemoveAt(0); }
+                _laterParts.AddRange(parts);
+                Status = $"{archive.FileName} is in {result.Files.Count} parts: one part per email; the next ones open in new emails after you send.";
             }
             else
             {
@@ -43,21 +47,22 @@ public sealed partial class ComposeViewModel
         {
             TryDelete(job);
             Status = "Compression cancelled.";
-            _sendWhenReady = false;
+            _sendWhenReady = default;
         }
         catch (Exception ex)
         {
             Log.Error("send with magpie: compress", ex);
             TryDelete(job);
             _failedArchives++;
-            _sendWhenReady = false;
+            _sendWhenReady = default;
             Status = "Could not compress: " + ex.Message;
         }
-        finally { _building.Remove(cts); }
-        if (_sendWhenReady && _building.Count == 0)
+        finally { _building.Remove(cts); _buildingJobs.Remove(job); }
+        if (_sendWhenReady.Pending && _building.Count == 0)
         {
-            _sendWhenReady = false;
-            await SendAsync(null);
+            var when = _sendWhenReady.When;
+            _sendWhenReady = default;
+            await SendAsync(when);
         }
     }
 
@@ -66,7 +71,9 @@ public sealed partial class ComposeViewModel
         try { if (Directory.Exists(job)) Directory.Delete(job, true); } catch (Exception ex) { Log.Warn("send with magpie: " + ex.Message); }
     }
 
-    private bool HoldSendForArchives()
+    public bool ArchivesBuilding => _building.Count > 0;
+
+    private bool HoldSendForArchives(DateTimeOffset? when)
     {
         if (_failedArchives > 0)
         {
@@ -75,14 +82,15 @@ public sealed partial class ComposeViewModel
             return true;
         }
         if (_building.Count == 0) return false;
-        _sendWhenReady = true;
+        _sendWhenReady = (true, when);
         Status = "Will send as soon as compression finishes.";
         return true;
     }
 
     private void PrepareFirstPartSubject()
     {
-        if (_partCount <= 1 || _partBase.Length > 0) return;
+        if (!_carriesPart || _laterParts.Count == 0 || _partBase.Length > 0) return;
+        _partCount = 1 + _laterParts.Count;
         _partBase = string.IsNullOrWhiteSpace(Subject) ? "Files" : Subject.Trim();
         Subject = SendWithText.PartSubject(_partBase, 1, _partCount);
     }
@@ -90,17 +98,24 @@ public sealed partial class ComposeViewModel
     private void OpenNextPart()
     {
         if (_laterParts.Count == 0 || From == null) return;
-        var index = _partCount - _laterParts.Count + 1;
+        var index = _partIndex + 1;
         Views.ComposeWindow.OpenPart(From, SelectedSender?.Address ?? "", To, Cc, Bcc, _partBase, index, _partCount, _laterParts[0], _laterParts.Skip(1).ToList());
     }
 
-    public void SetPart(int count, string baseSubject, IEnumerable<string> laterParts)
+    public void SetPart(int index, int count, string baseSubject, IEnumerable<string> laterParts)
     {
+        _partIndex = index;
+        _carriesPart = true;
         _partCount = count;
         _partBase = baseSubject;
         _laterParts.Clear();
         _laterParts.AddRange(laterParts);
     }
+
+    /// <summary>Temporary archives this window holds or is building (Settings → Clean now leaves them alone).</summary>
+    public IEnumerable<string> TemporaryPaths =>
+        Attachments.Where(a => !a.Carried && E.SendTemp.Owns(a.Path)).Select(a => a.Path).Concat(_laterParts)
+            .Concat(_buildingJobs.Select(j => Path.Combine(j, "building")));
 
     private void CancelArchives()
     {

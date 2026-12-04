@@ -844,6 +844,13 @@ public partial class ComposeWindow : Window
             _vm.Status = "Wait for the current send, attachment or restore operation to finish before closing.";
             return;
         }
+        if (_vm.ArchivesBuilding)
+        {
+            // Design SM4: a draft kept now would miss the archive; wait for it, or Cancel it on its card first.
+            e.Cancel = true;
+            _vm.Status = "Wait until compression finishes, or press Cancel on the archive card, before closing.";
+            return;
+        }
         if (!_vm.Dirty) return;
         e.Cancel = true;
         if (await AskToKeepAsync("Keep this message as a draft?\n\nYes — keep it (it goes to your Drafts folder; if you are offline it waits on this PC and uploads later).\nNo — discard it."))
@@ -873,7 +880,7 @@ public partial class ComposeWindow : Window
     }
 
     /// <summary>Has unsaved content or an in-flight operation that must settle before app exit or Windows logoff.</summary>
-    public bool HasUnsavedContent => !_forceClose && (_vm.Dirty || _vm.AttachmentOperationBusy || _vm.Sending || _vm.RevisionBusy);
+    public bool HasUnsavedContent => !_forceClose && (_vm.Dirty || _vm.AttachmentOperationBusy || _vm.Sending || _vm.RevisionBusy || _vm.ArchivesBuilding);
 
     /// <summary>Called when Magpie quits: asks about an unsent message first. False = the user cancelled quitting.</summary>
     public async Task<bool> CloseForExitAsync()
@@ -881,6 +888,11 @@ public partial class ComposeWindow : Window
         if (!_forceClose && (_vm.AttachmentOperationBusy || _vm.Sending || _vm.RevisionBusy))
         {
             _vm.Status = "Wait for the current send, attachment or restore operation to finish before closing.";
+            return false;
+        }
+        if (!_forceClose && _vm.ArchivesBuilding)
+        {
+            _vm.Status = "Wait until compression finishes, or press Cancel on the archive card, before closing.";
             return false;
         }
         if (!_forceClose && _vm.Dirty && !await AskToKeepAsync("Magpie is closing. Keep this message as a draft?\n\nYes — keep it (Drafts, or on this PC if offline).\nNo — discard it."))
