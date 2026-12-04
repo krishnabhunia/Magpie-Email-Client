@@ -253,6 +253,8 @@ public sealed partial class ComposeViewModel : ObservableObject
     public async Task SendAsync(DateTimeOffset? when)
     {
         if (Sending || _queued) return;
+        if (HoldSendForArchives()) return;   // design SM4: Send waits until compression finishes
+        PrepareFirstPartSubject();
         Sending = true;
         try
         {
@@ -273,6 +275,7 @@ public sealed partial class ComposeViewModel : ObservableObject
             Dirty = false;
             if (when != null) AppServices.Main?.ShowScheduled(id, sendAt, Subject);
             else AppServices.Main?.ShowUndo(id, undo, Subject);
+            OpenNextPart();   // design SM3: the next part of a split archive, in its own email
             CloseRequested?.Invoke();
         }
         catch (Exception ex)
@@ -322,9 +325,12 @@ public sealed partial class ComposeViewModel : ObservableObject
     public void Detach()
     {
         _detached = true;
+        CancelArchives();
         _engine.Settings.Changed -= OnSettingsChanged;
         if (_draft.LocalDraftId is { } local) _engine.ReleaseLocalDraft(local);
     }
+
+    private bool DiscardAndClose() { DiscardTemporaryArchives(); return true; }
 
     /// <summary>Closing with unsaved changes: Keep as draft, Discard, or Cancel (false = stay open).</summary>
     public async Task<bool> ConfirmCloseAsync()
@@ -334,7 +340,7 @@ public sealed partial class ComposeViewModel : ObservableObject
         return answer switch
         {
             "Keep as draft" => await SaveDraftAsync(),
-            "Discard" => true,
+            "Discard" => DiscardAndClose(),
             _ => false,
         };
     }

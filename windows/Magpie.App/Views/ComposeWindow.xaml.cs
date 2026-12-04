@@ -134,6 +134,47 @@ public partial class ComposeWindow : Window
         Show(d, null);
     }
 
+    /// <summary>
+    /// Design SM4: "Send with Magpie" from File Explorer — a new message from <paramref name="account"/> that opens at
+    /// once with the files attached as they are; each archive shows a card while it is built, then is attached.
+    /// </summary>
+    public static void OpenForSendWith(Account account, Magpie.Core.SendWith.SendPlan plan, Magpie.Core.SendWith.ArchiveTools tools)
+    {
+        if (AppServices.Updates?.IsProfileFrozen == true) return;
+        var d = new Draft { AccountId = account.Id, Mode = ComposeMode.New };
+        d.Html = "<p><br></p>" + Composer.SignatureHtml(account, reply: false);
+        StartFresh(d);
+        var w = new ComposeWindow(d, null);
+        w.Show();
+        w.Activate();
+        if (plan.SeparateFiles.Count > 0) w._vm.AddAttachments(plan.SeparateFiles);
+        foreach (var a in plan.Archives) w._vm.BuildArchive(a, tools);
+    }
+
+    /// <summary>Design SM3: part <paramref name="index"/> of <paramref name="count"/> of a split archive, to the same people.</summary>
+    public static void OpenPart(Account account, string senderAddress, string to, string cc, string bcc, string baseSubject,
+        int index, int count, string part, IReadOnlyList<string> laterParts)
+    {
+        var d = new Draft
+        {
+            AccountId = account.Id, Mode = ComposeMode.New, SenderAddress = senderAddress, To = to, Cc = cc, Bcc = bcc,
+            Subject = Magpie.Core.SendWith.SendWithText.PartSubject(baseSubject, index, count),
+        };
+        var file = System.IO.Path.GetFileName(part);
+        d.Html = ComposeViewModel.TextToParagraphs($"Part {index} of {count}: {file}.\nSave all the parts in one folder, then open the .001 file with 7-Zip or WinRAR to join them.")
+                 + Composer.SignatureHtml(account, reply: false);
+        StartFresh(d);
+        var w = new ComposeWindow(d, null);
+        w._vm.SetPart(index, count, baseSubject, laterParts);
+        w.Show();
+        w.Activate();
+        w._vm.AddAttachments(new[] { part });
+    }
+
+    /// <summary>Temporary archives held by open compose windows (Settings → Clean now leaves them alone).</summary>
+    public static IReadOnlyList<string> OpenTemporaryPaths() =>
+        Application.Current.Windows.OfType<ComposeWindow>().SelectMany(w => w._vm.TemporaryPaths).ToList();
+
     /// <summary>Design CW1: a message started now (not a reopened draft) gets the account's "Replies go to" and,
     /// when Settings → General → Writing emails says so, a read-receipt request.</summary>
     private static void StartFresh(Draft d)

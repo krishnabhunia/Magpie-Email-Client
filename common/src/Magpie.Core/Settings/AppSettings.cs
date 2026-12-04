@@ -544,6 +544,8 @@ public sealed class AppSettings
     public EmailWindowPlacement EmailWindow { get; set; } = new();
     /// <summary>Design CW1: Settings → General → Writing emails.</summary>
     public ComposeDefaults Compose { get; set; } = new();
+    /// <summary>Design SM5: Settings → Right-click menu ("Send with Magpie" in File Explorer / Finder).</summary>
+    public Magpie.Core.SendWith.SendWithSettings SendWithMagpie { get; set; } = new();
     public SidebarState Sidebar { get; set; } = new();
     public Appearance Appearance { get; set; } = new();
     public TypographySettings Typography { get; set; } = new();
@@ -637,6 +639,7 @@ public sealed class SettingsStore
         (s.ComposeWindow ??= new()).Normalise();
         (s.EmailWindow ??= new()).Normalise();
         (s.Compose ??= new()).Normalise();
+        (s.SendWithMagpie ??= new()).Normalise();
         s.Sidebar ??= new();
         s.Sidebar.Normalise();
         s.Appearance ??= new();

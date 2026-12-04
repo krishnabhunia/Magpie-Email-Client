@@ -78,6 +78,19 @@ jobs:
             exit 1
           }
 
+      # Design SM3: 7-Zip (LGPL) goes inside Magpie.exe for 7Z, TAR.XZ and password-protected archives.
+      # The Windows runner image has 7-Zip installed; a missing copy only means the release uses an installed 7-Zip.
+      - name: Bundle 7-Zip for Send with Magpie
+        shell: pwsh
+        run: |
+          $src = Join-Path $env:ProgramFiles '7-Zip'
+          $dst = 'windows/Magpie.App/Tools/7-Zip'
+          if ((Test-Path "$src/7z.exe") -and (Test-Path "$src/7z.dll")) {
+            New-Item -ItemType Directory -Force -Path $dst | Out-Null
+            Copy-Item "$src/7z.exe", "$src/7z.dll", "$src/License.txt" -Destination $dst -ErrorAction SilentlyContinue
+            & "$dst/7z.exe" i | Select-Object -First 3
+          } else { Write-Output '::warning title=7-Zip not bundled::7-Zip is not installed on this runner' }
+
       - name: Build app
         run: dotnet build windows/Magpie.App/Magpie.App.csproj -c Release --no-restore -p:Version=${{ env.VERSION }}
 

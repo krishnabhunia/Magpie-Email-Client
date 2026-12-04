@@ -53,6 +53,34 @@
       </ScrollViewer>
     </TabItem>
 
+    <!-- Design SM5: Send with Magpie from Finder -->
+    <TabItem Header="Right-click" Name="SendWithTab">
+      <ScrollViewer>
+        <StackPanel Spacing="10" Margin="4,10">
+          <TextBlock Text="Send with Magpie" Classes="heading" />
+          <CheckBox IsChecked="{Binding SendMenuEnabled}" Content="Show “Send with Magpie” in Finder" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="28,-8,0,0"
+                     Text="Right-click files or a folder → Quick Actions → Send with Magpie — Separate Files, ZIP, 7-Zip, RAR, TAR.GZ, ZIP Each Item or Options…. If they don't show, tick them in System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders." />
+          <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto">
+            <TextBlock Text="Default format" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding SendFormatNames}" SelectedIndex="{Binding SendFormatIndex}" Margin="0,0,0,8" />
+            <TextBlock Grid.Row="1" Text="Compression level" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding SendLevelNames}" SelectedIndex="{Binding SendLevelIndex}" />
+          </Grid>
+          <CheckBox IsChecked="{Binding SendKeepStructure}" Content="Keep the folder structure inside archives" />
+          <CheckBox IsChecked="True" IsEnabled="False" Content="Delete temporary archives after a successful send (always on)" />
+          <CheckBox IsChecked="{Binding SendCleanLeftovers}" Content="At start, remove leftovers older than 7 days" />
+          <TextBlock Text="Compression tools" FontWeight="SemiBold" Margin="0,10,0,0" />
+          <TextBlock Text="{Binding SendToolsStatus}" TextWrapping="Wrap" FontSize="12.5" />
+          <TextBlock Text="{Binding SendTempInfo}" Classes="muted" TextWrapping="Wrap" FontSize="12" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="tool" Content="Check again" Command="{Binding RefreshSendStatusCommand}" />
+            <Button Classes="tool" Content="Clean now" Command="{Binding CleanSendTempCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
     <TabItem Header="Updates" Name="UpdatesTab">
       <StackPanel Spacing="12" Margin="4,10">
         <TextBlock Text="Updates" Classes="heading" />
