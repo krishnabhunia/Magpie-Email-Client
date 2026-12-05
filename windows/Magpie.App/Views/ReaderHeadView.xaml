@@ -44,7 +44,7 @@
                                         </StackPanel>
                                     </Button>
                                     <!-- Delete ▾ (design AD1): auto-delete this sender's future emails. Save ▾ (design SE1 C): Save as… and the favourite places -->
-                                    <Button Style="{StaticResource Button.ToolbarIcon}" Content="▾" Padding="4,0" MinWidth="18" Margin="-4,0,6,4" Click="OnDropdown" Tag="{Binding}"
+                                    <Button Style="{StaticResource Button.ToolbarIcon}" Content="▾" Padding="4,0" MinWidth="18" Margin="-4,0,6,4" Click="OnDropdown"
                                             ToolTip="{Binding DropdownTip}" AutomationProperties.Name="{Binding DropdownName}"
                                             Visibility="{Binding HasDropdown, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>

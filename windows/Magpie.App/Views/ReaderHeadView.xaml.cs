@@ -74,7 +74,7 @@ public partial class ReaderHeadView : UserControl
     private void OnDropdown(object sender, RoutedEventArgs e)
     {
         if (_host is not { Reader.HasThread: true } host || sender is not FrameworkElement anchor) return;
-        if (anchor.Tag is ToolbarButtonVm { Id: "save" })
+        if (anchor.DataContext is ToolbarButtonVm { Id: "save" })   // no Tag here: the buttons with a Tag are the toolbar's own
         {
             ReaderActions.ShowMenu(anchor, EmailSaveActions.Menu(host.Window, host.Main, () => EmailSaveActions.Of(host.Reader)));
             return;
