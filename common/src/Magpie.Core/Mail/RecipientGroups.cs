@@ -113,6 +113,36 @@ public static class RecipientGroups
 
     public static RecipientGroup? Find(RecipientGroupSettings s, string id) => s.Groups.FirstOrDefault(g => g.Id == id);
 
+    /// <summary>The saved group with exactly these people (a pinned one first), else <paramref name="people"/> itself (not saved).</summary>
+    public static RecipientGroup Known(RecipientGroupSettings s, RecipientGroup people)
+    {
+        var key = Key(people);
+        return s.Groups.Where(g => Key(g) == key).OrderByDescending(g => g.Pinned).FirstOrDefault() ?? people;
+    }
+
+    /// <summary>
+    /// What a new email to the people of an email starts from ("New email to same people", "Email them again"): the
+    /// saved group with these people when there is one, so a change can be saved to it — but always with the account
+    /// and From address of that email, not the ones the group was last used with. A work email stays a work email.
+    /// </summary>
+    public static RecipientGroup StartFrom(RecipientGroupSettings s, RecipientGroup people)
+    {
+        var known = Known(s, people);
+        if (ReferenceEquals(known, people) || people.AccountId.Length == 0) return known;
+        if (known.AccountId == people.AccountId && string.Equals(known.SenderAddress, people.SenderAddress, StringComparison.OrdinalIgnoreCase)) return known;
+        var start = known.Clone();   // same Id: the compose window still finds the saved group
+        start.AccountId = people.AccountId;
+        start.SenderAddress = people.SenderAddress;
+        return start;
+    }
+
+    /// <summary>
+    /// The newest email you actually sent in a conversation: one of yours that is not a draft (a reply still waiting
+    /// in Drafts has your address in From too, and its people may not be final).
+    /// </summary>
+    public static MessageRow? LatestSent(IEnumerable<MessageRow> messages, Func<MessageRow, bool> isMine, IReadOnlySet<long> draftFolders) =>
+        messages.LastOrDefault(m => isMine(m) && (m.Flags & MessageFlags.Draft) == 0 && !draftFolders.Contains(m.FolderId));
+
     /// <summary>
     /// Design RG1 A: called when an email is queued. Two or more people → the matching group is marked as used, or a
     /// recent group is added (the oldest recent ones beyond 20 go). Returns the group, or null when nothing was kept.
@@ -248,6 +278,25 @@ public static class RecipientGroups
         var bad = Composer.InvalidAddresses(to).Concat(Composer.InvalidAddresses(cc)).Concat(Composer.InvalidAddresses(bcc)).ToList();
         if (bad.Count > 0) return "Not an email address: " + bad[0];
         return Count(to, cc, bcc) == 0 ? "Add at least one person." : "";
+    }
+
+    /// <summary>
+    /// <see cref="Problem"/> for "Save recipients as group…": only the pinned group that already holds exactly these
+    /// people may keep its name (SaveAs renames that one); any other pinned group's name is taken.
+    /// </summary>
+    public static string SaveProblem(RecipientGroupSettings s, string name, string to, string cc, string bcc)
+    {
+        var key = Key(to, cc, bcc);
+        return Problem(s, name, to, cc, bcc, s.Groups.FirstOrDefault(g => g.Pinned && Key(g) == key)?.Id);
+    }
+
+    /// <summary><see cref="Problem"/> for editing a pinned group: its people must not become those of another pinned group.</summary>
+    public static string EditProblem(RecipientGroupSettings s, RecipientGroup group, string name, string to, string cc, string bcc)
+    {
+        var problem = Problem(s, name, to, cc, bcc, group.Id);
+        if (problem.Length > 0) return problem;
+        var key = Key(to, cc, bcc);
+        return s.Groups.FirstOrDefault(g => g.Pinned && g.Id != group.Id && Key(g) == key) is { } twin ? $"The group “{twin.Name}” already has these people." : "";
     }
 
     public static void Unpin(RecipientGroupSettings s, RecipientGroup g)

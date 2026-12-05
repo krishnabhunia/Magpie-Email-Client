@@ -1387,7 +1387,7 @@ public partial class MainViewModel : ObservableObject
         if (seconds <= 0) return;
         AddToast(new UndoToast(outboxId, $"Sending \"{Shorten(subject, 44)}\"", DateTimeOffset.Now.AddSeconds(seconds), showCountdown: true)
         {
-            AgainAction = people == null ? null : () => GroupActions.NewEmail(GroupActions.Known(people)),
+            AgainAction = people == null ? null : () => GroupActions.NewEmailTo(people),
         });
     }
 

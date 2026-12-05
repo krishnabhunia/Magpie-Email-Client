@@ -49,7 +49,10 @@ public partial class HeadlessTests
         var kept = Assert.Single(settings.Groups);
         Assert.Same(group, kept);
         Assert.Equal("Q4 plan", kept.LastSubject);
-        Assert.Same(kept, MacGroups.PeopleOf(new Draft { AccountId = fixture.Account.Id, To = to, Cc = "finance@client.test" }));
+        // "Email them again" starts from the saved group, with the account the email went from.
+        Assert.Same(kept, RecipientGroups.StartFrom(settings, MacGroups.PeopleOf(new Draft { AccountId = fixture.Account.Id, SenderAddress = kept.SenderAddress, To = to, Cc = "finance@client.test" })));
+        var other = RecipientGroups.StartFrom(settings, MacGroups.PeopleOf(new Draft { AccountId = "another-account", To = to, Cc = "finance@client.test" }));
+        Assert.Equal((kept.Id, "another-account"), (other.Id, other.AccountId));
 
         var pinned = RecipientGroups.SaveAs(settings, "Q3 review team", kept, DateTimeOffset.Now);
         MacGroups.FillMenu(menu, () => { }, null);

@@ -60,5 +60,5 @@ public partial class ComposeViewModel
 
     /// <summary>The people of the message just queued, for "Email them again" on the Sent bar (RG1, RG5 place 5).</summary>
     private static RecipientGroup PeopleOf(Draft d) =>
-        GroupActions.Known(new RecipientGroup { AccountId = d.AccountId, SenderAddress = d.SenderAddress, To = RecipientGroups.Clean(d.To), Cc = RecipientGroups.Clean(d.Cc), Bcc = RecipientGroups.Clean(d.Bcc), LastSubject = d.Subject });
+        new() { AccountId = d.AccountId, SenderAddress = d.SenderAddress, To = RecipientGroups.Clean(d.To), Cc = RecipientGroups.Clean(d.Cc), Bcc = RecipientGroups.Clean(d.Bcc), LastSubject = d.Subject };
 }

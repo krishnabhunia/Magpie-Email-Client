@@ -21,14 +21,13 @@ public static class GroupActions
     public static void NewEmail(RecipientGroup group) => ComposeWindow.OpenForGroup(group);
 
     /// <summary>The saved group with exactly these people, else <paramref name="people"/> itself (not saved).</summary>
-    public static RecipientGroup Known(RecipientGroup people)
-    {
-        var key = RecipientGroups.Key(people);
-        return Settings.Groups.Where(g => RecipientGroups.Key(g) == key).OrderByDescending(g => g.Pinned).FirstOrDefault() ?? people;
-    }
+    public static RecipientGroup Known(RecipientGroup people) => RecipientGroups.Known(Settings, people);
+
+    /// <summary>A new email to these people from the account they were written to from (see <see cref="RecipientGroups.StartFrom"/>).</summary>
+    public static void NewEmailTo(RecipientGroup people) => NewEmail(RecipientGroups.StartFrom(Settings, people));
 
     /// <summary>"New email to same people" for an email you sent (RG2, RG5).</summary>
-    public static void SamePeople(MessageRow sent) => NewEmail(Known(RecipientGroups.FromMessage(sent)));
+    public static void SamePeople(MessageRow sent) => NewEmailTo(RecipientGroups.FromMessage(sent));
 
     /// <summary>"Save recipients as group…" / "Pin and name…": asks the name (and lets the people be changed), then pins.</summary>
     public static RecipientGroup? SaveAs(Window? owner, RecipientGroup people, string title = "Save recipients as a group")
@@ -37,8 +36,8 @@ public static class GroupActions
         var start = people.Clone();
         var existing = Known(people);
         start.Name = existing.Pinned ? existing.Name : RecipientGroups.FreeName(s, SuggestName(people));
-        var exceptId = existing.Pinned ? existing.Id : null;
-        var edited = GroupDialogs.Edit(owner, title, start, "Save group", g => RecipientGroups.Problem(s, g.Name, g.To, g.Cc, g.Bcc, exceptId));
+        // The people can be changed in the dialog, so the name check looks at the people as they are then.
+        var edited = GroupDialogs.Edit(owner, title, start, "Save group", g => RecipientGroups.SaveProblem(s, g.Name, g.To, g.Cc, g.Bcc));
         if (edited == null) return null;
         var saved = RecipientGroups.SaveAs(s, edited.Name, edited, DateTimeOffset.Now);
         E.SaveRecipientGroups();
@@ -52,7 +51,7 @@ public static class GroupActions
     public static void Edit(Window? owner, RecipientGroup group)
     {
         var s = Settings;
-        var edited = GroupDialogs.Edit(owner, "Edit group", group, "Save", g => RecipientGroups.Problem(s, g.Name, g.To, g.Cc, g.Bcc, group.Id));
+        var edited = GroupDialogs.Edit(owner, "Edit group", group, "Save", g => RecipientGroups.EditProblem(s, group, g.Name, g.To, g.Cc, g.Bcc));
         if (edited == null || RecipientGroups.Find(s, group.Id) is not { } live) return;
         live.Name = edited.Name;
         live.To = edited.To;

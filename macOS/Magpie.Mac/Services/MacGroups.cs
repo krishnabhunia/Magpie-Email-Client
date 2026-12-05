@@ -23,25 +23,23 @@ public static class MacGroups
     public static void NewEmail(RecipientGroup group) => Views.ComposeWindow.OpenForGroup(group);
 
     /// <summary>The saved group with exactly these people, else <paramref name="people"/> itself (not saved).</summary>
-    public static RecipientGroup Known(RecipientGroup people)
-    {
-        var key = RecipientGroups.Key(people);
-        return Settings.Groups.Where(g => RecipientGroups.Key(g) == key).OrderByDescending(g => g.Pinned).FirstOrDefault() ?? people;
-    }
+    public static RecipientGroup Known(RecipientGroup people) => RecipientGroups.Known(Settings, people);
+
+    /// <summary>A new email to these people from the account they were written to from (see <see cref="RecipientGroups.StartFrom"/>).</summary>
+    public static void NewEmailTo(RecipientGroup people) => NewEmail(RecipientGroups.StartFrom(Settings, people));
 
     /// <summary>"New email to same people" for an email you sent (RG2, RG5).</summary>
-    public static void SamePeople(MessageRow sent) => NewEmail(Known(RecipientGroups.FromMessage(sent)));
+    public static void SamePeople(MessageRow sent) => NewEmailTo(RecipientGroups.FromMessage(sent));
 
     /// <summary>The people of a message just queued, for "Email them again" on the Sending bar.</summary>
     public static RecipientGroup PeopleOf(Draft d) =>
-        Known(new RecipientGroup { AccountId = d.AccountId, SenderAddress = d.SenderAddress, To = RecipientGroups.Clean(d.To), Cc = RecipientGroups.Clean(d.Cc), Bcc = RecipientGroups.Clean(d.Bcc), LastSubject = d.Subject });
+        new() { AccountId = d.AccountId, SenderAddress = d.SenderAddress, To = RecipientGroups.Clean(d.To), Cc = RecipientGroups.Clean(d.Cc), Bcc = RecipientGroups.Clean(d.Bcc), LastSubject = d.Subject };
 
     /// <summary>"Save recipients as group…" / "Pin and name…": asks the name, then pins. Null when cancelled.</summary>
     public static async Task<RecipientGroup?> SaveAsAsync(RecipientGroup people, Window? owner = null, string title = "Save recipients as a group")
     {
         var s = Settings;
         var existing = Known(people);
-        var exceptId = existing.Pinned ? existing.Id : null;
         var name = existing.Pinned ? existing.Name
             : RecipientGroups.FreeName(s, string.IsNullOrWhiteSpace(people.LastSubject) ? RecipientGroups.DisplayName(people) : people.LastSubject.Trim());
         while (true)
@@ -49,7 +47,7 @@ public static class MacGroups
             var typed = await Dialogs.Prompt(title, $"A name for this group ({RecipientGroups.Summary(people)}):", name, owner);
             if (typed == null) return null;
             name = typed.Trim();
-            var problem = RecipientGroups.Problem(s, name, people.To, people.Cc, people.Bcc, exceptId);
+            var problem = RecipientGroups.SaveProblem(s, name, people.To, people.Cc, people.Bcc);
             if (problem.Length == 0) break;
             await Dialogs.Error(title, problem, owner);
         }
@@ -112,7 +110,8 @@ public static class MacGroups
         var s = Settings;
         var now = DateTimeOffset.Now;
         var pinned = RecipientGroups.Pinned(s);
-        var recent = RecipientGroups.Recent(s).Take(8).ToList();
+        var allRecent = RecipientGroups.Recent(s);
+        var recent = allRecent.Take(8).ToList();   // the quick list; Manage groups below has every one that is kept
         void Section(string heading, IReadOnlyList<RecipientGroup> groups, bool showAgo)
         {
             if (groups.Count == 0) return;
@@ -129,13 +128,13 @@ public static class MacGroups
         Section(RecipientGroups.PinnedHeading, pinned, showAgo: false);
         Section(RecipientGroups.RecentHeading, recent, showAgo: true);
         menu.Items.Add(new Separator());
-        if (pinned.Count + recent.Count == 0)
+        if (pinned.Count + allRecent.Count == 0)
         {
             menu.Items.Add(new MenuItem { Header = "No groups yet — send an email to two or more people", IsEnabled = false });
             return;
         }
         var manage = new MenuItem { Header = "Manage groups" };
-        foreach (var g in pinned.Concat(recent))
+        foreach (var g in pinned.Concat(allRecent))
         {
             var group = g;
             var one = new MenuItem { Header = RecipientGroups.DisplayName(group) };

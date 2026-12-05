@@ -353,7 +353,7 @@ public sealed partial class MainViewModel : ObservableObject
     // ───────────────────────── Email the same people again (designs RG1–RG5) ─────────────────────────
 
     /// <summary>"Email them again" on the Sending bar: a new email to the same To / Cc / Bcc, subject and text empty.</summary>
-    [RelayCommand] private void ToastAgain(ToastItem? toast) { if (toast?.People is { } people) MacGroups.NewEmail(MacGroups.Known(people)); }
+    [RelayCommand] private void ToastAgain(ToastItem? toast) { if (toast?.People is { } people) MacGroups.NewEmailTo(people); }
 
     /// <summary>Message → New Email to Same People (⌥⌘N): the people of your latest email in the open conversation.</summary>
     public void SamePeople()

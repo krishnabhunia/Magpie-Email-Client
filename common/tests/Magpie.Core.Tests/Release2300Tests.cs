@@ -218,6 +218,57 @@ public class Release2300Tests
         Assert.False(saved.Toolbar.Single(b => b.Id == "forward").Visible);
     }
 
+    // ── review findings on PR #170 ──
+
+    [Fact]
+    public void Same_people_keeps_the_account_of_the_email_not_the_groups()
+    {
+        var s = new RecipientGroupSettings();
+        var saved = RecipientGroups.Record(s, "personal", "me@home.test", To, Cc, Bcc, "Dinner", Now)!;
+        // The same people were also written to from the work account: that email starts a work email.
+        var work = RecipientGroups.FromMessage(new MessageRow { AccountId = "work", FromAddress = "me@work.test", To = To, Cc = Cc, Bcc = Bcc, Subject = "Budget" });
+        var start = RecipientGroups.StartFrom(s, work);
+        Assert.Equal((saved.Id, "work", "me@work.test"), (start.Id, start.AccountId, start.SenderAddress));
+        Assert.Equal(("personal", "me@home.test"), (saved.AccountId, saved.SenderAddress));   // the saved group is not touched
+        var accounts = new[] { new Account { Id = "personal", Email = "me@home.test" }, new Account { Id = "work", Email = "me@work.test" } };
+        Assert.Equal("work", RecipientGroups.NewDraft(start, accounts).AccountId);
+        // Same account: the saved group itself. People not saved: themselves.
+        Assert.Same(saved, RecipientGroups.StartFrom(s, new RecipientGroup { AccountId = "personal", SenderAddress = "ME@home.test", To = To, Cc = Cc, Bcc = Bcc }));
+        var strangers = new RecipientGroup { AccountId = "work", To = "x@example.com, y@example.com" };
+        Assert.Same(strangers, RecipientGroups.StartFrom(s, strangers));
+    }
+
+    [Fact]
+    public void A_group_name_is_checked_against_the_people_as_they_are_now()
+    {
+        var s = new RecipientGroupSettings();
+        var family = RecipientGroups.SaveAs(s, "Family", new RecipientGroup { To = To, Cc = Cc }, Now);
+        // The same people may keep the name (the group is renamed or kept)…
+        Assert.Equal("", RecipientGroups.SaveProblem(s, "family", To, Cc, ""));
+        // …but once the people were changed in the dialog it would be a second "Family".
+        Assert.Equal("Another group already has this name.", RecipientGroups.SaveProblem(s, "Family", "x@example.com, y@example.com", "", ""));
+        Assert.Equal("", RecipientGroups.SaveProblem(s, "Friends", "x@example.com, y@example.com", "", ""));
+        // Editing a pinned group must not turn it into a twin of another one.
+        var friends = RecipientGroups.SaveAs(s, "Friends", new RecipientGroup { To = "x@example.com, y@example.com" }, Now);
+        Assert.Equal("The group “Family” already has these people.", RecipientGroups.EditProblem(s, friends, "Friends", To, Cc, ""));
+        Assert.Equal("", RecipientGroups.EditProblem(s, friends, "Friends", "x@example.com, z@example.com", "", ""));
+        Assert.Equal("Another group already has this name.", RecipientGroups.EditProblem(s, friends, "Family", "x@example.com, z@example.com", "", ""));
+        Assert.Same(family, RecipientGroups.Known(s, new RecipientGroup { To = To, Cc = Cc }));
+    }
+
+    [Fact]
+    public void A_draft_of_yours_is_not_the_latest_email_you_sent()
+    {
+        static bool Mine(MessageRow m) => m.FromAddress == "me@example.test";
+        var drafts = new HashSet<long> { 9 };
+        var sent = new MessageRow { Id = 1, FolderId = 2, FromAddress = "me@example.test", To = To };
+        var theirs = new MessageRow { Id = 2, FolderId = 1, FromAddress = "rahul@client.com", To = "me@example.test" };
+        var inDrafts = new MessageRow { Id = 3, FolderId = 9, FromAddress = "me@example.test", To = "someone@else.test" };
+        var flagged = new MessageRow { Id = 4, FolderId = 2, FromAddress = "me@example.test", To = "someone@else.test", Flags = MessageFlags.Draft | MessageFlags.Seen };
+        Assert.Same(sent, RecipientGroups.LatestSent(new[] { sent, theirs, inDrafts, flagged }, Mine, drafts));
+        Assert.Null(RecipientGroups.LatestSent(new[] { theirs, inDrafts, flagged }, Mine, drafts));   // only a draft: nothing was sent
+    }
+
     // ── engine: recorded when an email is queued ──
 
     [Fact]
