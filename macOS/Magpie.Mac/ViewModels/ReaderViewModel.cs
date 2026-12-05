@@ -271,6 +271,9 @@ public sealed partial class ReaderViewModel : ObservableObject
 
     private static bool IsMine(MessageRow r) => E.MyAddresses.Contains(r.FromAddress.ToLowerInvariant());
 
+    /// <summary>Your latest email in the open conversation (designs RG2 / RG5: "New email to same people"); null when none.</summary>
+    public MessageRow? LatestMine => Messages.LastOrDefault(IsMine);
+
     // ───────────────────────── actions ─────────────────────────
 
     [RelayCommand] private void Reply() => Compose(ComposeMode.Reply, null);

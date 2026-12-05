@@ -1506,6 +1506,30 @@ public sealed class MailEngine : IDisposable
         return Store.WindowProgress(accountId, a is { SyncDays: > 0 } ? DateTimeOffset.Now.AddDays(-a.SyncDays) : null);
     }
 
+    // ───────────────────────── recipient groups (RG1–RG5) ─────────────────────────
+
+    /// <summary>Raised when a recipient group was added, changed or removed (menus and the Contacts page refresh).</summary>
+    public event Action? RecipientGroupsChanged;
+
+    /// <summary>Design RG1 A: an email to two or more people keeps its recipients as a recent group (or marks its group as used).</summary>
+    private void RememberRecipients(Draft d)
+    {
+        try
+        {
+            var groups = Config.RecipientGroups ??= new();
+            if (Mail.RecipientGroups.Record(groups, d.AccountId, d.SenderAddress, d.To, d.Cc, d.Bcc, d.Subject, DateTimeOffset.Now) == null) return;
+            SaveRecipientGroups();
+        }
+        catch (Exception ex) { Log.Warn("recipient groups: " + ex.Message); }
+    }
+
+    /// <summary>Saves the groups without the "settings changed" round every window listens to, then tells the group lists.</summary>
+    public void SaveRecipientGroups()
+    {
+        Settings.Save(notify: false);
+        RecipientGroupsChanged?.Invoke();
+    }
+
     // ───────────────────────── sending ─────────────────────────
 
     /// <summary>
@@ -1541,6 +1565,7 @@ public sealed class MailEngine : IDisposable
             BodySectionsLost = d.BodySectionsLost || d.IsPlainText,
         };
         Store.AddOutbox(item);
+        RememberRecipients(d);   // design RG1 A
         DropStaleLocalCopies(msg.MessageId, d.LocalDraftId);
         var people = msg.To.Mailboxes.Concat(msg.Cc.Mailboxes).Concat(msg.Bcc.Mailboxes).Select(m => (m.Address, m.Name ?? "")).ToList();
         Store.TouchContacts(people, DateTimeOffset.Now, sentTo: true);

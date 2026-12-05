@@ -606,6 +606,8 @@ public partial class ThreadViewModel : ObservableObject
         _e.RemindMe(AccountId, ThreadKey, Subject, when, always: !onlyIfNoReply);
 
     public bool LatestIsMine => Messages.Count > 0 && IsMine(Messages[^1]);
+    /// <summary>Design RG2: the newest email in the conversation that you sent (its To / Cc / Bcc are "the same people").</summary>
+    public MessageRow? LatestMine => Messages.LastOrDefault(IsMine);
 
     public void ToggleTag(string tag)
     {

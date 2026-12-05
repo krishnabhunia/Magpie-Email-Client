@@ -250,6 +250,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _composeCheckSpelling;
     [ObservableProperty] private bool _composeFoldQuote;
     [ObservableProperty] private bool _composeAttachmentCheck;
+    /// <summary>Design RG1 A: emails to two or more people are kept as recent recipient groups.</summary>
+    [ObservableProperty] private bool _keepRecentGroups;
     [ObservableProperty] private bool _composeAlwaysReadReceipt;
     [ObservableProperty] private PastedPictureChoice _composePastedPicture;
     public List<Choice<PastedPictureChoice>> PastedPictureChoices { get; } = new()
@@ -443,6 +445,7 @@ public partial class SettingsViewModel : ObservableObject
         ("Keep running in the notification area", "General", "Tray icon when the window is closed", "tray close minimise background notification area", "RowTray"),
         ("Start with Windows", "General", "Starts quietly when you sign in", "startup boot login start windows", "RowStartup"),
         ("Writing emails", "General", "Spelling, folded quotes, the forgotten-attachment question, read receipts and pasted pictures", "compose writing email spelling spellcheck quote quoted fold forgot attachment read receipt pasted paste picture screenshot clipboard", "RowWriting"),
+        ("Recent email groups", "General", "Keep the people of emails sent to two or more as recent groups, for New message ▾ and Contacts › Groups", "group groups recipients same people again recent pinned email them remember", "RowRecentGroups"),
         ("Replies go to", "Accounts", "The Reply-To put in new messages, replies and forwards from an account", "reply to reply-to replies go to address answer account", "RowAccounts"),
         ("Start-up screen", "General", "The card you see while Magpie opens: every time, only after an update, or never", "splash start-up startup screen logo loading launch opening steps accounts", "RowSplash"),
         ("Tags", "General", "Your tags and their colours", "tags labels colour color", "RowTags"),
@@ -836,6 +839,7 @@ public partial class SettingsViewModel : ObservableObject
         _composeCheckSpelling = compose.CheckSpelling;
         _composeFoldQuote = compose.FoldQuotedText;
         _composeAttachmentCheck = compose.AttachmentCheck;
+        _keepRecentGroups = (c.RecipientGroups ?? new()).KeepRecent;
         _composeAlwaysReadReceipt = compose.AlwaysReadReceipt;
         _composePastedPicture = compose.PastedPicture;
         _notifications = c.Notifications;
@@ -1126,6 +1130,7 @@ public partial class SettingsViewModel : ObservableObject
         c.EmptyTrashAfterDays = EmptyTrashAfterDays;
         c.UndoSendSeconds = UndoSendSeconds;
         c.Compose = ComposeDefaultsToSave();
+        (c.RecipientGroups ??= new()).KeepRecent = KeepRecentGroups;   // design RG1 A; the groups themselves are not Settings' to save
         c.SyncIntervalMinutes = SyncIntervalMinutes;
         c.CloseToTray = CloseToTray;
         c.Notifications = Notifications;
