@@ -27,6 +27,21 @@ public partial class MainViewModel
             ShowActionToast($"Saved the group “{saved.Name}”", () => GroupActions.Unpin(saved), seconds: 6);
     }
 
+    /// <summary>How many people the newest email you sent in the open conversation went to (0 = none open): the words of the menu lines follow it (RG8).</summary>
+    public int SamePeopleCount => CanSamePeople && Reader.LatestMine is { } sent ? RecipientGroups.Count(RecipientGroups.FromMessage(sent)) : 0;
+
+    /// <summary>Design RG7: "New group…" — a group made from a blank start (or from ticked contacts).</summary>
+    public void NewGroup(Window? owner, string to = "")
+    {
+        if (AppServices.Engine.Accounts.Count == 0) { ShowNote("Add an account first."); return; }
+        if (GroupActions.NewGroup(owner, to) is { } saved)
+            ShowActionToast($"Saved the group “{saved.Name}”", () =>
+            {
+                // Undo of a group made a moment ago needs no question.
+                if (RecipientGroups.Delete(GroupActions.Settings, saved.Id)) AppServices.Engine.SaveRecipientGroups();
+            }, seconds: 6);
+    }
+
     /// <summary>"Manage groups…": the Contacts page on its Groups tab.</summary>
     public void ShowGroups()
     {
