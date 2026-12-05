@@ -312,6 +312,26 @@ public static class RecipientGroups
         return g;
     }
 
+    /// <summary>
+    /// The groups that already hold exactly these people, as copies — taken before <see cref="SaveAs"/>, which renames a
+    /// pinned one or pins a recent one instead of making a twin, so that <see cref="UndoSave"/> can put them back.
+    /// </summary>
+    public static List<RecipientGroup> Twins(RecipientGroupSettings s, RecipientGroup people)
+    {
+        var key = Key(people);
+        return s.Groups.Where(g => Key(g) == key).Select(g => g.Clone()).ToList();
+    }
+
+    /// <summary>
+    /// Undo of a save: the saved group goes, and the groups that were there before (<see cref="Twins"/>) come back as
+    /// they were — name, pin, account and options. With none before, the save made a new group and Undo just removes it.
+    /// </summary>
+    public static void UndoSave(RecipientGroupSettings s, string savedId, IReadOnlyList<RecipientGroup> before)
+    {
+        s.Groups.RemoveAll(g => g.Id == savedId || before.Any(b => b.Id == g.Id));
+        s.Groups.AddRange(before.Select(b => b.Clone()));
+    }
+
     /// <summary>A name not yet used by a pinned group: "Q3 board", "Q3 board (2)"…</summary>
     public static string FreeName(RecipientGroupSettings s, string wanted, string? exceptId = null)
     {

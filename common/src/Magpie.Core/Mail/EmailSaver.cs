@@ -260,7 +260,9 @@ public static class EmailSaver
         {
             if (entity is MessagePart mp) { list.Add((Clean(mp.Message?.Subject ?? "message", 100) + ".eml", mp)); continue; }
             if (entity is not MimePart part) continue;
-            var inlinePicture = !string.IsNullOrEmpty(part.ContentId) && html.Contains("cid:" + part.ContentId.Trim('<', '>'), StringComparison.OrdinalIgnoreCase);
+            // Only a picture shown inside the text is left out; a document the text merely links to by content id stays an attachment.
+            var inlinePicture = part.ContentType.IsMimeType("image", "*") && !string.IsNullOrEmpty(part.ContentId)
+                && html.Contains("cid:" + part.ContentId.Trim('<', '>'), StringComparison.OrdinalIgnoreCase);
             if (inlinePicture || (!part.IsAttachment && string.IsNullOrEmpty(part.FileName))) continue;
             // The name as the sender gave it, without any folder part; never trusted as a path.
             var raw = part.FileName ?? "";
@@ -299,6 +301,18 @@ public static class EmailSaver
         return images;
     }
 
+    private static readonly Regex TemplateEnd = new(@"</\s*template\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// An email's own HTML in a style scope of its own (a shadow root, declared in the markup, no script): the email's
+    /// stylesheets can restyle neither the header lines above it nor the other emails of the page, and the page's
+    /// styles do not reach in. The reader does the same with one frame per email; a frame would be cut off in print.
+    /// Needs a browser from 2023 on (Chrome / Edge 111, Safari 16.4, Firefox 123).
+    /// </summary>
+    private static string Scoped(string emailHtml) =>
+        "<div class=\"mp-mail\"><template shadowrootmode=\"open\"><style>:host{display:block}img{max-width:100%;height:auto}</style>"
+        + TemplateEnd.Replace(emailHtml, "") + "</template></div>";
+
     /// <summary>
     /// The email as one web page that needs nothing else: the header lines, then the cleaned text with its own pictures
     /// inside the file. Used for "Web page (.html)" and as the page a PDF is printed from. Scripts never get in.
@@ -306,7 +320,7 @@ public static class EmailSaver
     public static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote)
     {
         string body;
-        if (!string.IsNullOrWhiteSpace(mime.HtmlBody)) body = HtmlRenderer.SanitizeBody(mime.HtmlBody!, InlineImages(mime), allowRemote, logFailure: false).html;
+        if (!string.IsNullOrWhiteSpace(mime.HtmlBody)) body = Scoped(HtmlRenderer.SanitizeBody(mime.HtmlBody!, InlineImages(mime), allowRemote, logFailure: false).html);
         else body = "<pre style=\"white-space:pre-wrap;font:inherit;margin:0\">" + WebUtility.HtmlEncode(mime.TextBody ?? "") + "</pre>";
         var sb = new StringBuilder();
         sb.Append("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>").Append(WebUtility.HtmlEncode(row.Subject)).Append("</title>\n")
@@ -389,6 +403,25 @@ public static class EmailSaver
         if (row.Date != default) { try { File.SetLastWriteTime(path, row.Date.LocalDateTime); } catch { /* the date of the file is a nicety */ } }
         var (attFolder, count) = format != SaveFormat.Eml && attachmentsBeside ? await SaveAttachmentsAsync(mime, path, ct) : (null, 0);
         return new SavedEmail(path, attFolder, count);
+    }
+
+    /// <summary>The most emails one drag out of the list carries: their files are copied while the mouse is held (design SE1 D).</summary>
+    public const int MaxDragged = 50;
+
+    /// <summary>
+    /// What to say about a drag that could not carry everything — emails that are not whole on this computer yet
+    /// (<paramref name="missing"/>) or beyond <see cref="MaxDragged"/> (<paramref name="overLimit"/>); "" when it carried all.
+    /// </summary>
+    public static string DragNote(int carried, int missing, int overLimit)
+    {
+        if (missing <= 0 && overLimit <= 0) return "";
+        if (carried == 0 && overLimit <= 0)
+            return missing == 1 ? "This email is not whole on this PC yet — open it or use Save, then drag it." : "These emails are not whole on this PC yet — use Save instead.";
+        var parts = new List<string>();
+        if (missing > 0) parts.Add(missing == 1 ? "1 email is not whole on this PC yet" : $"{missing} emails are not whole on this PC yet");
+        if (overLimit > 0) parts.Add($"a drag carries at most {MaxDragged} emails ({overLimit} more left out)");
+        var text = string.Join("; ", parts);
+        return char.ToUpperInvariant(text[0]) + text[1..] + ". Use Save for the rest.";
     }
 
     /// <summary>"Saved to D:\Emails\2026-12", "Saved 3 emails to D:\Emails".</summary>

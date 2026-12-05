@@ -590,13 +590,10 @@ public partial class MainWindow : Window, IReaderHost
         _dragItem = null;
         // The ticked conversations when the dragged row is one of them, else just that row.
         var items = _vm.SelectedCount > 0 && _vm.CheckedItems.Contains(item) ? _vm.CheckedItems : new List<ThreadItem> { item };
-        var files = EmailSaveActions.DragFiles(EmailSaveActions.Of(items), out var missing);
-        if (files.Count == 0)
-        {
-            if (missing > 0) _vm.ShowNote("This email is not whole on this PC yet — open it or use Save, then drag it.", 6);
-            return;
-        }
-        if (missing > 0) _vm.ShowNote(missing == 1 ? "1 email is not whole on this PC yet and was left out." : $"{missing} emails are not whole on this PC yet and were left out.", 6);
+        var files = EmailSaveActions.DragFiles(EmailSaveActions.Of(items), out var missing, out var overLimit);
+        // Said before the drag: an email left out (not whole on this PC, or beyond the most one drag carries) is never a silent gap.
+        if (EmailSaver.DragNote(files.Count, missing, overLimit) is { Length: > 0 } note) _vm.ShowNote(note, 8);
+        if (files.Count == 0) return;
         try { DragDrop.DoDragDrop(ThreadList, new DataObject(DataFormats.FileDrop, files.ToArray()), DragDropEffects.Copy); }
         catch (Exception ex) { Log.Warn("drag email out: " + ex.Message); }
     }

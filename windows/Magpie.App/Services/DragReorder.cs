@@ -126,6 +126,7 @@ public static class DragReorder
     {
         if (_list == null) return;
         var horizontal = GetHorizontal(_list);
+        if (horizontal) { TrackWrapped(p); return; }
         var middles = new List<double>();
         var edges = new List<(double Start, double End, double Cross, double CrossSize)>();
         for (var i = 0; i < _list.Items.Count; i++)
@@ -140,6 +141,26 @@ public static class DragReorder
         var at = _gap < edges.Count ? edges[_gap].Start : edges[^1].End;
         var near = edges[Math.Min(_gap, edges.Count - 1)];
         _line.Show(horizontal, at, horizontal ? near.Cross : 0, horizontal ? near.CrossSize : _list.ActualWidth);
+    }
+
+    /// <summary>A strip of buttons that can wrap onto several lines: the line under the pointer first, then the gap along it.</summary>
+    private static void TrackWrapped(Point p)
+    {
+        if (_list == null) return;
+        var boxes = new List<(double Start, double End, double Top, double Bottom)?>();
+        for (var i = 0; i < _list.Items.Count; i++)
+        {
+            if (_list.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement c || !c.IsVisible) { boxes.Add(null); continue; }
+            var o = c.TranslatePoint(new Point(0, 0), _list);
+            boxes.Add((o.X, o.X + c.ActualWidth, o.Y, o.Y + c.ActualHeight));
+        }
+        _gap = Reorder.GapInWrap(boxes, p.X, p.Y);
+        if (_line == null) return;
+        var before = _gap > 0 ? boxes[_gap - 1] : null;
+        var after = _gap < boxes.Count ? boxes[_gap] : null;
+        // At a line break the same gap is the end of one line and the start of the next: draw it where the pointer is.
+        if (after is { } a && (before is not { } b || a.Start > b.Start || p.Y >= a.Top)) _line.Show(true, a.Start, a.Top, a.Bottom - a.Top);
+        else if (before is { } last) _line.Show(true, last.End, last.Top, last.Bottom - last.Top);
     }
 
     private static void AutoScroll()

@@ -52,10 +52,11 @@ public static class GroupDialog
         {
             var g = start.Clone();
             g.Name = (name.Text ?? "").Trim();
-            // A pasted column or a ;-separated line becomes separate people.
-            g.To = RecipientGroups.Clean(RecipientGroups.Tidy(to.Text));
-            g.Cc = RecipientGroups.Clean(RecipientGroups.Tidy(cc.Text));
-            g.Bcc = RecipientGroups.Clean(RecipientGroups.Tidy(bcc.Text));
+            // A pasted column or a ;-separated line becomes separate people. Not cleaned yet: an entry that is not an
+            // email address has to reach the check, which names it, instead of being dropped without a word.
+            g.To = RecipientGroups.Tidy(to.Text);
+            g.Cc = RecipientGroups.Tidy(cc.Text);
+            g.Bcc = RecipientGroups.Tidy(bcc.Text);
             g.AskOnChange = ask.IsChecked == true;
             if (from.SelectedIndex >= 0 && from.SelectedIndex < accounts.Count && accounts[from.SelectedIndex].Id != g.AccountId)
             {
@@ -84,6 +85,9 @@ public static class GroupDialog
             var g = Read();
             var what = problem(g);
             if (what.Length > 0) { error.Text = what; error.IsVisible = true; return false; }
+            g.To = RecipientGroups.Clean(g.To);
+            g.Cc = RecipientGroups.Clean(g.Cc);
+            g.Bcc = RecipientGroups.Clean(g.Bcc);
             result = g;
             write = andWrite;
             dialog.Close();

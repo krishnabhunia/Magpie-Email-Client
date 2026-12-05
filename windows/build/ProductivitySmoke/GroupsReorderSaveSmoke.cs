@@ -159,15 +159,15 @@ internal static partial class Program
             save.AttachmentsBeside = true;
 
             // ── SE1 D: dragging out carries a named copy of the message file, only when it is whole on this PC ──
-            Assert(EmailSaveActions.DragFiles(what, out var missing).Count == 0 && missing == 2, "An email that is not whole on this PC cannot be dragged out");
+            Assert(EmailSaveActions.DragFiles(what, out var missing, out var overLimit).Count == 0 && missing == 2 && overLimit == 0, "An email that is not whole on this PC cannot be dragged out");
             var source = engine.Paths.MimePath("A", what[0][0].Id);
             Directory.CreateDirectory(Path.GetDirectoryName(source)!);
             await using (var stream = File.Create(source)) await SaveSmokeMime(what[0][0]).WriteToAsync(stream);
-            var dragged = EmailSaveActions.DragFiles(what, out missing);
+            var dragged = EmailSaveActions.DragFiles(what, out missing, out overLimit);
             Assert(dragged.Count == 1 && missing == 1 && File.Exists(dragged[0]) && Path.GetFileName(dragged[0]) == Path.GetFileName(eml[0]),
                 "A drag carries the email's message file under its save name; the email that is not here is left out");
             save.DragOut = false;
-            Assert(EmailSaveActions.DragFiles(what, out _).Count == 0, "With the switch off nothing is dragged out");
+            Assert(EmailSaveActions.DragFiles(what, out _, out _).Count == 0, "With the switch off nothing is dragged out");
             save.DragOut = true;
             File.Delete(source);
 

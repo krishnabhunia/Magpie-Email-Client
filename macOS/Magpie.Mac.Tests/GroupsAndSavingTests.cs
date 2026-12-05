@@ -36,6 +36,14 @@ public partial class HeadlessTests
         Assert.True(Find<TextBlock>("GroupProblem").IsVisible);
         Assert.Null(result().Group);
 
+        // An entry that is not an email address is named, not dropped without a word.
+        Find<TextBox>("GroupName").Text = "Landlord";
+        Find<TextBox>("GroupTo").Text = "rao@home.test, <broken";
+        Find<Button>("GroupSave").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.StartsWith("Not an email address", Find<TextBlock>("GroupProblem").Text);
+        Assert.True(Find<TextBlock>("GroupProblem").IsVisible);
+        Assert.Null(result().Group);
+
         // One person, pasted with a line break and a semicolon as a list from a sheet would be.
         Find<TextBox>("GroupName").Text = "Landlord";
         Find<TextBox>("GroupTo").Text = "Mr Rao <rao@home.test>;\n";

@@ -41,6 +41,32 @@ public static class Reorder
         return gap;
     }
 
+    /// <summary>
+    /// <see cref="Gap"/> for a strip that wraps onto several lines (the button previews): first the line under the
+    /// pointer (the last one when it is below them all), then the gap along that line. A box is null for a row that is
+    /// not on screen. The start of a line and the end of the line before it are the same gap.
+    /// </summary>
+    public static int GapInWrap(IReadOnlyList<(double Start, double End, double Top, double Bottom)?> boxes, double x, double y)
+    {
+        var lines = new List<List<int>>();
+        var lastStart = double.MaxValue;
+        for (var i = 0; i < boxes.Count; i++)
+        {
+            if (boxes[i] is not { } b) continue;
+            if (lines.Count == 0 || b.Start < lastStart) lines.Add(new List<int>());   // a smaller start: the strip wrapped
+            lines[^1].Add(i);
+            lastStart = b.Start;
+        }
+        if (lines.Count == 0) return 0;
+        var line = lines.FirstOrDefault(l => y < l.Max(i => boxes[i]!.Value.Bottom)) ?? lines[^1];
+        foreach (var i in line)
+        {
+            var b = boxes[i]!.Value;
+            if (x <= (b.Start + b.End) / 2) return i;
+        }
+        return line[^1] + 1;
+    }
+
     /// <summary>The index a row ends at when it is dropped into <paramref name="gap"/> (see <see cref="Gap"/>).</summary>
     public static int IndexAfterDrop(int from, int gap, int count)
     {

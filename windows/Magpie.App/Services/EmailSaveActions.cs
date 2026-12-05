@@ -256,7 +256,6 @@ public static class EmailSaveActions
 
     // ── dragging an email out of Magpie (design SE1 D) ──
 
-    private const int MaxDragged = 50;
 
     /// <summary>The folder the dragged copies are made in; folders of earlier drags are removed first.</summary>
     private static string DragFolder()
@@ -276,14 +275,17 @@ public static class EmailSaveActions
 
     /// <summary>
     /// The files a drag out of the list carries: a named copy of each email's message file. Only emails that are whole
-    /// on this PC can be dragged (the file has to exist when the drag starts); <paramref name="missing"/> counts the rest.
+    /// on this PC can be dragged (the file has to exist when the drag starts); <paramref name="missing"/> counts the rest
+    /// of the first <see cref="EmailSaver.MaxDragged"/>, <paramref name="overLimit"/> the emails beyond them.
     /// </summary>
-    public static List<string> DragFiles(List<List<MessageRow>> what, out int missing)
+    public static List<string> DragFiles(List<List<MessageRow>> what, out int missing, out int overLimit)
     {
-        missing = 0;
+        missing = overLimit = 0;
         var files = new List<string>();
         if (!S.DragOut) return files;
-        var rows = what.SelectMany(g => g).Take(MaxDragged).ToList();
+        var all = what.SelectMany(g => g).ToList();
+        overLimit = Math.Max(0, all.Count - EmailSaver.MaxDragged);
+        var rows = all.Take(EmailSaver.MaxDragged).ToList();
         string? dir = null;
         foreach (var row in rows)
         {

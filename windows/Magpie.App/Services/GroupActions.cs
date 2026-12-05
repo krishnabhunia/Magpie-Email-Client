@@ -48,19 +48,28 @@ public static class GroupActions
     /// Design RG7: "New group…" — the group window, empty (or with <paramref name="to"/> filled: "New group from
     /// selected"). The group is pinned at once; "Save and write email" also opens a blank email to it.
     /// </summary>
-    public static RecipientGroup? NewGroup(Window? owner, string to = "")
+    /// <summary><paramref name="undo"/> is what Undo has to do: remove the group — or, when these people already were a
+    /// group (which the save renamed or pinned), put that group back as it was.</summary>
+    public static RecipientGroup? NewGroup(Window? owner, string to, out Action? undo)
     {
+        undo = null;
         var s = Settings;
         var start = RecipientGroups.Blank(E.Accounts);
         start.To = to;
         var (edited, write) = GroupDialogs.EditFull(owner, RecipientGroups.NewGroupTitle, start, "Save group",
             g => RecipientGroups.SaveProblem(s, g.Name, g.To, g.Cc, g.Bcc), "Save and write email");
         if (edited == null) return null;
+        var before = RecipientGroups.Twins(s, edited);
         var saved = RecipientGroups.SaveAs(s, edited.Name, edited, DateTimeOffset.Now);
         saved.AccountId = edited.AccountId;
         saved.SenderAddress = edited.SenderAddress;
         saved.AskOnChange = edited.AskOnChange;
         E.SaveRecipientGroups();
+        undo = () =>
+        {
+            RecipientGroups.UndoSave(Settings, saved.Id, before);
+            E.SaveRecipientGroups();
+        };
         if (write) NewEmail(saved);
         return saved;
     }

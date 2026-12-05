@@ -34,12 +34,10 @@ public partial class MainViewModel
     public void NewGroup(Window? owner, string to = "")
     {
         if (AppServices.Engine.Accounts.Count == 0) { ShowNote("Add an account first."); return; }
-        if (GroupActions.NewGroup(owner, to) is { } saved)
-            ShowActionToast($"Saved the group “{saved.Name}”", () =>
-            {
-                // Undo of a group made a moment ago needs no question.
-                if (RecipientGroups.Delete(GroupActions.Settings, saved.Id)) AppServices.Engine.SaveRecipientGroups();
-            }, seconds: 6);
+        // Undo needs no question: it removes the group made a moment ago, or — when these people already were a group,
+        // which the save renamed or pinned — puts that group back as it was.
+        if (GroupActions.NewGroup(owner, to, out var undo) is { } saved && undo != null)
+            ShowActionToast($"Saved the group “{saved.Name}”", undo, seconds: 6);
     }
 
     /// <summary>"Manage groups…": the Contacts page on its Groups tab.</summary>
