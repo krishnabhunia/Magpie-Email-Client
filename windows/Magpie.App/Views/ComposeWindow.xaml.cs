@@ -134,6 +134,47 @@ public partial class ComposeWindow : Window
         Show(d, null);
     }
 
+    /// <summary>
+    /// Design SM4: "Send with Magpie" from File Explorer — a new message from <paramref name="account"/> that opens at
+    /// once with the files attached as they are; each archive shows a card while it is built, then is attached.
+    /// </summary>
+    public static void OpenForSendWith(Account account, Magpie.Core.SendWith.SendPlan plan, Magpie.Core.SendWith.ArchiveTools tools)
+    {
+        if (AppServices.Updates?.IsProfileFrozen == true) return;
+        var d = new Draft { AccountId = account.Id, Mode = ComposeMode.New };
+        d.Html = "<p><br></p>" + Composer.SignatureHtml(account, reply: false);
+        StartFresh(d);
+        var w = new ComposeWindow(d, null);
+        w.Show();
+        w.Activate();
+        if (plan.SeparateFiles.Count > 0) w._vm.AddAttachments(plan.SeparateFiles);
+        foreach (var a in plan.Archives) w._vm.BuildArchive(a, tools);
+    }
+
+    /// <summary>Design SM3: part <paramref name="index"/> of <paramref name="count"/> of a split archive, to the same people.</summary>
+    public static void OpenPart(Account account, string senderAddress, string to, string cc, string bcc, string baseSubject,
+        int index, int count, string part, IReadOnlyList<string> laterParts)
+    {
+        var d = new Draft
+        {
+            AccountId = account.Id, Mode = ComposeMode.New, SenderAddress = senderAddress, To = to, Cc = cc, Bcc = bcc,
+            Subject = Magpie.Core.SendWith.SendWithText.PartSubject(baseSubject, index, count),
+        };
+        var file = System.IO.Path.GetFileName(part);
+        d.Html = ComposeViewModel.TextToParagraphs($"Part {index} of {count}: {file}.\nSave all the parts in one folder, then open the .001 file with 7-Zip or WinRAR to join them.")
+                 + Composer.SignatureHtml(account, reply: false);
+        StartFresh(d);
+        var w = new ComposeWindow(d, null);
+        w._vm.SetPart(index, count, baseSubject, laterParts);
+        w.Show();
+        w.Activate();
+        w._vm.AddAttachments(new[] { part });
+    }
+
+    /// <summary>Temporary archives held by open compose windows (Settings → Clean now leaves them alone).</summary>
+    public static IReadOnlyList<string> OpenTemporaryPaths() =>
+        Application.Current.Windows.OfType<ComposeWindow>().SelectMany(w => w._vm.TemporaryPaths).ToList();
+
     /// <summary>Design CW1: a message started now (not a reopened draft) gets the account's "Replies go to" and,
     /// when Settings → General → Writing emails says so, a read-receipt request.</summary>
     private static void StartFresh(Draft d)
@@ -803,6 +844,13 @@ public partial class ComposeWindow : Window
             _vm.Status = "Wait for the current send, attachment or restore operation to finish before closing.";
             return;
         }
+        if (_vm.ArchivesBuilding)
+        {
+            // Design SM4: a draft kept now would miss the archive; wait for it, or Cancel it on its card first.
+            e.Cancel = true;
+            _vm.Status = "Wait until compression finishes, or press Cancel on the archive card, before closing.";
+            return;
+        }
         if (!_vm.Dirty) return;
         e.Cancel = true;
         if (await AskToKeepAsync("Keep this message as a draft?\n\nYes — keep it (it goes to your Drafts folder; if you are offline it waits on this PC and uploads later).\nNo — discard it."))
@@ -832,7 +880,7 @@ public partial class ComposeWindow : Window
     }
 
     /// <summary>Has unsaved content or an in-flight operation that must settle before app exit or Windows logoff.</summary>
-    public bool HasUnsavedContent => !_forceClose && (_vm.Dirty || _vm.AttachmentOperationBusy || _vm.Sending || _vm.RevisionBusy);
+    public bool HasUnsavedContent => !_forceClose && (_vm.Dirty || _vm.AttachmentOperationBusy || _vm.Sending || _vm.RevisionBusy || _vm.ArchivesBuilding);
 
     /// <summary>Called when Magpie quits: asks about an unsent message first. False = the user cancelled quitting.</summary>
     public async Task<bool> CloseForExitAsync()
@@ -840,6 +888,11 @@ public partial class ComposeWindow : Window
         if (!_forceClose && (_vm.AttachmentOperationBusy || _vm.Sending || _vm.RevisionBusy))
         {
             _vm.Status = "Wait for the current send, attachment or restore operation to finish before closing.";
+            return false;
+        }
+        if (!_forceClose && _vm.ArchivesBuilding)
+        {
+            _vm.Status = "Wait until compression finishes, or press Cancel on the archive card, before closing.";
             return false;
         }
         if (!_forceClose && _vm.Dirty && !await AskToKeepAsync("Magpie is closing. Keep this message as a draft?\n\nYes — keep it (Drafts, or on this PC if offline).\nNo — discard it."))

@@ -442,6 +442,7 @@ public partial class SettingsViewModel : ObservableObject
         ("Check all folders every", "General", "How often folders are checked for changes", "sync interval minutes check refresh poll", "RowInterval"),
         ("Keep running in the notification area", "General", "Tray icon when the window is closed", "tray close minimise background notification area", "RowTray"),
         ("Start with Windows", "General", "Starts quietly when you sign in", "startup boot login start windows", "RowStartup"),
+        ("Right-click menu", "General", "Send with Magpie in File Explorer: attach files or compress them to ZIP, 7Z, RAR or TAR.GZ first", "right click right-click context menu explorer send with magpie zip 7z 7-zip rar winrar tar gz compress archive folder files attach temporary temp clean", "RowSendWith"),
         ("Writing emails", "General", "Spelling, folded quotes, the forgotten-attachment question, read receipts and pasted pictures", "compose writing email spelling spellcheck quote quoted fold forgot attachment read receipt pasted paste picture screenshot clipboard", "RowWriting"),
         ("Replies go to", "Accounts", "The Reply-To put in new messages, replies and forwards from an account", "reply to reply-to replies go to address answer account", "RowAccounts"),
         ("Start-up screen", "General", "The card you see while Magpie opens: every time, only after an update, or never", "splash start-up startup screen logo loading launch opening steps accounts", "RowSplash"),
@@ -838,6 +839,7 @@ public partial class SettingsViewModel : ObservableObject
         _composeAttachmentCheck = compose.AttachmentCheck;
         _composeAlwaysReadReceipt = compose.AlwaysReadReceipt;
         _composePastedPicture = compose.PastedPicture;
+        LoadSendWith(c);   // design SM5
         _notifications = c.Notifications;
         _gatekeeper = c.Gatekeeper.Enabled;
         foreach (var b in c.Gatekeeper.Blocked) Blocked.Add(b);
@@ -1126,6 +1128,7 @@ public partial class SettingsViewModel : ObservableObject
         c.EmptyTrashAfterDays = EmptyTrashAfterDays;
         c.UndoSendSeconds = UndoSendSeconds;
         c.Compose = ComposeDefaultsToSave();
+        c.SendWithMagpie = SendWithToSave();   // design SM5
         c.SyncIntervalMinutes = SyncIntervalMinutes;
         c.CloseToTray = CloseToTray;
         c.Notifications = Notifications;

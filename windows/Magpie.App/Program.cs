@@ -25,6 +25,13 @@ public static class Program
     public static int Main(string[] args)
     {
         StartupArgs = args;
+        // Design SM1: a File Explorer "Send with Magpie" click. Written first, so nothing is lost while Magpie starts
+        // (Explorer starts one Magpie per selected file); the running copy gathers them into one email.
+        if (Magpie.Core.SendWith.SendRequests.Parse(args) is { } send)
+        {
+            try { Magpie.Core.SendWith.SendRequests.Write(Magpie.Core.SendWith.SendRequests.Folder(AppPaths.Default()), send); }
+            catch (Exception ex) { Log.Error("send with magpie: could not record the request", ex); }
+        }
         var i = Array.IndexOf(args, "--after-update");
         AfterUpdate = i >= 0;
         AfterRestart = Array.IndexOf(args, "--restart") >= 0;

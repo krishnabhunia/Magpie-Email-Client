@@ -53,4 +53,11 @@
     <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
 
+  <!-- Design SM3: 7-Zip (7z.exe + 7z.dll, GNU LGPL, 7-zip.org) built into the release so 7Z, TAR.XZ and passwords work
+       without installing anything. CI copies them to Tools\7-Zip (see build-windows.yml); a local build without them still
+       works and uses an installed 7-Zip. Services/SendWithMagpie.cs unpacks them on first use. -->
+  <ItemGroup Condition="Exists('Tools\7-Zip\7z.exe') And Exists('Tools\7-Zip\7z.dll')">
+    <EmbeddedResource Include="Tools\7-Zip\7z.exe" LogicalName="Magpie.Tools.7z.exe" />
+    <EmbeddedResource Include="Tools\7-Zip\7z.dll" LogicalName="Magpie.Tools.7z.dll" />
+  </ItemGroup>
 </Project>

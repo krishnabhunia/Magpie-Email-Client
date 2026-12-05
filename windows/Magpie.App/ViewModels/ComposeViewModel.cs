@@ -11,6 +11,7 @@ using Magpie.Core.Ai;
 using Magpie.Core.Mail;
 using Magpie.Core.Models;
 using Magpie.Core.Settings;
+using Magpie.Core.SendWith;
 
 namespace Magpie.App.ViewModels;
 
@@ -38,7 +39,9 @@ public sealed class AttachmentItem : ObservableObject
     public bool Carried { get; init; }
     /// <summary>For attachments carried over from the original (forward / draft): the MIME part itself.</summary>
     public MimeKit.MimeEntity? Part { get; init; }
-    public string Display => Carried ? Name : $"{Name}  ·  {Size}";
+    public string Display => Carried ? Name : Temporary ? $"{Name}  ·  {Size}  ·  {SendWithText.TemporaryChip}" : $"{Name}  ·  {Size}";
+    /// <summary>Design SM4: an archive made by "Send with Magpie" (deleted once the email is sent).</summary>
+    public bool Temporary => !Carried && AppServices.Engine.SendTemp.Owns(Path);
     private ImageSource? _thumbnail;
     private bool _thumbnailLoaded;
     /// <summary>A small, decoded picture. Never loads the original full-size bitmap into the UI.</summary>
@@ -387,6 +390,7 @@ public partial class ComposeViewModel : ObservableObject
         try
         {
             if (_queued) return true;
+            DiscardTemporaryArchives();   // design SM4: Discard deletes the temporary archives at once
             var current = _draft.LocalDraftId;
             if (_openedFrom != null)
             {
@@ -414,6 +418,7 @@ public partial class ComposeViewModel : ObservableObject
     public void Detach()
     {
         _closed = true;
+        foreach (var p in PendingArchives) p.Cancel.Cancel();
         StopWritingStatistics();
         ReleaseClaim();   // a draft still marked for upload is picked up by the background upload from now on
         _e.Settings.Changed -= _onSettings;
@@ -568,6 +573,8 @@ public partial class ComposeViewModel : ObservableObject
         // Claim the send before any await, so a double-click or a repeating Ctrl+Enter can't queue it twice.
         if (AttachmentOperationBusy) { Status = "Finish attaching or uploading the file, then review and press Send."; return; }
         if (Sending || _queued || RevisionBusy) return;
+        if (HoldSendForArchives(when, remindIfNoReply, archiveAfterSend)) return;   // design SM4: Send waits until compression finishes
+        PrepareFirstPartSubject();
         if (archiveAfterSend && !CanSendAndArchive)
         {
             Status = "The original reply account or conversation is unavailable. Send normally, then archive the conversation manually.";
@@ -673,6 +680,7 @@ public partial class ComposeViewModel : ObservableObject
                 if (when != null) vm.ShowScheduled(id, sendAt, Subject);
                 else vm.ShowUndo(id, undo, Subject);
             }
+            OpenNextPart();   // design SM3: the next part of a split archive, in its own email
             CloseRequested?.Invoke();
         }
         catch (Exception ex)

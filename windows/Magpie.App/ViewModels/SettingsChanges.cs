@@ -73,6 +73,7 @@ public partial class SettingsViewModel
         c.EmptyTrashAfterDays = EmptyTrashAfterDays;
         c.UndoSendSeconds = UndoSendSeconds;
         c.Compose = ComposeDefaultsToSave();
+        c.SendWithMagpie = SendWithToSave();
         c.SyncIntervalMinutes = SyncIntervalMinutes;
         c.CloseToTray = CloseToTray;
         c.Notifications = Notifications;

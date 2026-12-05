@@ -67,6 +67,36 @@ public partial class ComposeWindow : Window
         Show(d);
     }
 
+    /// <summary>Design SM4: "Send with Magpie" from Finder — opens at once; archives are attached as they finish.</summary>
+    public static async void OpenForSendWith(Account account, Magpie.Core.SendWith.SendPlan plan, Magpie.Core.SendWith.ArchiveTools tools)
+    {
+        var d = new Draft { AccountId = account.Id, Mode = ComposeMode.New };
+        d.Html = "<p><br></p>" + Composer.SignatureHtml(account, reply: false);
+        var w = new ComposeWindow(d);
+        w.Show();
+        w.Activate();
+        if (plan.SeparateFiles.Count > 0) await w._vm.AddAttachmentsAsync(plan.SeparateFiles);
+        foreach (var a in plan.Archives) w._vm.BuildArchive(a, tools);
+    }
+
+    /// <summary>Design SM3: part <paramref name="index"/> of <paramref name="count"/> of a split archive, to the same people.</summary>
+    public static async void OpenPart(Account account, string senderAddress, string to, string cc, string bcc, string baseSubject,
+        int index, int count, string part, IReadOnlyList<string> laterParts)
+    {
+        var d = new Draft
+        {
+            AccountId = account.Id, Mode = ComposeMode.New, SenderAddress = senderAddress, To = to, Cc = cc, Bcc = bcc,
+            Subject = Magpie.Core.SendWith.SendWithText.PartSubject(baseSubject, index, count),
+        };
+        d.Html = Composer.TextToParagraphs($"Part {index} of {count}: {Path.GetFileName(part)}.\nSave all the parts in one folder, then open the .001 file with 7-Zip (Keka or The Unarchiver also work) to join them.")
+                 + Composer.SignatureHtml(account, reply: false);
+        var w = new ComposeWindow(d);
+        w._vm.SetPart(index, count, baseSubject, laterParts);
+        w.Show();
+        w.Activate();
+        await w._vm.AddAttachmentsAsync(new[] { part });
+    }
+
     private static void Show(Draft d)
     {
         // Its own window (not owned by the main one), as in Mail: it stays when the main window is hidden.
@@ -111,7 +141,12 @@ public partial class ComposeWindow : Window
         App.ThemeChanged += OnThemeChanged;
     }
 
-    public bool HasUnsavedContent => _vm.Dirty;
+    public bool HasUnsavedContent => _vm.Dirty || _vm.ArchivesBuilding;
+
+    /// <summary>Temporary archives held by open compose windows (Settings → Clean now leaves them alone).</summary>
+    public static IReadOnlyList<string> OpenTemporaryPaths() =>
+        (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Windows
+            .OfType<ComposeWindow>().SelectMany(w => w._vm.TemporaryPaths).ToList() ?? new List<string>();
 
     /// <summary>Send later: the choices from the clock now, every time the menu opens.</summary>
     private void FillSendLater(MenuFlyout menu)

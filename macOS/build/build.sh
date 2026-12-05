@@ -51,6 +51,16 @@ mkdir -p "$STAGE"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$OUT/publish/." "$APP/Contents/MacOS/"
 chmod +x "$APP/Contents/MacOS/Magpie"
+# Design SM3: 7-Zip's 7zz (GNU LGPL, 7-zip.org) next to Magpie for 7Z, TAR.XZ and passwords, when the build machine has it
+# (CI: brew install sevenzip). MAGPIE_7ZZ points at another copy. Without it Magpie uses a Homebrew 7-Zip if there is one.
+SEVENZ="${MAGPIE_7ZZ:-$(command -v 7zz || true)}"
+if [ -n "$SEVENZ" ] && [ -f "$SEVENZ" ]; then
+  cp "$SEVENZ" "$APP/Contents/MacOS/7zz"
+  chmod +x "$APP/Contents/MacOS/7zz"
+  echo "7-Zip bundled from $SEVENZ"
+else
+  echo "7-Zip (7zz) not found: not bundled"
+fi
 sed -e "s/@SHORT_VERSION@/$NUMERIC/" -e "s/@BUNDLE_VERSION@/$BUNDLE_VERSION/" -e "s/@VERSION@/$VERSION/" \
   "$MAC/build/Info.plist" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"

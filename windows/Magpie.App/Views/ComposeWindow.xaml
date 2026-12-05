@@ -262,8 +262,36 @@
                 <!-- AI draft for Reply / Reply All / Forward (designs FR1 + AW1): under the editor -->
                 <views:AiReplyDraftView x:Name="ReplyAi" Grid.Row="3" />
 
-                <!-- Attachments -->
-                <ItemsControl Grid.Row="4" ItemsSource="{Binding Attachments}" Margin="16,6,16,0">
+                <!-- Attachments (design SM4: archives being built by "Send with Magpie" show first) -->
+                <StackPanel Grid.Row="4">
+                <ItemsControl x:Name="PendingArchiveList" ItemsSource="{Binding PendingArchives}" Margin="16,6,16,0" Visibility="{Binding HasPendingArchives, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:PendingArchive}">
+                            <Border BorderBrush="{DynamicResource Brush.Accent.Border}" Background="{DynamicResource Brush.Accent.Tint}" BorderThickness="1" CornerRadius="6" Padding="10,6,6,6" Margin="0,0,8,6" Width="380">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Ghost}" Content="Cancel" FontSize="11" MinHeight="22" Padding="6,0" ToolTip="Stop compressing and remove this card"
+                                                AutomationProperties.Name="Cancel compression"
+                                                Command="{Binding DataContext.CancelArchiveCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Kind}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource Brush.Accent.Text}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,6,0,4" IsIndeterminate="{Binding Indeterminate, Mode=OneWay}" />
+                                    <Border Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="8" Padding="7,1" HorizontalAlignment="Left">
+                                        <TextBlock Text="{Binding Chip}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Warning}" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Attachments}" Margin="16,6,16,0">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -290,6 +318,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </StackPanel>
                 <TextBlock Grid.Row="4" Text="{Binding AttachmentSummary}" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,5" IsHitTestVisible="False" />
 
                 <!-- Footer -->

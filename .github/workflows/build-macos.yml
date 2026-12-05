@@ -72,6 +72,10 @@ jobs:
             exit 1
           }
 
+      # Design SM3: 7-Zip's 7zz goes inside Magpie.app (build.sh copies it when it is on PATH). Not blocking.
+      - name: 7-Zip for Send with Magpie
+        run: brew install sevenzip || echo "::warning title=7-Zip not bundled::brew install sevenzip failed"
+
       # macOS/build/build.sh <version> builds the app and writes macOS/out/Magpie_<version>.dmg (see macOS/README.md).
       - name: Build Magpie for Mac
         run: |
