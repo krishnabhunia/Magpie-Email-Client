@@ -53,6 +53,10 @@ public sealed class MailEngine : IDisposable
     public event Action? OutboxChanged;
     public event Action<OutboxItem>? Sent;
     public event Action<OutboxItem, string>? SendFailed;
+    /// <summary>Design SM4: temporary archives of "Send with Magpie" removed after the server accepted their email (count).</summary>
+    public event Action<OutboxItem, int>? TempArchivesCleaned;
+    /// <summary>Design SM1–SM5: the temporary archives made by "Send with Magpie".</summary>
+    public SendWith.SendTemp SendTemp { get; }
     public event Action<IReadOnlyList<MessageRow>>? SnoozeWoke;
     public event Action<Reminder>? ReminderDue;
     /// <summary>Design B2: a calendar event starts soon (its reminder is due).</summary>
@@ -78,6 +82,7 @@ public sealed class MailEngine : IDisposable
         Func<Account, MimeMessage, CancellationToken, Task<DeliveryReceiptResult>>? sendWithDeliveryReceipt = null)
     {
         Paths = paths;
+        SendTemp = SendWith.SendTemp.For(paths);
         Log.Init(paths.Logs);
         Settings = new SettingsStore(paths.Settings);
         Settings.Load();
@@ -156,6 +161,7 @@ public sealed class MailEngine : IDisposable
         try { foreach (var a in Accounts) Store.DeleteRowsBySubjectFrom(a.Id, Magpie.Core.Settings.AccountsCopy.Subject, a.Email); }
         catch (Exception ex) { Log.Warn("accounts copy rows: " + ex.Message); }
         try { MergeDuplicateAutoDeleteRules(); } catch (Exception ex) { Log.Warn("auto-delete rules: " + ex.Message); }
+        try { SweepSendTemp(); } catch (Exception ex) { Log.Warn("send with magpie: " + ex.Message); }
         lock (_knownGate) _known = Store.KnownContacts();
         AddSavedContactsToKnown();
         Contacts.Changed += AddSavedContactsToKnown;   // design B4: saved Google contacts are known senders (Gatekeeper, B7)
@@ -1530,6 +1536,31 @@ public sealed class MailEngine : IDisposable
         RecipientGroupsChanged?.Invoke();
     }
 
+    // ───────────────────────── send with magpie (SM5) ─────────────────────────
+
+    /// <summary>True while an email with this Message-ID still waits in the outbox (queued, sending or failed).</summary>
+    public bool OutboxWaiting(string messageId) =>
+        Store.GetOutbox(withMime: false).Any(o => o.Status != OutboxStatus.Sent && string.Equals(o.MessageId, messageId, StringComparison.Ordinal));
+
+    /// <summary>Design SM5 step 6: at start, leftovers older than the chosen days that no waiting email needs.</summary>
+    public int SweepSendTemp()
+    {
+        var s = Config.SendWithMagpie ?? new SendWith.SendWithSettings();
+        if (!s.CleanLeftovers) return 0;
+        var waiting = WaitingMessageIds();
+        return SendTemp.Sweep(waiting.Contains, TimeSpan.FromDays(s.CleanAfterDays), DateTimeOffset.Now);
+    }
+
+    /// <summary>Settings → Right-click menu → Clean now: everything not in use (open compose windows pass <paramref name="inUse"/>).</summary>
+    public int CleanSendTempNow(Func<string, bool> inUse)
+    {
+        var waiting = WaitingMessageIds();
+        return SendTemp.Sweep(waiting.Contains, TimeSpan.Zero, DateTimeOffset.Now, inUse);
+    }
+
+    private HashSet<string> WaitingMessageIds() =>
+        Store.GetOutbox(withMime: false).Where(o => o.Status != OutboxStatus.Sent).Select(o => o.MessageId).ToHashSet(StringComparer.Ordinal);
+
     // ───────────────────────── sending ─────────────────────────
 
     /// <summary>
@@ -1566,6 +1597,8 @@ public sealed class MailEngine : IDisposable
         };
         Store.AddOutbox(item);
         RememberRecipients(d);   // design RG1 A
+        try { SendTemp.MarkQueued(d.AttachmentPaths, item.MessageId); }   // design SM4: delete once this email is sent
+        catch (Exception ex) { Log.Warn("send with magpie: " + ex.Message); }
         DropStaleLocalCopies(msg.MessageId, d.LocalDraftId);
         var people = msg.To.Mailboxes.Concat(msg.Cc.Mailboxes).Concat(msg.Bcc.Mailboxes).Select(m => (m.Address, m.Name ?? "")).ToList();
         Store.TouchContacts(people, DateTimeOffset.Now, sentTo: true);
@@ -1923,6 +1956,12 @@ public sealed class MailEngine : IDisposable
                     catch (Exception ex) { Log.Warn("could not remove the sent message's draft: " + ex.Message); }
                 }
                 Sent?.Invoke(item);
+                try
+                {
+                    var cleaned = SendTemp.ReleaseSent(item.MessageId);
+                    if (cleaned > 0) TempArchivesCleaned?.Invoke(item, cleaned);
+                }
+                catch (Exception ex) { Log.Warn("send with magpie: " + ex.Message); }
                 await ProcessPostSendArchivesAsync(ct);
                 SyncNow(item.AccountId);
             }

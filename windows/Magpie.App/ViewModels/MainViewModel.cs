@@ -1397,6 +1397,13 @@ public partial class MainViewModel : ObservableObject
             DateTimeOffset.Now.AddSeconds(8), showCountdown: false));
     }
 
+    /// <summary>A short note with no buttons (design SM4: "Sent. 2 temporary archives cleaned up.").</summary>
+    public void ShowNote(string text, int seconds = 5)
+    {
+        var t = new UndoToast(0, text, DateTimeOffset.Now.AddSeconds(seconds), showCountdown: false) { Done = true };
+        AddToast(t);
+    }
+
     private static string Shorten(string s, int n) => string.IsNullOrEmpty(s) ? "(no subject)" : s.Length > n ? s[..n] + "…" : s;
 
     private void AddToast(UndoToast t)

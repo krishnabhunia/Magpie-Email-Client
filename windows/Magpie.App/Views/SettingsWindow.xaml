@@ -339,6 +339,114 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Right-click menu (design SM5): "Send with Magpie" in File Explorer -->
+                        <TextBlock Text="RIGHT-CLICK MENU" Style="{StaticResource Text.SectionCaps}" Margin="0,26,0,10" />
+                        <Border x:Name="RowSendWith" Style="{StaticResource Card}" Padding="22,6">
+                            <StackPanel>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SendMenuEnabled, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="Show “Send with Magpie” in File Explorer" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="Right-click files or a folder: attach them as they are, or compress them to ZIP, 7Z, RAR or TAR.GZ first. On Windows 11 it is under Show more options." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding SendFormatChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding SendDefaultFormat, Mode=TwoWay}" AutomationProperties.Name="Default format" />
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Default format" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="Used by Compress with options… until you change it there." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding SendLevelChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding SendLevel, Mode=TwoWay}" AutomationProperties.Name="Compression level" />
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Compression level" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="Maximum is smaller but slower; Store only packs the files together." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding SendFromChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding SendFromId, Mode=TwoWay}" AutomationProperties.Name="Send from" />
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Send from" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="The account the new email starts from; you can still change it in the email." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding SendSplitChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding SendSplitMb, Mode=TwoWay}" AutomationProperties.Name="Split size" />
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Split size" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="An archive too big for one email is cut into parts of this size, one email each." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SendKeepStructure, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="Keep the folder structure inside archives" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="Off: all files sit side by side in the archive." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SendSkipSystem, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="Leave out Thumbs.db, desktop.ini and .DS_Store" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="Files Windows and macOS make by themselves." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <CheckBox Style="{StaticResource Toggle}" IsChecked="True" IsEnabled="False">
+                                        <StackPanel>
+                                            <TextBlock Text="Delete temporary archives after a successful send (always on)" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="A failed send keeps its archive for Retry; Discard deletes it at once." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding SendCleanLeftovers, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="At start, remove leftovers older than 7 days" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="Archives left behind by a crash or a message never sent; never one still waiting in the Outbox." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Content="Check again" Command="{Binding RecheckSendToolsCommand}" VerticalAlignment="Top" />
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Compression tools" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding SendToolsStatus}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource FeatureRow}" BorderThickness="0">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Button Style="{StaticResource Button.Secondary}" Content="Open folder" Command="{Binding OpenSendTempCommand}" Margin="0,0,8,0" />
+                                            <Button Style="{StaticResource Button.Secondary}" Content="Clean now" Command="{Binding CleanSendTempCommand}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="Temporary archives" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding SendTempInfo}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Gatekeeper (design B7) -->
                         <TextBlock Text="GATEKEEPER" Style="{StaticResource Text.SectionCaps}" Margin="0,26,0,10" />
                         <Border x:Name="RowGatekeeper" Style="{StaticResource Card}" Padding="22,6">

@@ -3,7 +3,7 @@
 
 #define MyAppName "Magpie Mail"
 #ifndef MyAppVersion
-  #define MyAppVersion "23.0.0"
+  #define MyAppVersion "24.0.0"
 #endif
 ; Windows file versions are numbers only: a test build (1.2.0-beta.3) passes /DMyAppNumericVersion=1.2.0 as well.
 #ifndef MyAppNumericVersion
@@ -68,6 +68,9 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Registry]
 Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Magpie"; ValueData: """{app}\{#MyAppExeName}"" --tray"; Tasks: autostart; Flags: uninsdeletevalue
+; Design SM1: Magpie writes its File Explorer menu ("Send with Magpie") itself; uninstalling removes it
+Root: HKCU; Subkey: "Software\Classes\*\shell\MagpieSendWith"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\MagpieSendWith"; Flags: uninsdeletekey dontcreatekey
 
 [UninstallDelete]
 ; Left behind by in-app updates (design U1)

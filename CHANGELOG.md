@@ -7,7 +7,7 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
-## 23.0.0 (5 Dec 2026)
+## 24.0.0 (5 Dec 2026)
 <!-- closes: #168 -->
 ### New
 - **Email the same people again in one click.** When you send an email to two or more people, Magpie remembers them as a group (the last 20, on this computer only). A new email to a group opens with the same To, Cc and Bcc and the same From, the subject and the text empty, your signature in place and the cursor in Subject.
@@ -16,6 +16,15 @@
 - **Magpie asks when you change the people.** If you add, remove or move someone (To ↔ Cc ↔ Bcc) in an email started from a group, Send asks once whether to update the group, save the new people as another group, or not save. It lists who was added, removed or moved, and the email is sent whatever you choose. **Don't ask again for this group** stops the question for a pinned group. The same question comes when you close the window and keep the email as a draft.
 - **A switch.** Settings → General → Writing emails → **Remember who I email together** turns the recent groups off; pinned groups stay.
 - **On the Mac:** the **▾** next to **New message** (groups, and **Manage groups** to pin, rename, unpin or delete), **Message → New Email to Same People** (⌥⌘N) and **Save Recipients as Group…**, **Email them again** on the sending bar, and the question at Send. The Mac has no Contacts page or Same people toolbar button yet.
+
+## 23.0.0 (4 Dec 2026)
+<!-- closes: #167 -->
+### New
+- **Send with Magpie from the right-click menu.** Right-click files or a folder in File Explorer (on Windows 11 under **Show more options**) and choose **Send with Magpie**: **Attach as separate files**, compress them to **ZIP**, **7-Zip**, **RAR** or **TAR.GZ** first, **ZIP each file separately**, or **Compress with options…**. A folder gets the same choices, plus **Attach all files inside**. On a Mac the same choices are in Finder's right-click menu under **Quick Actions → Send with Magpie — …**.
+- **The email opens at once.** A new message from your account (with your signature) opens straight away; each archive shows a card with its progress while it is built and is attached when it is ready. Press **Send** while it is still compressing and Magpie sends it as soon as it is done.
+- **Compress with options…** chooses separate files or one archive, the format, how hard to compress, the archive's name, whether folders keep their structure, hidden files, a password (AES-256 for ZIP, 7Z and RAR) and the account to send from, with a size estimate against the account's limit. When an email would be too big it opens by itself and can split the archive into parts, one email each, with "(1 of 3)" in the subject.
+- **Temporary archives clean up after themselves.** Archives are built in Magpie's own temporary folder (your files are only read) and deleted once the server has accepted the email; a failed send keeps its archive for Retry, and Discard deletes it at once. Anything left behind by a crash is removed at the next start after 7 days.
+- **Settings → General → Right-click menu** switches the menu on or off and sets the default format, compression level, account, split size and clean-up, shows which compression tools were found, and has **Open folder** and **Clean now**. 7-Zip comes with Magpie; RAR needs WinRAR (or rar on a Mac), which can't be included because of its licence.
 
 ## 22.0.0 (3 Dec 2026)
 <!-- closes: #165 -->

@@ -253,6 +253,8 @@ public sealed partial class ComposeViewModel : ObservableObject
     public async Task SendAsync(DateTimeOffset? when)
     {
         if (Sending || _queued) return;
+        if (HoldSendForArchives(when)) return;   // design SM4: Send waits until compression finishes
+        PrepareFirstPartSubject();
         Sending = true;
         try
         {
@@ -274,6 +276,7 @@ public sealed partial class ComposeViewModel : ObservableObject
             Dirty = false;
             if (when != null) AppServices.Main?.ShowScheduled(id, sendAt, Subject);
             else AppServices.Main?.ShowUndo(id, undo, Subject, MacGroups.PeopleOf(d));
+            OpenNextPart();   // design SM3: the next part of a split archive, in its own email
             CloseRequested?.Invoke();
         }
         catch (Exception ex)
@@ -323,19 +326,30 @@ public sealed partial class ComposeViewModel : ObservableObject
     public void Detach()
     {
         _detached = true;
+        CancelArchives();
         _engine.Settings.Changed -= OnSettingsChanged;
         if (_draft.LocalDraftId is { } local) _engine.ReleaseLocalDraft(local);
     }
 
+    private bool DiscardAndClose() { DiscardTemporaryArchives(); return true; }
+
     /// <summary>Closing with unsaved changes: Keep as draft, Discard, or Cancel (false = stay open).</summary>
     public async Task<bool> ConfirmCloseAsync()
     {
+        if (ArchivesBuilding && !_queued)
+        {
+            // Design SM4: a draft kept now would miss the archive still being built.
+            var wait = await Dialogs.Ask("Still compressing", "An archive for this message is still being built. Wait for it, or discard the message.", new[] { "Wait", "Discard" }, defaultButton: 0);
+            if (wait == "Discard") return DiscardAndClose();
+            Status = "Will be ready when compression finishes.";
+            return false;
+        }
         if (!Dirty || _queued) return true;
         var answer = await Dialogs.Ask("Keep this message?", "You haven't sent this message.", new[] { "Cancel", "Discard", "Keep as draft" });
         return answer switch
         {
             "Keep as draft" => await KeepWithGroupAsync(),
-            "Discard" => true,
+            "Discard" => DiscardAndClose(),
             _ => false,
         };
     }

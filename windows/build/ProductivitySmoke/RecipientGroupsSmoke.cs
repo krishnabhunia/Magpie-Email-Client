@@ -13,9 +13,9 @@ namespace ProductivitySmoke;
 internal static partial class Program
 {
     /// <summary>
-    /// Designs RG1–RG5 (23.0.0): "Email the same people again" in the real WPF windows — the menu under New message ▾,
+    /// Designs RG1–RG5 (24.0.0): "Email the same people again" in the real WPF windows — the menu under New message ▾,
     /// a compose window started from a group (people filled, subject empty, its chip), and Contacts → Groups. No email
-    /// is sent and no dialog is opened; the rules themselves are Core's (Release2300Tests).
+    /// is sent and no dialog is opened; the rules themselves are Core's (Release2400Tests).
     /// </summary>
     private static void CheckRecipientGroups(MainViewModel vm, MailEngine engine)
     {

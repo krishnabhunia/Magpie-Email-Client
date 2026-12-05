@@ -89,6 +89,7 @@ public partial class App : Application
         var e = AppServices.Engine;
         Log.Info($"Magpie for Mac {AppServices.Current} starting, {e.Accounts.Count} account(s)" + (AppServices.AfterUpdate ? $" (updated from {AppServices.UpdatedFrom})" : ""));
         e.Start();
+        MacSendWith.Start();   // designs SM2–SM5: Send with Magpie from Finder
         var updates = new MacUpdateService();
         AppServices.Updates = updates;
         main.AttachUpdates(updates);

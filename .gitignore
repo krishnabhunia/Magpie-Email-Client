@@ -12,3 +12,6 @@ __pycache__/
 
 # Magpie for Mac build output (macOS/build/build.sh)
 macOS/out/
+
+# Design SM3: 7-Zip copied in by CI (build-windows.yml), never committed
+windows/Magpie.App/Tools/

@@ -134,12 +134,15 @@ public partial class App : Application
         Program.StartActivationServer(args =>
         {
             if (AppServices.Updates?.IsProfileFrozen == true) return;
+            // Design SM1: a right-click in File Explorer: the request is already in send-requests; no main window.
+            if (args.Contains(Magpie.Core.SendWith.SendRequests.Argument, StringComparer.OrdinalIgnoreCase)) { SendWithMagpie.Kick(); return; }
             var m = ShowMain();
             var mailto = args.FirstOrDefault(a => a.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase));
             if (mailto != null) ComposeWindow.OpenMailto(mailto);
         }, _cts.Token);
 
         AccountsCopyUi.Attach(engine, UpdateService.Current.ToString());   // design SY1
+        SendWithMagpie.Start();   // designs SM1–SM5: "Send with Magpie" from File Explorer
         engine.Start();
         var updates = new UpdateService();
         AppServices.Updates = updates;

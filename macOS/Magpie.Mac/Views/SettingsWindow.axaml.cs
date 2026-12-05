@@ -32,6 +32,7 @@ public partial class SettingsWindow : Window
         DataContext = ViewModel;
         MacMenus.Attach(this);
         AboutInfo.Click += (_, _) => InfoWindow.Open();   // design IN1
+        ViewModel.RefreshSendStatusCommand.Execute(null);   // design SM5
         ImportGoogleButton.Click += async (_, _) =>
         {
             var files = await Dialogs.PickFiles(this, "Choose the client_secret….json you downloaded", many: false, jsonOnly: "Google OAuth client");
@@ -44,6 +45,7 @@ public partial class SettingsWindow : Window
     {
         "Updates" => UpdatesTab,
         "About" => AboutTab,
+        "Right-click" => SendWithTab,
         _ => AccountsTab,
     };
 
