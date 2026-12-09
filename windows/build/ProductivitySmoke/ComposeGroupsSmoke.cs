@@ -90,9 +90,14 @@ internal static partial class Program
             forward.AddGroupNow(fvm.GroupChips[1].Group, "to", focusBody: false);
             Flush(forward);
             var chipRow = (FrameworkElement)forward.FindName("GroupChipRow");
+            var rowBinding = System.Windows.Data.BindingOperations.GetBindingExpression(chipRow, UIElement.VisibilityProperty);
+            var rowSeen = chipRow.Visibility;
+            var rowFacts = $"binding {rowBinding?.Status.ToString() ?? "none"}, source {rowBinding?.DataItem?.GetType().Name ?? "none"}, local {chipRow.ReadLocalValue(UIElement.VisibilityProperty)}, base source {DependencyPropertyHelper.GetValueSource(chipRow, UIElement.VisibilityProperty).BaseValueSource}";
+            rowBinding?.UpdateTarget();
+            rowFacts += $", after UpdateTarget {chipRow.Visibility}";
             Assert(RecipientGroups.Count(fvm.To, fvm.Cc, fvm.Bcc) == 2 && ReferenceEquals(fvm.Group, family) && fvm.GroupIsLinked && !fvm.ShowGroupChips
-                && chipRow.Visibility == Visibility.Collapsed,
-                $"One click on a chip fills To, links the forward to the group and the chips go (To “{fvm.To}”, Cc “{fvm.Cc}”, Bcc “{fvm.Bcc}”, chip “{fvm.GroupChip}”, status “{fvm.GroupStatus}”, same group {ReferenceEquals(fvm.Group, family)}, chips showing {fvm.ShowGroupChips}, row {chipRow.Visibility})");
+                && rowSeen == Visibility.Collapsed,
+                $"One click on a chip fills To, links the forward to the group and the chips go (To “{fvm.To}”, Cc “{fvm.Cc}”, Bcc “{fvm.Bcc}”, chip “{fvm.GroupChip}”, status “{fvm.GroupStatus}”, same group {ReferenceEquals(fvm.Group, family)}, chips showing {fvm.ShowGroupChips}, row {rowSeen}, {rowFacts})");
 
             // RG9 B: the typing list has a row for groups, and a group is found by its name.
             var list = (ListBox)forward.FindName("SuggestList");
