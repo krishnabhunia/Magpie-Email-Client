@@ -296,4 +296,37 @@ public class Release2600Tests
         var mime = System.Text.Encoding.UTF8.GetString(Composer.ToBytes(Composer.BuildForDraft(d, account)));
         Assert.DoesNotContain("team-id-123", mime);
     }
+    [Fact]
+    public void A_draft_rebuilt_from_its_saved_copy_keeps_its_group_link_when_it_is_saved_again()
+    {
+        // What the upload of an offline draft does after its window closed: the draft is rebuilt from the email kept
+        // on this PC — which never holds the link — and saved again.
+        using var dir = new TempDir();
+        using var engine = new MailEngine(new AppPaths(dir.Path), new FakeProtector());
+        engine.Config.Accounts.Add(new Account { Id = "A", Email = "me@work.com", DisplayName = "Me" });
+        engine.Config.RecipientGroups.Groups.Add(Team());
+
+        var d = new Draft { AccountId = "A", To = "rahul@client.com, anita@client.com", Subject = "Q3", Html = "<p>Hi</p>", GroupId = "team", GroupSameLines = true };
+        var id = engine.SaveLocalDraft(d, pendingUpload: true);
+        var rebuilt = engine.OpenLocalDraft(id)!;
+        Assert.Equal(("team", true), (rebuilt.GroupId, rebuilt.GroupSameLines));
+        engine.SaveLocalDraft(rebuilt, pendingUpload: true);
+        Assert.Equal(("team", true), engine.Store.GetDraftGroup(d.MessageId));
+        Assert.Equal("team", engine.DraftGroup(engine.OpenLocalDraft(id)!)?.Group.Id);
+
+        // "Not a group for this email" survives the same way.
+        var off = new Draft { AccountId = "A", To = Team().To, Cc = Team().Cc, Subject = "Other", Html = "<p>Hi</p>", GroupId = MailEngine.NoGroupMark };
+        var offId = engine.SaveLocalDraft(off, pendingUpload: true);
+        var offRebuilt = engine.OpenLocalDraft(offId)!;
+        engine.SaveLocalDraft(offRebuilt, pendingUpload: true);
+        Assert.True(engine.DraftSaysNoGroup(engine.OpenLocalDraft(offId)!));
+        Assert.Null(engine.DraftGroup(engine.OpenLocalDraft(offId)!));
+
+        // A window that took the link away on purpose (Undo of adding a group) still clears it.
+        var cleared = engine.OpenLocalDraft(id)!;
+        cleared.GroupId = "";
+        cleared.GroupSameLines = false;
+        engine.Store.RememberDraftGroup(cleared.MessageId, "", false);
+        Assert.Null(engine.DraftGroup(engine.OpenLocalDraft(id)!));
+    }
 }

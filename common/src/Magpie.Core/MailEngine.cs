@@ -1667,6 +1667,22 @@ public sealed class MailEngine : IDisposable
         catch (Exception ex) { Log.Warn("draft group link: " + ex.Message); }
     }
 
+    /// <summary>
+    /// A draft rebuilt from its saved email (the copy kept on this PC) gets its group link back: the link is never in
+    /// the email itself, and saving the rebuilt draft — the upload of an offline draft after its window closed —
+    /// would otherwise forget it, "Not a group for this email" included.
+    /// </summary>
+    private void RestoreDraftGroup(Draft d)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(d.GroupId) || Store.GetDraftGroup(d.MessageId) is not { } link) return;
+            d.GroupId = link.GroupId;
+            d.GroupSameLines = link.SameLines;
+        }
+        catch (Exception ex) { Log.Warn("draft group link: " + ex.Message); }
+    }
+
     /// <summary>What a draft's link holds after "Not a group for this email": it is not linked again by itself.</summary>
     public const string NoGroupMark = "-";
 
@@ -1812,6 +1828,7 @@ public sealed class MailEngine : IDisposable
         d.SourceDraftRow = l.SourceDraftRow;
         d.LocalDraftId = l.Id;
         RestoreReplyArchiveSource(d);
+        RestoreDraftGroup(d);
         return d;
     }
 

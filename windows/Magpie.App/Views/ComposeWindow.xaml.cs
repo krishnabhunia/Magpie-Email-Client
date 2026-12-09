@@ -1057,8 +1057,9 @@ public partial class ComposeWindow : Window
             target.Text = cut >= 0 ? typed[..(cut + 1)] + " " : "";
             SuggestPopup.IsOpen = false;
             if (RecipientGroups.Find(GroupActions.Settings, pickedGroup.GroupId) is { } group) AddGroupNow(group, LineOf(target), focusBody: false);
-            target.Focus();
-            target.CaretIndex = target.Text.Length;
+            // Adding the group redrew the line as pills and hid its box; you were typing there, so it opens again
+            // with the cursor at the end.
+            EditRecipientField(target);
             return;
         }
         if (SuggestList.SelectedItem is not ContactSuggestion contact) { SuggestPopup.IsOpen = false; return; }

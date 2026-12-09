@@ -102,6 +102,16 @@ public sealed partial class ComposeViewModel
             OnPropertyChanged(name);
     }
 
+    /// <summary>
+    /// The group link of this message changed (linked, updated, saved as new, undone): that is an edit even when no
+    /// address changed, so the draft is saved and the link goes with it.
+    /// </summary>
+    private void GroupLinkChanged()
+    {
+        RefreshGroup();
+        Dirty = true;
+    }
+
     private void SetGroupStatus(string text, Action? undo)
     {
         GroupStatus = text;
@@ -152,8 +162,9 @@ public sealed partial class ComposeViewModel
             {
                 (Group, _groupSameLines, _groupFromOffer, _groupOff) = (before.Group, before._groupSameLines, before._groupFromOffer, before._groupOff);
                 SetRecipients(before.To, before.Cc, before.Bcc);
+                Dirty = true;
             });
-            RefreshGroup();
+            GroupLinkChanged();
             return merge;
         }
         catch (Exception ex)
@@ -212,8 +223,9 @@ public sealed partial class ComposeViewModel
                 _engine.SaveRecipientGroups();
                 (Group, _groupSameLines) = link;
                 _groupAsked = false;
+                Dirty = true;
             });
-            RefreshGroup();
+            GroupLinkChanged();
         }
         catch (Exception ex) { Magpie.Core.Log.Error("recipient groups: update from an email", ex); }
     }
@@ -237,8 +249,9 @@ public sealed partial class ComposeViewModel
                 _engine.SaveRecipientGroups();
                 (Group, _groupSameLines) = link;
                 _groupAsked = false;
+                Dirty = true;
             });
-            RefreshGroup();
+            GroupLinkChanged();
         }
         catch (Exception ex) { Magpie.Core.Log.Error("recipient groups: save from an email", ex); }
     }
