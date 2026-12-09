@@ -89,9 +89,10 @@ internal static partial class Program
                 "A forward shows your groups under the empty To, the one used last first");
             forward.AddGroupNow(fvm.GroupChips[1].Group, "to", focusBody: false);
             Flush(forward);
+            var chipRow = (FrameworkElement)forward.FindName("GroupChipRow");
             Assert(RecipientGroups.Count(fvm.To, fvm.Cc, fvm.Bcc) == 2 && ReferenceEquals(fvm.Group, family) && fvm.GroupIsLinked && !fvm.ShowGroupChips
-                && forward.FindName("GroupChipRow") is FrameworkElement { Visibility: Visibility.Collapsed },
-                "One click on a chip fills To, links the forward to the group and the chips go");
+                && chipRow.Visibility == Visibility.Collapsed,
+                $"One click on a chip fills To, links the forward to the group and the chips go (To “{fvm.To}”, Cc “{fvm.Cc}”, Bcc “{fvm.Bcc}”, chip “{fvm.GroupChip}”, status “{fvm.GroupStatus}”, same group {ReferenceEquals(fvm.Group, family)}, chips showing {fvm.ShowGroupChips}, row {chipRow.Visibility})");
 
             // RG9 B: the typing list has a row for groups, and a group is found by its name.
             var list = (ListBox)forward.FindName("SuggestList");
