@@ -7,6 +7,11 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 25.0.1 (10 Dec 2026)
+<!-- closes: #180 -->
+### Fixed
+- **Magpie for Mac can be built again, so this version is out for everyone.** 25.0.0 was merged but never published: the Mac app could not be signed any more after this week's update of .NET (one of its libraries, new in .NET 10.0.16, made the signing step stop with "timestamps differ by 182 seconds"). Nothing in Magpie itself changed — everything listed under 25.0.0 below comes with this version, on Windows and on the Mac.
+
 ## 25.0.0 (6 Dec 2026)
 <!-- closes: #171 #172 #173 #174 #175 -->
 ### New
