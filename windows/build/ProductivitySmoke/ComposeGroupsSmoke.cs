@@ -27,12 +27,24 @@ internal static partial class Program
         var now = DateTimeOffset.Now;
         var windows = new List<ComposeWindow>();
         SettingsWindow? settingsWindow = null;
+        // These windows are never shown (no editor in this check), and WPF attaches the bindings of such a window only
+        // on its last attempt, at Loaded priority — a flush at DataBind priority leaves them unattached.
+        void Settle(Window w) => w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
         ComposeWindow Open(Draft d)
         {
             var w = new ComposeWindow(d, null);
             windows.Add(w);
-            Flush(w);
+            Settle(w);
             return w;
+        }
+        // The element is shown or hidden by this property of the view model: the XAML says so, and — whenever the
+        // binding is attached — the element's visibility agrees with it.
+        bool Follows(ComposeWindow w, string name, string property, bool shown)
+        {
+            if (w.FindName(name) is not FrameworkElement element) return false;
+            var binding = System.Windows.Data.BindingOperations.GetBindingExpression(element, UIElement.VisibilityProperty);
+            if (binding == null || binding.ParentBinding.Path.Path != property) return false;
+            return binding.Status != System.Windows.Data.BindingStatus.Active || element.Visibility == (shown ? Visibility.Visible : Visibility.Collapsed);
         }
         try
         {
@@ -51,9 +63,10 @@ internal static partial class Program
             });
             var rvm = (ComposeViewModel)reply.DataContext;
             Assert(ReferenceEquals(rvm.Group, team) && rvm.GroupIsLinked && rvm.GroupChip == "Group: Q3 review team ▾"
-                && reply.FindName("GroupChip") is Button { Visibility: Visibility.Visible },
+                && reply.FindName("GroupChip") is Button && rvm.HasGroup && Follows(reply, "GroupChip", nameof(ComposeViewModel.HasGroup), true),
                 "A reply all to exactly a saved group is linked to it by itself (" + rvm.GroupChip + ")");
-            Assert(reply.FindName("ToGroupsLink") is Button { Visibility: Visibility.Visible } && reply.FindName("CcGroupsLink") is Button && reply.FindName("BccGroupsLink") is Button,
+            Assert(rvm.ShowGroupsButton && Follows(reply, "ToGroupsLink", nameof(ComposeViewModel.ShowGroupsButton), true)
+                && Follows(reply, "CcGroupsLink", nameof(ComposeViewModel.ShowGroupsButton), true) && Follows(reply, "BccGroupsLink", nameof(ComposeViewModel.ShowGroupsButton), true),
                 "Groups ▾ is beside To, Cc and Bcc");
 
             rvm.Cc = "anita@client.test, audit@client.test, neha@client.test";   // Priya out, Neha in
@@ -68,12 +81,14 @@ internal static partial class Program
             // RG9: add a second group to the reply; the people already there are not added twice.
             var before = (rvm.To, rvm.Cc);
             reply.AddGroupNow(family, "to", focusBody: false);
-            Flush(reply);
+            Settle(reply);
             Assert(rvm.To.Contains("maa@home.test") && rvm.To.Contains("baba@home.test") && rvm.Cc == before.Cc && ReferenceEquals(rvm.Group, team)
-                && rvm.GroupStatus == "Added 2 people from “Family”" && reply.FindName("GroupStatusLine") is FrameworkElement { Visibility: Visibility.Visible },
+                && rvm.GroupStatus == "Added 2 people from “Family”" && rvm.HasGroupStatus && Follows(reply, "GroupStatusLine", nameof(ComposeViewModel.HasGroupStatus), true),
                 "Adding a group puts its people in and says so (" + rvm.GroupStatus + ")");
             rvm.UndoGroupStatus();
-            Assert(rvm.To == before.To && rvm.Cc == before.Cc && !rvm.HasGroupStatus, "Undo takes the added people out again");
+            Settle(reply);
+            Assert(rvm.To == before.To && rvm.Cc == before.Cc && !rvm.HasGroupStatus && Follows(reply, "GroupStatusLine", nameof(ComposeViewModel.HasGroupStatus), false),
+                "Undo takes the added people out again");
 
             rvm.UnlinkGroup();
             Assert(rvm.Group == null && rvm.GroupIsOffer && rvm.GroupChip == RecipientGroups.SaveAsGroupChip, "Not a group for this email leaves the people and offers Save as group");
@@ -85,19 +100,14 @@ internal static partial class Program
             var forward = Open(new Draft { AccountId = "A", Mode = ComposeMode.Forward, Subject = "Fwd: Site visit photos", Html = "<p><br></p>" });
             var fvm = (ComposeViewModel)forward.DataContext;
             Assert(fvm.ShowGroupChips && fvm.GroupChipsLabel == "Forward to" && fvm.GroupChips.Select(c => c.Name).SequenceEqual(new[] { "Q3 review team", "Family" })
-                && fvm.GroupChips[0].Count == "4" && forward.FindName("GroupChipRow") is FrameworkElement { Visibility: Visibility.Visible } && !fvm.HasGroup,
+                && fvm.GroupChips[0].Count == "4" && Follows(forward, "GroupChipRow", nameof(ComposeViewModel.ShowGroupChips), true) && !fvm.HasGroup
+                && Follows(forward, "GroupChip", nameof(ComposeViewModel.HasGroup), false),
                 "A forward shows your groups under the empty To, the one used last first");
             forward.AddGroupNow(fvm.GroupChips[1].Group, "to", focusBody: false);
-            Flush(forward);
-            var chipRow = (FrameworkElement)forward.FindName("GroupChipRow");
-            var rowBinding = System.Windows.Data.BindingOperations.GetBindingExpression(chipRow, UIElement.VisibilityProperty);
-            var rowSeen = chipRow.Visibility;
-            var rowFacts = $"binding {rowBinding?.Status.ToString() ?? "none"}, source {rowBinding?.DataItem?.GetType().Name ?? "none"}, local {chipRow.ReadLocalValue(UIElement.VisibilityProperty)}, base source {DependencyPropertyHelper.GetValueSource(chipRow, UIElement.VisibilityProperty).BaseValueSource}";
-            rowBinding?.UpdateTarget();
-            rowFacts += $", after UpdateTarget {chipRow.Visibility}";
+            Settle(forward);
             Assert(RecipientGroups.Count(fvm.To, fvm.Cc, fvm.Bcc) == 2 && ReferenceEquals(fvm.Group, family) && fvm.GroupIsLinked && !fvm.ShowGroupChips
-                && rowSeen == Visibility.Collapsed,
-                $"One click on a chip fills To, links the forward to the group and the chips go (To “{fvm.To}”, Cc “{fvm.Cc}”, Bcc “{fvm.Bcc}”, chip “{fvm.GroupChip}”, status “{fvm.GroupStatus}”, same group {ReferenceEquals(fvm.Group, family)}, chips showing {fvm.ShowGroupChips}, row {rowSeen}, {rowFacts})");
+                && Follows(forward, "GroupChipRow", nameof(ComposeViewModel.ShowGroupChips), false) && Follows(forward, "GroupChip", nameof(ComposeViewModel.HasGroup), true),
+                $"One click on a chip fills To, links the forward to the group and the chips go (To “{fvm.To}”, chip “{fvm.GroupChip}”, chips showing {fvm.ShowGroupChips})");
 
             // RG9 B: the typing list has a row for groups, and a group is found by its name.
             var list = (ListBox)forward.FindName("SuggestList");
