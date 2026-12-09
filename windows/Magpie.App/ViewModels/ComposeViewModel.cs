@@ -215,9 +215,10 @@ public partial class ComposeViewModel : ObservableObject
             if (_openedFrom != null && !draft.Security.Requested) _encodedMessageSize = new EncodedMessageSize(_openedFrom.Mime.LongLength);
             Claim(localId);
         }
-        _onSettings = () => Ui.Post(() => { RefreshAi(); RefreshSenderIdentities(); });
+        _onSettings = () => Ui.Post(() => { RefreshAi(); RefreshSenderIdentities(); RebuildGroupChips(); RefreshGroup(); });
         _e.Settings.Changed += _onSettings;
         _constructed = true;
+        StartGroupLink();
     }
 
     /// <summary>True when the content would be lost if the window closed without saving or sending.</summary>
@@ -429,9 +430,9 @@ public partial class ComposeViewModel : ObservableObject
     public static string TextToParagraphs(string text) => Composer.TextToParagraphs(text);
 
     partial void OnSubjectChanged(string value) { OnPropertyChanged(nameof(WindowTitle)); MarkEdited(); InvalidateReplyContext(); InvalidateLegacyAi(); }
-    partial void OnToChanged(string value) { MarkEdited(); InvalidateReplyContext(); InvalidateLegacyAi(); }
-    partial void OnCcChanged(string value) { NotifyRecipientVisibility(); MarkEdited(); InvalidateReplyContext(); InvalidateLegacyAi(); }
-    partial void OnBccChanged(string value) { NotifyRecipientVisibility(); MarkEdited(); InvalidateReplyContext(); InvalidateLegacyAi(); }
+    partial void OnToChanged(string value) { MarkEdited(); InvalidateReplyContext(); InvalidateLegacyAi(); if (_constructed) RefreshGroup(); }
+    partial void OnCcChanged(string value) { NotifyRecipientVisibility(); MarkEdited(); InvalidateReplyContext(); InvalidateLegacyAi(); if (_constructed) RefreshGroup(); }
+    partial void OnBccChanged(string value) { NotifyRecipientVisibility(); MarkEdited(); InvalidateReplyContext(); InvalidateLegacyAi(); if (_constructed) RefreshGroup(); }
     partial void OnPriorityChanged(string value) => MarkEdited();
     partial void OnReplyToChanged(string value) => MarkEdited();
     /// <summary>Design CW1 (A5): a Reply-To that is still the old account's "Replies go to" follows the new From.</summary>
@@ -440,6 +441,7 @@ public partial class ComposeViewModel : ObservableObject
         if (!_constructed || _restoringRevision || oldValue == null || ReferenceEquals(oldValue, newValue)) return;
         var next = ComposeDefaults.ReplyToAfterFromChange(ReplyTo, oldValue, newValue);
         if (next != ReplyTo) ReplyTo = next;
+        RefreshGroup();
     }
     partial void OnRequestReadReceiptChanged(bool value) => MarkEdited();
     partial void OnRequestDeliveryReceiptChanged(bool value) => MarkEdited();
@@ -549,6 +551,7 @@ public partial class ComposeViewModel : ObservableObject
         if (_draft.Mode != ComposeMode.EditDraft) _draft.ComposeStyle = _e.Config.Typography.Resolve("composeBody");
         _draft.AccountId = From.Id;
         _draft.SenderAddress = SelectedSender?.Address ?? "";
+        StampGroupLink();
         _draft.To = To;
         _draft.Cc = Cc;
         _draft.Bcc = Bcc;

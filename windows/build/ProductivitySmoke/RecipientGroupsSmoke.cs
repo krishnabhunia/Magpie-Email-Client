@@ -51,7 +51,7 @@ internal static partial class Program
             Flush(compose);
             Assert(cvm.To == recent!.To && cvm.Cc == recent.Cc && cvm.Subject == "" && draft.AccountId == "A",
                 "A message for a group has its To and Cc and the same account, and an empty subject");
-            Assert(cvm.HasGroup && cvm.GroupChip == "Group: " + RecipientGroups.DisplayName(recent)
+            Assert(cvm.HasGroup && cvm.GroupChip == "Group: " + RecipientGroups.DisplayName(recent) + " ▾"
                 && compose.FindName("GroupChip") is FrameworkElement { Visibility: Visibility.Visible } && compose.FindName("SubjectBox") is TextBox,
                 "The compose window shows which group it was started from (" + cvm.GroupChip + ")");
             cvm.Cc = "";

@@ -7,6 +7,19 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 26.0.0 (10 Dec 2026)
+<!-- closes: #177 #178 #179 -->
+### New
+- **Add a group while you reply or forward.** Every window you write in — a new message, Reply, Reply all, Forward and a draft opened again — has **Groups ▾** beside To, Cc and Bcc: one click on a group puts its people into the email. Someone who is already there is not added twice and stays on the line they are on, your own addresses are left out, nobody is removed, and the subject and text are not touched. A line under To says what happened ("Added 3 people from “Q3 review team” · 2 were already there") with **Undo**. You can add a second and a third group the same way.
+- **Type the group's name.** In To, Cc or Bcc a saved group is found by its name (a recent one by the names of its people) and is listed above the people; Enter adds everyone. A recent group is offered but not chosen for you, so Enter still picks the person you were typing. *(Windows)*
+- **Forward to a group in one click.** While To is empty, your three last-used groups are chips under it — "Forward to" in a forward, "Send to" in a new message and when files arrive from **Send with Magpie**; **More ▾** has the whole list. One click and everyone is in place. From stays the account the email is in; when the group is normally written from another address, one line offers it: "Family usually hears from … · **Switch**".
+- **"Forward to group" before the window opens** (a setting, off after the update): the Forward button on an email gets a ▾ and the right-click menu one more line; pick a group and the forward opens with its people in To, Cc and Bcc. *(Windows)*
+- **Save a new group, or update one, from the email you are writing.** The chip above To can now be clicked, and every email has one: **Group: Q3 review team ▾** when the people are exactly a saved group (a Reply all to that team is linked by itself — whichever of To and Cc they are on), **· changed ▾** once you add or remove someone, and **Save as group ▾** for two or more people who are no group yet. Its menu: **Update “Q3 review team”** (with +1 −1), **Save as a new group…**, **Update another group ▸** (a window first shows who would be added, removed and who stays — nothing is saved without it), **Add a group ▸** and **Not a group for this email**. Updates say "Updated “Family”" with **Undo**, which puts the group back exactly as it was.
+- **The question at Send, now for replies and forwards too.** "Save the changed recipients to “Q3 review team”?" came only for an email started from the group; it now also comes, once, for a Reply, Reply all or Forward that is linked to a group and whose people you changed. The email is sent whatever you answer.
+- **The link stays with a draft.** Close a linked email as a draft and it is still linked when you open it again (kept on this computer, never written into the email; a draft made in another app has no link).
+- **The choices are in Settings → General → Writing emails → Groups** (the Mac: Settings → Groups & saving): Groups ▾ on or off, group names while typing, whether a group's people go **as in the group** (default) or **all on the line you chose**, the chips while To is empty, "Forward to group", and when an email is linked to a group — **when the people are exactly a saved group** (default), **also when one or two people differ**, or **never by itself**.
+- **Magpie for Mac** has Groups ▾ beside To, Cc and Bcc, the chips while To is empty, the group chip with its menu, the question at Send for replies and forwards, and the link kept with a draft. Group names while typing and "Forward to group" are in Magpie for Windows for now.
+
 ## 25.0.1 (10 Dec 2026)
 <!-- closes: #180 -->
 ### Fixed

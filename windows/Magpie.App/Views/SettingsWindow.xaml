@@ -337,6 +337,55 @@
                                         </CheckBox>
                                     </StackPanel>
                                 </Border>
+                                <!-- Design OP3: groups in the windows you write in (RG9–RG11) -->
+                                <Border x:Name="RowGroupsWriting" Style="{StaticResource FeatureRow}">
+                                    <StackPanel>
+                                        <TextBlock Text="Groups" FontWeight="Medium" FontSize="13.5" />
+                                        <TextBlock Text="Adding a group while you write, reply or forward; one-click groups while To is empty; and the chip above To that saves a new group or updates one." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                                        <CheckBox x:Name="RowGroupsButton" Style="{StaticResource Toggle}" IsChecked="{Binding GroupsButton, Mode=TwoWay}" Margin="0,4,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding GroupsButtonText}" FontWeight="Medium" FontSize="13.5" />
+                                                <TextBlock Text="One click on a group puts its people into the email: nobody twice, your own addresses left out, nobody removed." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="RowGroupNames" Style="{StaticResource Toggle}" IsChecked="{Binding GroupNamesWhileTyping, Mode=TwoWay}" Margin="0,4,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding GroupNamesText}" FontWeight="Medium" FontSize="13.5" />
+                                                <TextBlock Text="A saved group is found by its name, a recent one by the names of its people, above the people in the list. Enter adds everyone." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <TextBlock x:Name="RowGroupPlacement" Text="{Binding GroupPlacementHeading}" FontWeight="Medium" FontSize="13.5" Margin="0,10,0,0" />
+                                        <RadioButton GroupName="GroupPlacement" Content="{Binding GroupPlacementGroupText}" Margin="0,6,0,2"
+                                                     IsChecked="{Binding GroupPlacement, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=group}"
+                                                     Command="{Binding SetGroupPlacementCommand}" CommandParameter="group" ToolTip="The default: its To people to To, its Cc to Cc, its Bcc to Bcc" />
+                                        <RadioButton GroupName="GroupPlacement" Content="{Binding GroupPlacementLineText}" Margin="0,2"
+                                                     IsChecked="{Binding GroupPlacement, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=line}"
+                                                     Command="{Binding SetGroupPlacementCommand}" CommandParameter="line" ToolTip="Everyone goes onto the line whose Groups ▾ you used" />
+                                        <CheckBox x:Name="RowGroupChips" Style="{StaticResource Toggle}" IsChecked="{Binding GroupChipsWhileEmpty, Mode=TwoWay}" Margin="0,4,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding GroupChipsText}" FontWeight="Medium" FontSize="13.5" />
+                                                <TextBlock Text="Forward, a new message and Send with Magpie show your three last-used groups under To until someone is in it." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="RowForwardToGroup" Style="{StaticResource Toggle}" IsChecked="{Binding ForwardToGroup, Mode=TwoWay}" Margin="0,4,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding ForwardToGroupText}" FontWeight="Medium" FontSize="13.5" />
+                                                <TextBlock Text="The Forward button on an email gets a ▾ and the right-click menu one more line: pick a group and the forward opens with its people." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <TextBlock x:Name="RowGroupLink" Text="{Binding GroupLinkHeading}" FontWeight="Medium" FontSize="13.5" Margin="0,10,0,0" />
+                                        <RadioButton GroupName="GroupLink" Content="{Binding GroupLinkExactText}" Margin="0,6,0,2"
+                                                     IsChecked="{Binding GroupLink, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=exact}"
+                                                     Command="{Binding SetGroupLinkCommand}" CommandParameter="exact" ToolTip="The default: after Reply all to exactly that group, or after you add a group. Nothing is guessed." />
+                                        <RadioButton GroupName="GroupLink" Content="{Binding GroupLinkNearText}" Margin="0,2"
+                                                     IsChecked="{Binding GroupLink, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=near}"
+                                                     Command="{Binding SetGroupLinkCommand}" CommandParameter="near" ToolTip="The chip then offers to update the group. It can pick the wrong one." />
+                                        <RadioButton GroupName="GroupLink" Content="{Binding GroupLinkNeverText}" Margin="0,2"
+                                                     IsChecked="{Binding GroupLink, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=never}"
+                                                     Command="{Binding SetGroupLinkCommand}" CommandParameter="never" ToolTip="You pick the group from the chip above To" />
+                                        <TextBlock Text="A linked email shows the group above To. Change its people and the chip offers to update the group; Magpie also asks once at Send." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
                                 <Border Style="{StaticResource FeatureRow}">
                                     <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding ComposeAlwaysReadReceipt, Mode=TwoWay}">
                                         <StackPanel>

@@ -12,11 +12,12 @@
         Background="{DynamicResource Magpie.Pane}">
   <Grid RowDefinitions="Auto,Auto,*,Auto">
     <StackPanel Grid.Row="0">
-    <!-- Design RG3: this message was started from a recipient group. -->
-    <Border Name="GroupChip" IsVisible="{Binding HasGroup}" HorizontalAlignment="Left" Margin="86,10,16,0" Padding="8,2" CornerRadius="9"
-            BorderBrush="{DynamicResource Magpie.Line}" BorderThickness="1" ToolTip.Tip="{Binding GroupTip}">
-      <TextBlock Text="{Binding GroupChip}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="520" />
-    </Border>
+    <!-- Designs RG3 + RG11: the recipient group of this message (linked, changed, or "Save as group"); a click opens its menu. -->
+    <Button Name="GroupChip" IsVisible="{Binding HasGroup}" HorizontalAlignment="Left" Margin="86,10,16,0" Padding="8,2" CornerRadius="9"
+            Background="Transparent" BorderBrush="{DynamicResource Magpie.Line}" BorderThickness="1" ToolTip.Tip="{Binding GroupTip}"
+            AutomationProperties.Name="{Binding GroupChip}" Click="OnGroupChip">
+      <TextBlock Name="GroupChipText" Text="{Binding GroupChip}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+    </Button>
     <Grid ColumnDefinitions="70,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="16,12,16,6">
       <TextBlock Grid.Row="0" Text="From" Classes="muted" VerticalAlignment="Center" IsVisible="{Binding ShowFrom}" />
       <ComboBox Grid.Row="0" Grid.Column="1" Name="FromAccountPicker" ItemsSource="{Binding Accounts}" SelectedItem="{Binding From}" HorizontalAlignment="Stretch"
@@ -41,19 +42,60 @@
       <TextBlock Grid.Row="2" Text="To" Classes="muted" VerticalAlignment="Center" />
       <AutoCompleteBox Grid.Row="2" Grid.Column="1" Name="ToBox" Text="{Binding To}" FilterMode="None" MinimumPrefixLength="1"
                        Margin="0,0,0,6" PlaceholderText="Names or addresses, separated by commas" />
-      <Button Grid.Row="2" Grid.Column="2" Classes="link" Content="Cc / Bcc" Command="{Binding ShowCcCommand}" Margin="6,0,0,6"
-              IsVisible="{Binding !ShowCcBcc}" />
+      <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal" Margin="6,0,0,6">
+        <!-- Design RG9 A: add everyone in a group to this email -->
+        <Button Name="ToGroupsButton" Classes="link" Content="Groups ▾" Tag="to" Click="OnGroupsMenu" IsVisible="{Binding ShowGroupsButton}"
+                ToolTip.Tip="Add everyone in a group to this email" AutomationProperties.Name="Add a group to To" />
+        <Button Classes="link" Content="Cc / Bcc" Command="{Binding ShowCcCommand}" Margin="8,0,0,0" IsVisible="{Binding !ShowCcBcc}" />
+      </StackPanel>
 
       <TextBlock Grid.Row="3" Text="Cc" Classes="muted" VerticalAlignment="Center" IsVisible="{Binding ShowCcBcc}" />
       <AutoCompleteBox Grid.Row="3" Grid.Column="1" Name="CcBox" Text="{Binding Cc}" FilterMode="None" MinimumPrefixLength="1"
                        Margin="0,0,0,6" IsVisible="{Binding ShowCcBcc}" />
+      <Button Grid.Row="3" Grid.Column="2" Name="CcGroupsButton" Classes="link" Content="Groups ▾" Tag="cc" Click="OnGroupsMenu" Margin="6,0,0,6"
+              IsVisible="{Binding ShowGroupsButtonCcBcc}" AutomationProperties.Name="Add a group to Cc" />
       <TextBlock Grid.Row="4" Text="Bcc" Classes="muted" VerticalAlignment="Center" IsVisible="{Binding ShowCcBcc}" />
       <AutoCompleteBox Grid.Row="4" Grid.Column="1" Name="BccBox" Text="{Binding Bcc}" FilterMode="None" MinimumPrefixLength="1"
                        Margin="0,0,0,6" IsVisible="{Binding ShowCcBcc}" />
+      <Button Grid.Row="4" Grid.Column="2" Name="BccGroupsButton" Classes="link" Content="Groups ▾" Tag="bcc" Click="OnGroupsMenu" Margin="6,0,0,6"
+              IsVisible="{Binding ShowGroupsButtonCcBcc}" AutomationProperties.Name="Add a group to Bcc" />
 
       <TextBlock Grid.Row="5" Text="Subject" Classes="muted" VerticalAlignment="Center" />
       <TextBox Name="SubjectBox" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Subject}" />
     </Grid>
+    <!-- Design RG10 A: one-click group chips while To is empty -->
+    <WrapPanel Name="GroupChipRow" Margin="86,0,16,6" IsVisible="{Binding ShowGroupChips}">
+      <TextBlock Text="{Binding GroupChipsLabel}" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,4" />
+      <ItemsControl Name="GroupChipList" ItemsSource="{Binding GroupChips}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:GroupChipItem">
+            <Button Click="OnGroupChipPick" Padding="9,2" CornerRadius="10" Margin="0,0,6,4" Background="Transparent"
+                    BorderBrush="{DynamicResource Magpie.Line}" BorderThickness="1" ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Name}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                <TextBlock Text="{Binding Count}" Classes="muted" FontSize="12" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Name="GroupChipMore" Classes="link" Content="More ▾" Tag="to" Click="OnGroupsMenu" Margin="2,0,0,4" AutomationProperties.Name="More groups" />
+    </WrapPanel>
+    <!-- Design RG9: what adding a group did, with Undo; RG11: "Updated “Family”" -->
+    <StackPanel Name="GroupStatusLine" Orientation="Horizontal" Spacing="10" Margin="86,0,16,6" IsVisible="{Binding HasGroupStatus}">
+      <TextBlock Name="GroupStatusText" Text="{Binding GroupStatus}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+      <Button Name="GroupStatusUndo" Classes="link" Content="Undo" Click="OnGroupStatusUndo" IsVisible="{Binding CanUndoGroupStatus}" />
+    </StackPanel>
+    <!-- Design RG10: the forward keeps its account; the group's usual address is one click away -->
+    <StackPanel Name="GroupFromLine" Orientation="Horizontal" Spacing="10" Margin="86,0,16,6" IsVisible="{Binding HasGroupFromHint}">
+      <TextBlock Text="{Binding GroupFromHint}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+      <Button Name="GroupFromSwitch" Classes="link" Content="Switch" Click="OnGroupFromSwitch" />
+    </StackPanel>
     </StackPanel>
 
     <ItemsControl Grid.Row="1" ItemsSource="{Binding Attachments}" Margin="86,0,16,6" IsVisible="{Binding HasAttachments}">

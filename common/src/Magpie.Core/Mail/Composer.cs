@@ -70,6 +70,10 @@ public sealed class Draft
     public string MessageId { get; set; } = "";
     /// <summary>An iCalendar reply sent with the message as text/calendar; method=REPLY (invite answers, design B3).</summary>
     public string CalendarReply { get; set; } = "";
+    /// <summary>Design RG11: the recipient group this message is linked to; kept on this PC only, never a MIME header.</summary>
+    public string GroupId { get; set; } = "";
+    /// <summary>Design RG11: the message was started from the group itself, so moving someone between To, Cc and Bcc counts as a change.</summary>
+    public bool GroupSameLines { get; set; }
 }
 
 /// <summary>Builds replies/forwards and the final MIME message.</summary>

@@ -79,6 +79,14 @@ public partial class ReaderHeadView : UserControl
             ReaderActions.ShowMenu(anchor, EmailSaveActions.Menu(host.Window, host.Main, () => EmailSaveActions.Of(host.Reader)));
             return;
         }
+        if (anchor.DataContext is ToolbarButtonVm { Id: "forward" })   // design RG10 B
+        {
+            var menu = new ContextMenu();
+            menu.Items.Add(ReaderActions.IconItem("Forward", "forward", () => host.Reader.ForwardCommand.Execute(null), "F"));
+            menu.Items.Add(GroupActions.PickLine(Magpie.Core.Mail.RecipientGroups.ForwardToGroupWords, Magpie.Core.Mail.RecipientGroups.GroupIcon, host.Reader.ForwardToGroup));
+            ReaderActions.ShowMenu(anchor, menu);
+            return;
+        }
         ReaderActions.ShowMenu(anchor, ReaderActions.DeleteMenu(host, withDeleteNow: true));
     }
 

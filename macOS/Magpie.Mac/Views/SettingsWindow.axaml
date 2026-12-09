@@ -96,6 +96,19 @@
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                      Text="A group of one person can always be made by hand: ▾ → New group…, or Message → Save Recipients as Group… on an email you sent. With “Every email” the recent list fills up with single people." />
 
+          <!-- Design OP3: groups in the windows you write in (RG9–RG11) -->
+          <TextBlock Text="Groups while writing" Classes="heading" Margin="0,18,0,0" />
+          <CheckBox Name="GroupsButtonBox" IsChecked="{Binding GroupsButton}" Content="Groups ▾ beside To, Cc and Bcc" />
+          <CheckBox Name="GroupChipsBox" IsChecked="{Binding GroupChipsWhileEmpty}" Content="Group chips while To is empty" />
+          <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto">
+            <TextBlock Text="Put the people" VerticalAlignment="Center" />
+            <ComboBox Name="GroupPlacementBox" Grid.Column="1" ItemsSource="{Binding GroupPlacementNames}" SelectedIndex="{Binding GroupPlacementIndex}" Margin="0,0,0,8" />
+            <TextBlock Grid.Row="1" Text="Link an email to a group" VerticalAlignment="Center" />
+            <ComboBox Name="GroupLinkBox" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GroupLinkNames}" SelectedIndex="{Binding GroupLinkIndex}" />
+          </Grid>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="Groups ▾ puts a group's people into the email you write, reply to or forward: nobody twice, your own addresses left out, nobody removed. A linked email shows the group above To; change its people and the chip offers to update the group, and Magpie asks once at Send. Group names while typing and “Forward to group” are in Magpie for Windows for now." />
+
           <TextBlock Text="Saving emails" Classes="heading" Margin="0,18,0,0" />
           <TextBlock Classes="muted" FontSize="12.5" TextWrapping="Wrap"
                      Text="File → Save Email As… (⌘S), or right-click an email in the list. Saving makes a copy: the email stays in Magpie. A conversation with several emails asks for a folder and saves each email as its own file." />

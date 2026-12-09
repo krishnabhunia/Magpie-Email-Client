@@ -536,6 +536,9 @@ public partial class MainWindow : Window, IReaderHost
         menu.Items.Add(IconItem("Reply", "reply", () => r.ReplyCommand.Execute(null), "R"));
         menu.Items.Add(IconItem("Reply all", "replyall", () => r.ReplyAllCommand.Execute(null), "A"));
         menu.Items.Add(IconItem("Forward", "forward", () => r.ForwardCommand.Execute(null), "F"));
+        // Design RG10 B (a setting, off after the update): forward to everyone in a group.
+        if (GroupActions.Settings.ForwardToGroup)
+            menu.Items.Add(GroupActions.PickLine(RecipientGroups.ForwardToGroupWords, RecipientGroups.GroupIcon, r.ForwardToGroup));
         // Designs RG2 / RG5 (place 3): an email you sent — write to the same people again, or keep them as a group.
         if (_vm.CanSamePeople)
         {

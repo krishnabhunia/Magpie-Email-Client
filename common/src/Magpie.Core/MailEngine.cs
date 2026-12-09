@@ -1660,6 +1660,38 @@ public sealed class MailEngine : IDisposable
             throw new InvalidOperationException("The saved reply source changed. Reopen the original conversation before using Send & Archive.");
     }
 
+    /// <summary>Design RG11: a draft keeps its link to a recipient group on this PC (by Message-ID), so it is still there when the draft is opened again.</summary>
+    private void RememberDraftGroup(Draft d)
+    {
+        try { Store.RememberDraftGroup(d.MessageId, d.GroupId, d.GroupSameLines); }
+        catch (Exception ex) { Log.Warn("draft group link: " + ex.Message); }
+    }
+
+    /// <summary>What a draft's link holds after "Not a group for this email": it is not linked again by itself.</summary>
+    public const string NoGroupMark = "-";
+
+    /// <summary>Design RG11: "Not a group for this email" was chosen for this draft.</summary>
+    public bool DraftSaysNoGroup(Draft d)
+    {
+        try { return d.GroupId == NoGroupMark || (string.IsNullOrEmpty(d.GroupId) && Store.GetDraftGroup(d.MessageId)?.GroupId == NoGroupMark); }
+        catch (Exception ex) { Log.Warn("draft group link: " + ex.Message); return false; }
+    }
+
+    /// <summary>
+    /// Design RG11: the group a reopened draft was linked to, if that group is still saved. A draft made in another
+    /// app, or on another PC, has no link.
+    /// </summary>
+    public (RecipientGroup Group, bool SameLines)? DraftGroup(Draft d)
+    {
+        try
+        {
+            var settings = Config.RecipientGroups ??= new();
+            var link = !string.IsNullOrWhiteSpace(d.GroupId) ? (d.GroupId, d.GroupSameLines) : Store.GetDraftGroup(d.MessageId);
+            return link is { } l && RecipientGroups.Find(settings, l.Item1) is { } g ? (g, l.Item2) : null;
+        }
+        catch (Exception ex) { Log.Warn("draft group link: " + ex.Message); return null; }
+    }
+
     /// <summary>Saves the message in the account's Drafts folder on the server (replacing the draft it was opened from).</summary>
     public async Task SaveDraftAsync(Draft d, CancellationToken ct = default)
     {
@@ -1672,6 +1704,7 @@ public sealed class MailEngine : IDisposable
         RestoreReplyArchiveSource(d);
         var msg = Composer.BuildForDraft(d, account);
         RememberReplyArchiveSource(d);
+        RememberDraftGroup(d);
         // Copies on this PC saved after this one (e.g. in another window) are newer: leave those.
         TryCaptureDraftRevision(d, msg);
         var cutoff = d.LocalDraftId is { } lid ? Store.GetLocalDraft(lid)?.Updated : null;
@@ -1713,6 +1746,7 @@ public sealed class MailEngine : IDisposable
         RestoreReplyArchiveSource(d);
         var msg = Composer.BuildForDraft(d, account);
         RememberReplyArchiveSource(d);
+        RememberDraftGroup(d);
         var text = MimeText.HtmlToText(d.Html);
         var preview = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
         var local = new LocalDraft

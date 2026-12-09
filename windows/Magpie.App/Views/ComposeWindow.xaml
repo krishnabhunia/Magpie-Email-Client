@@ -112,12 +112,33 @@
 
                     <TextBlock Grid.Row="0" Text="From" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
                     <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
-                        <!-- Design RG3: this message was started from a recipient group -->
-                        <Border x:Name="GroupChip" HorizontalAlignment="Left" CornerRadius="9" Padding="9,2" Margin="0,0,0,6"
-                                Background="{DynamicResource Brush.Accent.Tint}" BorderBrush="{DynamicResource Brush.Accent.Border}" BorderThickness="1"
-                                ToolTip="{Binding GroupTip}" Visibility="{Binding HasGroup, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding GroupChip}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" TextTrimming="CharacterEllipsis" MaxWidth="420" />
-                        </Border>
+                        <!-- Designs RG3 + RG11: the recipient group of this message: linked, changed, or "Save as group"; a click opens its menu -->
+                        <Button x:Name="GroupChip" HorizontalAlignment="Left" Margin="0,0,0,6" Cursor="Hand" Click="OnGroupChip"
+                                ToolTip="{Binding GroupTip}" AutomationProperties.Name="{Binding GroupChip}" Visibility="{Binding HasGroup, Converter={StaticResource BoolToVis}}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Pill" CornerRadius="9" Padding="9,2" BorderThickness="1"
+                                            Background="{DynamicResource Brush.Accent.Tint}" BorderBrush="{DynamicResource Brush.Accent.Border}">
+                                        <TextBlock x:Name="PillText" Text="{Binding GroupChip}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding GroupIsChanged}" Value="True">
+                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Brush.Warning.Subtle}" />
+                                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Brush.Warning}" />
+                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding GroupIsOffer}" Value="True">
+                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Brush.Card.Background}" />
+                                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Brush.Card.Border}" />
+                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+                                        </DataTrigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Pill" Property="BorderThickness" Value="2" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                         <ComboBox svc:Typography.Role="composeAddress" ItemsSource="{Binding Accounts}" SelectedItem="{Binding From, Mode=TwoWay}" DisplayMemberPath="Label" AutomationProperties.Name="Sender account" />
                         <DockPanel Margin="0,5,0,0" Visibility="{Binding HasSenderAliases, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Send as" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -130,6 +151,8 @@
                     <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,6">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource Button.Link}" Content="Contacts…" Tag="to" FontSize="12" Margin="10,0,0,0" Click="OnPickContacts" ToolTip="Select one or more people or a saved contact group" AutomationProperties.Name="Choose To recipients from contacts" />
+                            <Button x:Name="ToGroupsLink" Style="{StaticResource Button.Link}" Content="Groups ▾" Tag="to" FontSize="12" Margin="10,0,0,0" Click="OnGroupsMenu"
+                                    ToolTip="Add everyone in a group to this email" AutomationProperties.Name="Add a group to To" Visibility="{Binding ShowGroupsButton, Converter={StaticResource BoolToVis}}" />
                             <Button x:Name="ShowCcLink" Style="{StaticResource Button.Link}" Content="Cc" Tag="cc" FontSize="12" Margin="10,0,0,0" Click="OnShowRecipientRow"
                                     AutomationProperties.Name="Show Cc recipients" Visibility="{Binding ShowCcRow, Converter={StaticResource InvBoolToVis}}" />
                             <Button x:Name="ShowBccLink" Style="{StaticResource Button.Link}" Content="Bcc" Tag="bcc" FontSize="12" Margin="10,0,0,0" Click="OnShowRecipientRow"
@@ -142,6 +165,52 @@
                             </StackPanel>
                         <TextBox x:Name="ToBox" svc:Typography.Role="composeAddress" Style="{StaticResource TextBox.Field}" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" Tag="Name or address, separated by commas" AutomationProperties.Name="To recipients" AutomationProperties.HelpText="Type recipient addresses separated by commas" AllowDrop="True" PreviewDragOver="OnRecipientDragOver" PreviewDrop="OnRecipientDrop"
                                      TextChanged="OnAddressChanged" PreviewKeyDown="OnAddressKey" LostKeyboardFocus="OnAddressLostFocus" />
+                            <!-- Design RG10 A: one-click group chips while To is empty -->
+                            <WrapPanel x:Name="GroupChipRow" Margin="0,6,0,0" Visibility="{Binding ShowGroupChips, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding GroupChipsLabel}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,8,4" />
+                                <ItemsControl x:Name="GroupChipList" ItemsSource="{Binding GroupChips}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Click="OnGroupChipPick" ToolTip="{Binding Tip}" Margin="0,0,6,4" Cursor="Hand" AutomationProperties.Name="{Binding Name}">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="Pill" CornerRadius="10" Padding="9,2" BorderThickness="1"
+                                                                Background="{DynamicResource Brush.Accent.Tint}" BorderBrush="{DynamicResource Brush.Accent.Border}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                                                                <TextBlock Text="{Binding Count}" FontSize="11.5" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Brush.Accent.Text}" />
+                                                            </Trigger>
+                                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                <Setter TargetName="Pill" Property="BorderThickness" Value="2" />
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button x:Name="GroupChipMore" Style="{StaticResource Button.Link}" Content="More ▾" Tag="to" FontSize="12" Margin="2,0,0,4" Click="OnGroupsMenu" AutomationProperties.Name="More groups" />
+                            </WrapPanel>
+                            <!-- Design RG9: what adding a group did, with Undo; RG11: "Updated “Family”" -->
+                            <StackPanel x:Name="GroupStatusLine" Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding HasGroupStatus, Converter={StaticResource BoolToVis}}">
+                                <TextBlock x:Name="GroupStatusText" Text="{Binding GroupStatus}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+                                <Button x:Name="GroupStatusUndo" Style="{StaticResource Button.Link}" Content="Undo" FontSize="12" Margin="10,0,0,0" Click="OnGroupStatusUndo"
+                                        Visibility="{Binding CanUndoGroupStatus, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Undo the group change" />
+                            </StackPanel>
+                            <!-- Design RG10: the forward keeps its account; the group's usual address is one click away -->
+                            <StackPanel x:Name="GroupFromLine" Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding HasGroupFromHint, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding GroupFromHint}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+                                <Button x:Name="GroupFromSwitch" Style="{StaticResource Button.Link}" Content="Switch" FontSize="12" Margin="10,0,0,0" Click="OnGroupFromSwitch" AutomationProperties.Name="Write from the group's usual address" />
+                            </StackPanel>
                         </StackPanel>
                     </DockPanel>
 
@@ -149,6 +218,8 @@
                     <DockPanel x:Name="CcRow" Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" Visibility="{Binding ShowCcRow, Converter={StaticResource BoolToVis}}">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource Button.Link}" Content="Contacts…" Tag="cc" FontSize="12" Margin="10,0,0,0" Click="OnPickContacts" AutomationProperties.Name="Choose Cc recipients from contacts" />
+                            <Button x:Name="CcGroupsLink" Style="{StaticResource Button.Link}" Content="Groups ▾" Tag="cc" FontSize="12" Margin="10,0,0,0" Click="OnGroupsMenu"
+                                    ToolTip="Add everyone in a group to this email" AutomationProperties.Name="Add a group to Cc" Visibility="{Binding ShowGroupsButton, Converter={StaticResource BoolToVis}}" />
                             <Button x:Name="HideCcLink" Style="{StaticResource Button.Link}" Content="Hide" Tag="cc" FontSize="12" Click="OnHideRecipientRow" Margin="10,0,0,0"
                                     IsEnabled="{Binding CanHideCcRow}" AutomationProperties.Name="Hide empty Cc row" ToolTip="Hide the Cc row (only when it is empty; addresses are never cleared)" />
                         </StackPanel>
@@ -163,6 +234,8 @@
                     <DockPanel x:Name="BccRow" Grid.Row="3" Grid.Column="1" Margin="0,0,0,6" Visibility="{Binding ShowBccRow, Converter={StaticResource BoolToVis}}">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource Button.Link}" Content="Contacts…" Tag="bcc" FontSize="12" Margin="10,0,0,0" Click="OnPickContacts" AutomationProperties.Name="Choose Bcc recipients from contacts" />
+                            <Button x:Name="BccGroupsLink" Style="{StaticResource Button.Link}" Content="Groups ▾" Tag="bcc" FontSize="12" Margin="10,0,0,0" Click="OnGroupsMenu"
+                                    ToolTip="Add everyone in a group to this email" AutomationProperties.Name="Add a group to Bcc" Visibility="{Binding ShowGroupsButton, Converter={StaticResource BoolToVis}}" />
                             <Button x:Name="HideBccLink" Style="{StaticResource Button.Link}" Content="Hide" Tag="bcc" FontSize="12" Click="OnHideRecipientRow" Margin="10,0,0,0"
                                     IsEnabled="{Binding CanHideBccRow}" AutomationProperties.Name="Hide empty Bcc row" ToolTip="Hide the Bcc row (only when it is empty; addresses are never cleared)" />
                         </StackPanel>
@@ -181,7 +254,20 @@
                     <Popup x:Name="SuggestPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
                         <Border Background="{DynamicResource Brush.Card.Background}" BorderBrush="{DynamicResource Brush.Card.Border}" BorderThickness="1" CornerRadius="6" Padding="4" MinWidth="320">
                             <ListBox x:Name="SuggestList" Style="{StaticResource ListBox.Flat}" MaxHeight="240" MouseUp="OnSuggestionClick" PreviewKeyDown="OnSuggestKey">
-                                <ListBox.ItemTemplate>
+                                <ListBox.Resources>
+                                    <!-- Design RG9 B: a recipient group, above the people -->
+                                    <DataTemplate DataType="{x:Type models:GroupSuggestion}">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" CornerRadius="8" Padding="6,0" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                    Background="{DynamicResource Brush.Accent.Tint}" BorderBrush="{DynamicResource Brush.Accent.Border}" BorderThickness="1">
+                                                <TextBlock Text="Group" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
                                     <!-- Design B4: saved contacts and people you wrote to ("Recent"), most written-to first -->
                                     <DataTemplate DataType="{x:Type models:ContactSuggestion}">
                                         <DockPanel>
@@ -195,7 +281,7 @@
                                             </StackPanel>
                                         </DockPanel>
                                     </DataTemplate>
-                                </ListBox.ItemTemplate>
+                                </ListBox.Resources>
                             </ListBox>
                         </Border>
                     </Popup>

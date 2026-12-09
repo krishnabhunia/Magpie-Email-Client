@@ -166,6 +166,42 @@ public partial class ComposeWindow : Window
         App.ThemeChanged += OnThemeChanged;
     }
 
+    // ───────────────────────── recipient groups (designs RG9–RG11) ─────────────────────────
+
+    /// <summary>Adds a group to this email (Groups ▾ or a chip under To); the Cc / Bcc lines show when its people went there.</summary>
+    public void AddGroupNow(Magpie.Core.Settings.RecipientGroup group, string line, bool focus = true)
+    {
+        if (_vm.AddGroup(group, line) == null || !focus) return;
+        // The people are in place: on to the subject when there is none yet, else to the text.
+        if (string.IsNullOrWhiteSpace(_vm.Subject)) SubjectBox.Focus(); else _editor.FocusPage();
+    }
+
+    /// <summary>Design RG9 A: "Groups ▾" beside To, Cc and Bcc (and "More ▾" after the chips) — the list under New message ▾.</summary>
+    private void OnGroupsMenu(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not Control anchor) return;
+        var line = anchor.Tag as string ?? "to";
+        var menu = new MenuFlyout();
+        MacGroups.FillPickList(menu.Items, g => AddGroupNow(g, line));
+        menu.ShowAt(anchor);
+    }
+
+    /// <summary>Design RG10 A: one click on a chip under the empty To.</summary>
+    private void OnGroupChipPick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: GroupChipItem chip }) AddGroupNow(chip.Group, "to");
+    }
+
+    /// <summary>Design RG11: the chip above To opens its menu.</summary>
+    private void OnGroupChip(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Control anchor) MacGroups.ChipMenu(_vm).ShowAt(anchor);
+    }
+
+    private void OnGroupStatusUndo(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => _vm.UndoGroupStatus();
+
+    private void OnGroupFromSwitch(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => _vm.SwitchToGroupFrom();
+
     public bool HasUnsavedContent => _vm.Dirty || _vm.ArchivesBuilding;
 
     /// <summary>Temporary archives held by open compose windows (Settings → Clean now leaves them alone).</summary>

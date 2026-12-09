@@ -53,6 +53,7 @@ public sealed partial class MailStore
         EnsurePostSendArchiveSchema();
         EnsureDeliveryReceiptSchema();
         EnsureReplyArchiveSourceSchema();
+        EnsureDraftGroupSchema();
         EnsureCloudFilesSchema();
         EnsureProductivitySchema();
         EnsureSavedContactsSchema();   // design B4

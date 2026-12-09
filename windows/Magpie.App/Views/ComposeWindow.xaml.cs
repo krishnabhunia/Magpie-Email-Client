@@ -32,7 +32,13 @@ public partial class ComposeWindow : Window
 
     // ───────────────────────── opening ─────────────────────────
 
-    public static async void Open(ComposeMode mode, MessageRow? original, string? prefill = null)
+    public static void Open(ComposeMode mode, MessageRow? original, string? prefill = null) => Open(mode, original, prefill, null);
+
+    /// <summary>
+    /// <paramref name="group"/> (design RG10 B, "Forward to group"): the window opens with the group's people already
+    /// in To, Cc and Bcc, and linked to the group. From stays the account the email is in.
+    /// </summary>
+    public static async void Open(ComposeMode mode, MessageRow? original, string? prefill, Magpie.Core.Settings.RecipientGroup? group)
     {
         if (AppServices.Updates?.IsProfileFrozen == true) return;
         var e = AppServices.Engine;
@@ -49,7 +55,8 @@ public partial class ComposeWindow : Window
                 d = Composer.Prepare(mode, account, original, body, e.MyAddresses, mime);
             }
             StartFresh(d);
-            Show(d, prefill);
+            var w = Show(d, prefill);
+            if (group != null && w != null) w.AddGroupNow(group, "to");
         }
         catch (Exception ex)
         {
@@ -209,12 +216,13 @@ public partial class ComposeWindow : Window
         Magpie.Core.Settings.ComposeDefaults.ApplyToNew(d, e.AccountById(d.AccountId), e.Config.Compose);
     }
 
-    private static void Show(Draft d, string? prefill)
+    private static ComposeWindow? Show(Draft d, string? prefill)
     {
-        if (AppServices.Updates?.IsProfileFrozen == true) return;
+        if (AppServices.Updates?.IsProfileFrozen == true) return null;
         var w = new ComposeWindow(d, prefill);
         w.Show();
         w.Activate();
+        return w;
     }
 
     // ───────────────────────── window ─────────────────────────
@@ -240,6 +248,7 @@ public partial class ComposeWindow : Window
         StateChanged += (_, _) => MaxRestoreButton.Content = WindowState == WindowState.Maximized ? "" : "";
         Loaded += async (_, _) => await InitEditorAsync();
         Loaded += (_, _) => RefreshAllRecipientChips();
+        _vm.RecipientsSet += () => { if (IsLoaded) RefreshAllRecipientChips(); };
         Closing += OnClosing;
         Closed += (_, _) => { SaveComposePlacement(); _vm.Detach(); ThemeManager.Changed -= OnThemeChanged; AppServices.Engine.Settings.Changed -= _settingsChanged; };
         Editor.DefaultBackgroundColor = ThemeManager.WebBackground;
@@ -403,7 +412,7 @@ public partial class ComposeWindow : Window
                     // Loading the initial HTML isn't an edit, but anything typed in To/Subject meanwhile is.
                     if (_vm.StartsUnsaved || _typedBeforeReady) _vm.MarkEdited(); else _vm.Dirty = false;
                     // Design RG3: a message to a group has its people already; typing starts at the subject.
-                    if (_vm.HasGroup && string.IsNullOrWhiteSpace(_vm.Subject)) SubjectBox.Focus();
+                    if (_vm.Group != null && string.IsNullOrWhiteSpace(_vm.Subject)) SubjectBox.Focus();
                     else if (!string.IsNullOrWhiteSpace(_vm.To)) Editor.Focus(); else ToBox.Focus();
                     await _vm.CaptureDraftRevisionAsync();
                     await _vm.ReplyEditorReadyAsync();
@@ -947,10 +956,14 @@ public partial class ComposeWindow : Window
         if (_mentionSuggesting) HideMentionSuggestions();
         var token = LastToken(box.Text);
         if (token.Length < 2 || token.Contains('<') || token.Contains('@') && token.EndsWith('>')) { SuggestPopup.IsOpen = false; return; }
-        var hits = AppServices.Engine.Contacts.Suggest(token);
+        // Design RG9 B: groups whose name (or, for a recent one, whose people) match come first.
+        var hits = RecipientGroups.Suggest(GroupActions.Settings, token).Cast<object>().Concat(AppServices.Engine.Contacts.Suggest(token)).ToList();
         if (hits.Count == 0) { SuggestPopup.IsOpen = false; return; }
         SuggestList.ItemsSource = hits;
-        SuggestList.SelectedIndex = 0;
+        // Enter keeps picking the person you typed: a group found only through its people (a recent one) is offered
+        // above, but not chosen for you. A saved group found by its name is.
+        var firstPerson = hits.FindIndex(h => h is ContactSuggestion);
+        SuggestList.SelectedIndex = hits[0] is GroupSuggestion { Pinned: false } && firstPerson > 0 ? firstPerson : 0;
         _suggestTarget = box;
         SuggestPopup.PlacementTarget = box;
         SuggestPopup.Width = Math.Max(320, box.ActualWidth);
@@ -1035,6 +1048,19 @@ public partial class ComposeWindow : Window
             return;
         }
         if (_suggestTarget == null || SuggestList.SelectedItem == null) { SuggestPopup.IsOpen = false; return; }
+        if (SuggestList.SelectedItem is GroupSuggestion pickedGroup)
+        {
+            // The typed word goes; everyone in the group comes in its place.
+            var target = _suggestTarget;
+            var typed = target.Text;
+            var cut = typed.LastIndexOfAny(new[] { ',', ';' });
+            target.Text = cut >= 0 ? typed[..(cut + 1)] + " " : "";
+            SuggestPopup.IsOpen = false;
+            if (RecipientGroups.Find(GroupActions.Settings, pickedGroup.GroupId) is { } group) AddGroupNow(group, LineOf(target), focusBody: false);
+            target.Focus();
+            target.CaretIndex = target.Text.Length;
+            return;
+        }
         if (SuggestList.SelectedItem is not ContactSuggestion contact) { SuggestPopup.IsOpen = false; return; }
         var text = _suggestTarget.Text;
         var i = text.LastIndexOfAny(new[] { ',', ';' });
@@ -1096,6 +1122,53 @@ public partial class ComposeWindow : Window
     }
 
     // ───────────────────────── chrome ─────────────────────────
+
+    // ───────────────────────── recipient groups (designs RG9–RG11) ─────────────────────────
+
+    private string LineOf(TextBox box) => ReferenceEquals(box, CcBox) ? "cc" : ReferenceEquals(box, BccBox) ? "bcc" : "to";
+
+    /// <summary>
+    /// Adds a group to this email (Groups ▾, a chip under To, a group picked while typing, Forward to group) and shows
+    /// the Cc / Bcc lines its people went to.
+    /// </summary>
+    public void AddGroupNow(Magpie.Core.Settings.RecipientGroup group, string line, bool focusBody = true)
+    {
+        if (_vm.AddGroup(group, line) == null) return;
+        if (!focusBody || !IsLoaded) return;
+        // The people are in place: on to the subject when there is none yet, else to the text.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (string.IsNullOrWhiteSpace(_vm.Subject)) SubjectBox.Focus();
+            else if (_plain) PlainEditor.Focus();
+            else Editor.Focus();
+        }), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Design RG9 A: "Groups ▾" beside To, Cc and Bcc (and "More ▾" after the chips) — the same list as under New message ▾.</summary>
+    private void OnGroupsMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement anchor) return;
+        var line = anchor.Tag as string ?? "to";
+        var menu = new ContextMenu();
+        GroupActions.FillPickList(menu.Items, g => AddGroupNow(g, line), manage: GroupActions.Manage);
+        ReaderActions.ShowMenu(anchor, menu);
+    }
+
+    /// <summary>Design RG10 A: one click on a chip under the empty To.</summary>
+    private void OnGroupChipPick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: GroupChipItem chip }) AddGroupNow(chip.Group, "to");
+    }
+
+    /// <summary>Design RG11: the chip above To opens its menu.</summary>
+    private void OnGroupChip(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement anchor) ReaderActions.ShowMenu(anchor, GroupActions.ChipMenu(_vm));
+    }
+
+    private void OnGroupStatusUndo(object sender, RoutedEventArgs e) => _vm.UndoGroupStatus();
+
+    private void OnGroupFromSwitch(object sender, RoutedEventArgs e) => _vm.SwitchToGroupFrom();
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void OnMaximizeRestore(object sender, RoutedEventArgs e) =>
