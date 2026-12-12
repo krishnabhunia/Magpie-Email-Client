@@ -89,5 +89,10 @@
     <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#E8E6E1" />
     <SolidColorBrush x:Key="Brush.Scroll.Thumb" Color="#3A4148" />
     <SolidColorBrush x:Key="Brush.Code.Background" Color="#181C20" />
+    <!-- The current version's line in the Update or downgrade list: light yellow -->
+    <SolidColorBrush x:Key="Brush.Version.Current.Background" Color="#4A440C" />
+    <SolidColorBrush x:Key="Brush.Version.Current.Border" Color="#FDE047" />
+    <SolidColorBrush x:Key="Brush.Version.Current.Tag" Color="#FDE047" />
+    <SolidColorBrush x:Key="Brush.Version.Current.TagText" Color="#1F1A00" />
 
 </ResourceDictionary>

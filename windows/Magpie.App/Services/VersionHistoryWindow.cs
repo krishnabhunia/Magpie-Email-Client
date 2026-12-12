@@ -1,15 +1,17 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
 using Magpie.Core.Updates;
 
 namespace Magpie.App.Services;
 
 /// <summary>
-/// The Update or downgrade window: one window for both (design UD2 revision 2, option B, 12 Dec 2026). The current
-/// version is on top with its badge, the newer versions come first, the older versions below; three filters
-/// (All, Release, Beta) work on both parts, and every line has a "What's changed" link to its release notes.
+/// The Update or downgrade window: one window with ONE list (design UD2 revision 4, option B, 12 Dec 2026).
+/// Newest first: the new versions on top, the current version in its place (light yellow), the old versions below.
+/// Nothing folds and there are no headings; two tags on every line say what it is (New / Current / Old, then
+/// Release / Beta). Three filters (All, Release, Beta) work on the whole list, and one "What's changed" button at
+/// the bottom left opens the release notes of the selected line.
 /// Browsing never installs: only the action button returns a version, and the caller confirms it.
 /// </summary>
 public sealed class VersionHistoryWindow : Window
@@ -20,15 +22,18 @@ public sealed class VersionHistoryWindow : Window
     private readonly AppVersion _current;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly ToggleButton[] _filters = new ToggleButton[3];
-    private readonly Part _newerPart;
-    private readonly Part _olderPart;
+    private readonly StackPanel _list = new();
+    private readonly TextBlock _newerEmpty = EmptyWords();
+    private readonly TextBlock _olderEmpty = EmptyWords();
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, MinHeight = 34 };
     private readonly TextBlock _compatibility = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     private readonly Button _select = new() { Content = "Choose a version", IsEnabled = false, MinWidth = 190 };
+    private readonly Button _changes = new() { Content = VersionWindows.ChangedLink, IsEnabled = false, MinWidth = 130 };
+    private readonly TextBlock _changesVersion = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0) };
     private readonly List<Line> _lines = [];
     private IReadOnlyList<VersionChoice> _newer = [];
     private IReadOnlyList<VersionChoice> _older = [];
-    private VersionChoice? _selected;
+    private Line? _selected;
     private int _filter;
 
     public ReleaseInfo? Selection { get; private set; }
@@ -63,6 +68,11 @@ public sealed class VersionHistoryWindow : Window
         RegisterName("CompatibilityMessage", _compatibility);
         RegisterName("StatusMessage", _message);
         RegisterName("SelectVersionButton", _select);
+        RegisterName("ChangesButton", _changes);
+        RegisterName("ChangesVersion", _changesVersion);
+        RegisterName("VersionList", _list);
+        RegisterName("NewerEmpty", _newerEmpty);
+        RegisterName("OlderEmpty", _olderEmpty);
 
         var root = new DockPanel { Margin = new Thickness(22) };
         Content = root;
@@ -70,25 +80,32 @@ public sealed class VersionHistoryWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 90, Margin = new Thickness(10, 0, 0, 0) };
         cancel.SetResourceReference(StyleProperty, "Button.Secondary");
         _select.SetResourceReference(StyleProperty, "Button.Primary");
+        _changes.SetResourceReference(StyleProperty, "Button.Secondary");
+        _changesVersion.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
         cancel.Click += (_, _) => Close();
         _select.Click += (_, _) =>
         {
-            if (_selected is not { } choice || !VersionWindows.Installable(choice)) return;
+            if (_selected?.Choice is not { } choice || !VersionWindows.Installable(choice)) return;
             Selection = choice.Release;
             IsBeta = choice.Prerelease;
             IsRollback = choice.Release.Version.CompareTo(_current) < 0;
             DialogResult = true;
         };
-        var hint = new TextBlock { Text = "“What's changed” opens that version's release notes.", VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
-        hint.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
+        // One button for every line: the release notes of the selected version. It never changes the selection.
+        _changes.Click += (_, _) => { if (_selected is { } line) PageOpener(line.Page); };
         DockPanel.SetDock(cancel, Dock.Right);
         DockPanel.SetDock(_select, Dock.Right);
-        actions.Children.Add(cancel); actions.Children.Add(_select); actions.Children.Add(hint);
+        DockPanel.SetDock(_changes, Dock.Left);
+        DockPanel.SetDock(_changesVersion, Dock.Left);
+        actions.Children.Add(cancel); actions.Children.Add(_select); actions.Children.Add(_changes); actions.Children.Add(_changesVersion);
         DockPanel.SetDock(actions, Dock.Bottom); root.Children.Add(actions);
 
         var header = new StackPanel();
         DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
-        header.Children.Add(new TextBlock { Text = VersionWindows.Heading, FontWeight = FontWeights.SemiBold, FontSize = 21, Margin = new Thickness(0, 0, 0, 10) });
+        header.Children.Add(new TextBlock { Text = VersionWindows.Heading, FontWeight = FontWeights.SemiBold, FontSize = 21, Margin = new Thickness(0, 0, 0, 6) });
+        var lead = new TextBlock { Text = VersionWindows.Lead, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
+        lead.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
+        header.Children.Add(lead);
         if (showPin && UpdateService.PinnedVersion is { Length: > 0 } pinned)
         {
             var pinLabel = new TextBlock { Text = $"Pinned to v{pinned}: automatic checks are paused. Installation always needs your confirmation.",
@@ -102,9 +119,8 @@ public sealed class VersionHistoryWindow : Window
             };
             header.Children.Add(pinLabel); header.Children.Add(clear);
         }
-        header.Children.Add(CurrentCard());
 
-        var filters = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var filters = new WrapPanel();
         for (var i = 0; i < 3; i++)
         {
             var index = i;
@@ -122,83 +138,44 @@ public sealed class VersionHistoryWindow : Window
         details.Children.Add(_message); details.Children.Add(_compatibility);
         DockPanel.SetDock(details, Dock.Bottom); root.Children.Add(details);
 
-        _newerPart = new Part(this, older: false);
-        _olderPart = new Part(this, older: true);
-        var lists = new StackPanel();
-        lists.Children.Add(_newerPart.Head); lists.Children.Add(_newerPart.Body);
-        lists.Children.Add(_olderPart.Head); lists.Children.Add(_olderPart.Body);
-        var scroll = new ScrollViewer { Content = lists, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 6, 0, 0), Focusable = false };
+        var scroll = new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 6, 0, 0), Focusable = false };
         RegisterName("VersionScroll", scroll);
         root.Children.Add(scroll);
         Closed += (_, _) => _lifetime.Cancel();
-        Refresh(null);
+        Refresh(null, keepCurrent: false);
     }
 
     /// <summary>The version to select when the list first appears (the one the title-bar button named).</summary>
     public AppVersion? Prefer { get; set; }
 
-    /// <summary>The versions shown in the first part (newer) and in the second part (older), top to bottom.</summary>
-    public IReadOnlyList<string> NewerShown => _lines.Where(l => !l.Older).Select(l => l.Choice.Release.Version.ToString()).ToList();
-    public IReadOnlyList<string> OlderShown => _lines.Where(l => l.Older).Select(l => l.Choice.Release.Version.ToString()).ToList();
+    /// <summary>The versions shown above the current one (newer) and below it (older), top to bottom.</summary>
+    public IReadOnlyList<string> NewerShown => _lines.Where(l => l is { IsCurrent: false, Older: false }).Select(l => l.Version).ToList();
+    public IReadOnlyList<string> OlderShown => _lines.Where(l => l.Older).Select(l => l.Version).ToList();
+    /// <summary>Every line of the list, top to bottom, the current version in its place.</summary>
+    public IReadOnlyList<string> Shown => _lines.Select(l => l.Version).ToList();
+    /// <summary>The version of the selected line, or null when no line is selected.</summary>
+    public string? SelectedVersion => _selected?.Version;
 
     public void SelectFilter(int index)
     {
         _filter = Math.Clamp(index, 0, 2);
-        Refresh(_selected?.Release.Version);
+        Refresh(_selected?.Choice?.Release.Version, keepCurrent: _selected is { IsCurrent: true });
     }
 
-    /// <summary>Selects the line of a version, as a click on it does. False when the version is not shown.</summary>
+    /// <summary>Selects the line of a version (the current one too), as a click on it does. False when the version is not shown.</summary>
     public bool SelectVersion(string version)
     {
-        var line = _lines.FirstOrDefault(l => l.Choice.Release.Version.ToString() == version);
+        var line = _lines.FirstOrDefault(l => l.Version == version);
         if (line is null) return false;
         line.Pick.IsChecked = true;
         return true;
     }
 
-    /// <summary>Opens the release notes of a shown version, as its "What's changed" link does. False when it is not shown.</summary>
-    public bool OpenPage(string version)
+    private static TextBlock EmptyWords()
     {
-        var line = _lines.FirstOrDefault(l => l.Choice.Release.Version.ToString() == version);
-        if (line is null) return false;
-        PageOpener(VersionWindows.Page(line.Choice.Release));
-        return true;
-    }
-
-    /// <summary>Opens the release notes of the current version, as "What's in this version" does.</summary>
-    public void OpenCurrentPage() => PageOpener(VersionWindows.ReleasePage(_current));
-
-    /// <summary>Folds or opens a part, as a click on its heading does.</summary>
-    public void TogglePart(bool older) => (older ? _olderPart : _newerPart).Toggle();
-
-    private Border CurrentCard()
-    {
-        var card = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), Padding = new Thickness(12, 2, 12, 2), MinHeight = LineHeight };
-        card.SetResourceReference(Border.BackgroundProperty, "Brush.Card.Background");
-        card.SetResourceReference(Border.BorderBrushProperty, "Brush.Text.Primary");
-        var row = new DockPanel { LastChildFill = false };
-        var badge = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 2, 10, 2), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-        badge.SetResourceReference(Border.BackgroundProperty, "Brush.Text.Primary");
-        var badgeText = new TextBlock { Text = VersionWindows.CurrentBadge, FontSize = 12, FontWeight = FontWeights.Bold };
-        badgeText.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Window.Background");
-        badge.Child = badgeText;
-        var version = new TextBlock { Text = VersionWindows.Current(_current), FontSize = 15, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
-        var link = LinkText(VersionWindows.CurrentLink, OpenCurrentPage);
-        DockPanel.SetDock(link, Dock.Right);
-        row.Children.Add(link); row.Children.Add(badge); row.Children.Add(version);
-        card.Child = row;
-        RegisterName("CurrentCard", card);
-        RegisterName("CurrentBadge", badgeText);
-        RegisterName("CurrentVersionText", version);
-        return card;
-    }
-
-    private static TextBlock LinkText(string words, Action open)
-    {
-        var link = new Hyperlink(new Run(words)) { FontWeight = FontWeights.SemiBold };
-        link.SetResourceReference(TextElement.ForegroundProperty, "Brush.Accent.Text");
-        link.Click += (_, _) => open();
-        return new TextBlock(link) { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        var words = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(16, 8, 16, 12) };
+        words.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
+        return words;
     }
 
     private async Task LoadAsync(UpdateClient client, UpdateProfile profile, string installKind)
@@ -228,13 +205,13 @@ public sealed class VersionHistoryWindow : Window
             var choices = await Task.WhenAll(pending);
             _newer = VersionWindows.Side(choices, _current, older: false);
             _older = VersionWindows.Side(choices, _current, older: true);
-            if (!_lifetime.IsCancellationRequested) Refresh(Prefer);
+            if (!_lifetime.IsCancellationRequested) Refresh(Prefer, keepCurrent: false);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { _message.Text = "Release history unavailable: " + ex.Message; }
     }
 
-    private void Refresh(AppVersion? keep)
+    private void Refresh(AppVersion? keep, bool keepCurrent)
     {
         for (var i = 0; i < 3; i++)
         {
@@ -244,17 +221,35 @@ public sealed class VersionHistoryWindow : Window
         var newerShown = VersionWindows.Apply(_newer, _filter);
         var olderShown = VersionWindows.Apply(_older, _filter);
         _lines.Clear();
+        _list.Children.Clear();
         _selected = null;
-        _newerPart.Show(newerShown);
-        _olderPart.Show(olderShown);
-        var chosen = VersionWindows.Preselect(newerShown, olderShown, keep);
-        if (chosen is not null && _lines.FirstOrDefault(l => ReferenceEquals(l.Choice, chosen)) is { } line) line.Pick.IsChecked = true;
+
+        // One list, newest first: the new versions, the current version in its place, the old versions.
+        foreach (var choice in newerShown) Add(new Line(this, choice, older: false, VersionWindows.IsLatest(_newer, choice)));
+        if (newerShown.Count == 0) { _newerEmpty.Text = VersionWindows.Empty(false, _filter); _list.Children.Add(_newerEmpty); }
+        var current = new Line(this, _current);
+        Add(current);
+        foreach (var choice in olderShown) Add(new Line(this, choice, older: true, latest: false));
+        if (olderShown.Count == 0) { _olderEmpty.Text = VersionWindows.Empty(true, _filter); _list.Children.Add(_olderEmpty); }
+        if (FindName("CurrentLine") is not null) UnregisterName("CurrentLine");
+        RegisterName("CurrentLine", current.Row);
+
+        // An older version is never selected for the user: with nothing newer to offer, the current version's line is.
+        var chosen = keepCurrent ? null : VersionWindows.Preselect(newerShown, olderShown, keep);
+        var line = chosen is null ? current : _lines.FirstOrDefault(l => ReferenceEquals(l.Choice, chosen)) ?? current;
+        line.Pick.IsChecked = true;
         ShowSelection();
+    }
+
+    private void Add(Line line)
+    {
+        _lines.Add(line);
+        _list.Children.Add(line.Row);
     }
 
     private void Select(Line line)
     {
-        _selected = line.Choice;
+        _selected = line;
         foreach (var other in _lines) other.Mark(ReferenceEquals(other, line));
         ShowSelection();
     }
@@ -262,107 +257,103 @@ public sealed class VersionHistoryWindow : Window
     private void ShowSelection()
     {
         Selection = null;
-        var choice = _selected;
-        var older = choice is not null && choice.Release.Version.CompareTo(_current) < 0;
+        var line = _selected;
+        var choice = line?.Choice;
+        var current = line is { IsCurrent: true };
+        var older = line is { Older: true };
         var usable = choice is not null && VersionWindows.Installable(choice);
         _select.IsEnabled = usable;
-        _select.Content = VersionWindows.Action(usable ? choice : null, older);
+        _select.Content = VersionWindows.Action(choice, older, current);
         _select.SetResourceReference(StyleProperty, usable && older ? "Button.Danger" : "Button.Primary");
-        _message.Text = VersionWindows.Status(usable ? choice : null, older, VersionWindows.Apply(_newer, _filter), VersionWindows.Apply(_older, _filter));
+        _message.Text = VersionWindows.Status(choice, older, VersionWindows.Apply(_newer, _filter), VersionWindows.Apply(_older, _filter), current);
         _compatibility.Text = choice is null ? "" : usable ? choice.Compatibility.Reason : VersionWindows.Note(choice);
+        _changes.IsEnabled = line is not null;
+        _changesVersion.Text = line is null ? "" : "v" + line.Version;
     }
 
-    /// <summary>One part of the window: its heading (which folds it), its lines and the words shown when it has none.</summary>
-    private sealed class Part
+    /// <summary>A small rounded tag: New / Current / Old, Release / Beta, Latest.</summary>
+    private static Border Chip(string words, string? background, string border, string foreground, double width = double.NaN, bool bold = false)
     {
-        private readonly VersionHistoryWindow _window;
-        private readonly bool _older;
-        private readonly StackPanel _rows = new();
-        private readonly TextBlock _empty = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(16, 8, 16, 8) };
-        private readonly TextBlock _count = new() { FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _arrow = new() { Text = "▾", Width = 18, VerticalAlignment = VerticalAlignment.Center };
-        private bool _folded;
-
-        public Button Head { get; } = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = LineHeight, Padding = new Thickness(12, 2, 12, 2), Margin = new Thickness(0, 4, 0, 4) };
-        public StackPanel Body { get; } = new();
-
-        public Part(VersionHistoryWindow window, bool older)
-        {
-            _window = window; _older = older;
-            var head = new DockPanel { LastChildFill = false };
-            DockPanel.SetDock(_count, Dock.Right);
-            head.Children.Add(_count); head.Children.Add(_arrow);
-            head.Children.Add(new TextBlock { Text = VersionWindows.Section(older), FontSize = 14, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
-            Head.Content = head;
-            Head.SetResourceReference(StyleProperty, "Button.Secondary");
-            Head.Click += (_, _) => Toggle();
-            _empty.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
-            Body.Children.Add(_rows); Body.Children.Add(_empty);
-            var name = older ? "Older" : "Newer";
-            window.RegisterName(name + "Head", Head);
-            window.RegisterName(name + "List", _rows);
-            window.RegisterName(name + "Empty", _empty);
-            window.RegisterName(name + "Count", _count);
-        }
-
-        public void Toggle()
-        {
-            _folded = !_folded;
-            _arrow.Text = _folded ? "▸" : "▾";
-            Body.Visibility = _folded ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        public void Show(IReadOnlyList<VersionChoice> shown)
-        {
-            _rows.Children.Clear();
-            _count.Text = VersionWindows.SectionCount(shown.Count);
-            foreach (var choice in shown)
-            {
-                var line = new Line(_window, choice, _older, !_older && VersionWindows.IsLatest(_window._newer, choice));
-                _window._lines.Add(line);
-                _rows.Children.Add(line.Row);
-            }
-            _empty.Text = VersionWindows.Empty(_older, _window._filter);
-            _empty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
+        var text = new TextBlock { Text = words, FontSize = 12, FontWeight = bold ? FontWeights.Bold : FontWeights.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        text.SetResourceReference(TextBlock.ForegroundProperty, foreground);
+        var chip = new Border { Child = text, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1), Padding = new Thickness(8, 0, 8, 1),
+            MinHeight = 18, Width = width, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), Tag = words };
+        if (background is not null) chip.SetResourceReference(Border.BackgroundProperty, background);
+        chip.SetResourceReference(Border.BorderBrushProperty, border);
+        return chip;
     }
 
-    /// <summary>One version: a line 36 high with its round selector, its words, its "What's changed" link and its date.</summary>
+    /// <summary>
+    /// One line of the list, 36 high: its round selector, two tags (New / Current / Old, then Release / Beta),
+    /// the version and its date. The current version's own line has no version to install.
+    /// </summary>
     private sealed class Line
     {
-        public VersionChoice Choice { get; }
+        /// <summary>The version to install; null on the current version's line.</summary>
+        public VersionChoice? Choice { get; }
+        public bool IsCurrent { get; }
         public bool Older { get; }
+        public string Version { get; }
+        /// <summary>The page "What's changed" opens for this line.</summary>
+        public string Page { get; }
         public RadioButton Pick { get; }
         public Border Row { get; }
 
+        /// <summary>A newer or an older version.</summary>
         public Line(VersionHistoryWindow window, VersionChoice choice, bool older, bool latest)
+            : this(window, choice.Release.Version, choice.Prerelease, VersionWindows.Tag(older), latest,
+                VersionWindows.Note(choice), VersionWindows.Date(choice), VersionWindows.Line(choice, older, latest))
         {
             Choice = choice; Older = older;
-            var note = VersionWindows.Note(choice);
-            var words = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
-            words.Inlines.Add(new Run(VersionWindows.Line(choice, latest)));
-            if (note.Length > 0) words.Inlines.Add(new Run("\n" + note) { FontSize = 13, FontWeight = FontWeights.Normal });
-            Pick = new RadioButton { GroupName = "MagpieVersions", Content = words, VerticalContentAlignment = VerticalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 0, 0, 0), Tag = choice.Release.Version.ToString() };
-            Pick.SetResourceReference(ForegroundProperty, "Brush.Text.Primary");
-            Pick.Checked += (_, _) => window.Select(this);
-            var date = new TextBlock { Text = VersionWindows.Date(choice), FontSize = 13, Width = 92, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            date.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
-            var link = LinkText(VersionWindows.ChangedLink, () => window.PageOpener(VersionWindows.Page(choice.Release)));
-            var row = new DockPanel { LastChildFill = true };
-            DockPanel.SetDock(date, Dock.Right);
-            DockPanel.SetDock(link, Dock.Right);
-            row.Children.Add(date); row.Children.Add(link); row.Children.Add(Pick);
-            Row = new Border { Child = row, MinHeight = LineHeight, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
-                Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 0, 4), Tag = choice.Release.Version.ToString() };
+            Page = VersionWindows.Page(choice.Release);
+        }
+
+        /// <summary>The current version, in its place between the newer and the older ones.</summary>
+        public Line(VersionHistoryWindow window, AppVersion current)
+            : this(window, current, current.IsPrerelease, VersionWindows.CurrentTag, latest: false, note: "", date: "", VersionWindows.CurrentLine(current))
+        {
+            IsCurrent = true;
+            Page = VersionWindows.ReleasePage(current);
             Mark(false);
         }
 
-        /// <summary>The selected line is tinted: the accent tint for a newer version, the warning tint for an older one.</summary>
+        private Line(VersionHistoryWindow window, AppVersion version, bool beta, string tag, bool latest, string note, string date, string spoken)
+        {
+            Version = version.ToString();
+            Page = "";
+            var tags = new StackPanel { Orientation = Orientation.Horizontal };
+            tags.Children.Add(tag == VersionWindows.CurrentTag
+                ? Chip(tag, "Brush.Version.Current.Tag", "Brush.Version.Current.Border", "Brush.Version.Current.TagText", width: 66, bold: true)
+                : tag == VersionWindows.NewTag
+                    ? Chip(tag, "Brush.Accent.Subtle", "Brush.Accent", "Brush.Accent.Text", width: 66, bold: true)
+                    : Chip(tag, null, "Brush.Text.Secondary", "Brush.Text.Secondary", width: 66, bold: true));
+            tags.Children.Add(new TextBlock { Text = "v" + Version, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            tags.Children.Add(beta ? Chip(VersionWindows.ChannelTag(true), null, "Brush.Warning", "Brush.Warning") : Chip(VersionWindows.ChannelTag(false), null, "Brush.Success", "Brush.Success"));
+            if (latest) tags.Children.Add(Chip("Latest", null, "Brush.Accent", "Brush.Accent.Text"));
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            words.Children.Add(tags);
+            if (note.Length > 0) words.Children.Add(new TextBlock { Text = note, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 3) });
+            Pick = new RadioButton { GroupName = "MagpieVersions", Content = words, VerticalContentAlignment = VerticalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 0, 0, 0), Tag = Version };
+            AutomationProperties.SetName(Pick, note.Length > 0 ? spoken + ". " + note : spoken);
+            Pick.SetResourceReference(ForegroundProperty, "Brush.Text.Primary");
+            Pick.Checked += (_, _) => window.Select(this);
+            var when = new TextBlock { Text = date, FontSize = 13, Width = 92, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            when.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
+            var row = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(when, Dock.Right);
+            row.Children.Add(when); row.Children.Add(Pick);
+            Row = new Border { Child = row, MinHeight = LineHeight, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 0, 4), Tag = Version };
+            Mark(false);
+        }
+
+        /// <summary>The selected line has the accent outline. The current version's line stays light yellow, selected or not.</summary>
         public void Mark(bool selected)
         {
-            Row.SetResourceReference(Border.BorderBrushProperty, !selected ? "Brush.Card.Border" : Older ? "Brush.Warning" : "Brush.Accent");
-            Row.SetResourceReference(Border.BackgroundProperty, !selected ? "Brush.Card.Background" : Older ? "Brush.Warning.Subtle" : "Brush.Accent.Subtle");
+            Row.SetResourceReference(Border.BorderBrushProperty, selected ? "Brush.Accent" : IsCurrent ? "Brush.Version.Current.Border" : "Brush.Card.Border");
+            Row.SetResourceReference(Border.BackgroundProperty, IsCurrent ? "Brush.Version.Current.Background" : selected ? "Brush.Accent.Subtle" : "Brush.Card.Background");
         }
     }
 }

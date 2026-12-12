@@ -7,6 +7,19 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 26.2.0 (13 Dec 2026)
+<!-- closes: #192 -->
+### Changed
+- **Update or downgrade: one list, newest first.** The new versions are on top, your current version is in its place, and the old versions are below. Nothing folds any more, and the separate **Current version** card on top is gone.
+- **Two tags on every line:** **New**, **Current** or **Old**, then **Release** or **Beta**. The newest release also says **Latest**.
+- **Your current version's line is light yellow.**
+- **"What's changed" is one button at the bottom left.** It opens the release notes of the line you selected; the version is shown beside it. The link on every line is gone.
+- **You can select your current version's line** to read its notes. The main button then reads **Current version** and is off.
+- **A version this copy cannot install** can be selected to read its notes too. The main button then reads **Not available**.
+- **The filters All, Release and Beta** work on the whole list; your current version always stays.
+- **Unchanged:** a line is 36 high, the main button reads **Update to v…** or **Downgrade to v…**, a release installs without a question, a beta asks once, and a downgrade always asks, saves a backup first and pauses the automatic checks.
+- **Windows only.** Magpie for Mac keeps its updater: it has no list of versions yet.
+
 ## 26.1.0 (12 Dec 2026)
 <!-- closes: #187 -->
 ### Changed
