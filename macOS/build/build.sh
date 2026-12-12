@@ -56,7 +56,9 @@ chmod +x "$APP/Contents/MacOS/Magpie"
 SEVENZ="${MAGPIE_7ZZ:-$(command -v 7zz || true)}"
 if [ -n "$SEVENZ" ] && [ -f "$SEVENZ" ]; then
   cp "$SEVENZ" "$APP/Contents/MacOS/7zz"
-  chmod +x "$APP/Contents/MacOS/7zz"
+  # Homebrew keeps its files read-only (r-xr-xr-x) and cp keeps that, but codesign has to write the signature into
+  # the copy: without u+w the signing below stops with "7zz: Permission denied" (runner image macos-26 of 7 Dec 2026).
+  chmod u+w,a+rx "$APP/Contents/MacOS/7zz"
   echo "7-Zip bundled from $SEVENZ"
 else
   echo "7-Zip (7zz) not found: not bundled"
