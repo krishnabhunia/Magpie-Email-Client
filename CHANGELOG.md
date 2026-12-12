@@ -7,6 +7,18 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 26.1.0 (12 Dec 2026)
+<!-- closes: #187 -->
+### Changed
+- **Updating and downgrading are in one window.** The **Update to v…** button in the title bar and **Settings → Updates → Update or downgrade…** open **Update or downgrade**. It replaces the separate Update and Downgrade windows.
+- **Your current version is on top**, marked **Current version**. Under it come the newer versions (**Newer versions · update**, newest first) and below them the older ones (**Older versions · downgrade**). Each heading shows how many versions it holds, and a click on it folds its part.
+- **Three filters for both parts: All, Release and Beta.** They replace the six filters of the two windows, and they never hide the current version.
+- **Every version has a "What's changed" link** that opens its release notes on GitHub; the current version has **What's in this version**. The notes are no longer shown inside the window.
+- **Smaller lines.** A version's line is 36 high (it was 48), so more versions fit; the text keeps its size.
+- **One button follows the version you select:** **Update to v…** for a newer one, **Downgrade to v…** for an older one. The newest release is selected when the window opens; an older version is never selected for you.
+- **Unchanged:** a release installs without a question, a beta asks once, and a downgrade always asks, saves a backup first and pauses the automatic checks until you resume them.
+- **Windows only.** Magpie for Mac keeps its updater: it has no list of versions yet.
+
 ## 26.0.1 (12 Dec 2026)
 <!-- closes: #183 -->
 ### Fixed

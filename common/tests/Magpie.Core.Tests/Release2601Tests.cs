@@ -139,8 +139,10 @@ public class Release2601Tests
         Assert.True(VersionWindows.Installable(choice));
         Assert.Equal("", VersionWindows.Note(choice));
         Assert.Equal(button, VersionWindows.Action(choice, older: false));
-        Assert.Equal("1 newer version listed. Each download is checked against its SHA-256 before it is installed.",
-            VersionWindows.Status([choice], older: false));
+        Assert.Equal(beta
+                ? "A beta asks one question before it installs. The download is checked against its SHA-256 first."
+                : "A release installs without a question. The download is checked against its SHA-256 before it is installed.",
+            VersionWindows.Status(choice, older: false, [choice], []));
     }
 
     [Fact]

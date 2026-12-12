@@ -319,21 +319,21 @@ public sealed partial class UpdateService : ObservableObject
         Idle("Magpie " + Current, $"Skipped {NewVersion}. You'll be told about the next version.");
     }
 
-    /// <summary>The Update window: only newer versions (design UD1). The title-bar button and Settings → Update… open it.</summary>
+    /// <summary>
+    /// The Update or downgrade window: newer and older versions in one window (design UD2, 12 Dec 2026). The title-bar
+    /// button and Settings → Update or downgrade… open it. Behind its one button the update and the downgrade stay
+    /// two pipelines.
+    /// </summary>
     [RelayCommand]
-    private Task OpenUpdateWindow() => OpenVersionWindow(older: false);
+    private Task OpenUpdateWindow() => OpenVersionWindow();
 
-    /// <summary>The Downgrade window: only older versions, a separate pipeline (design UD1). Settings → Downgrade… opens it.</summary>
-    [RelayCommand]
-    private Task OpenDowngradeWindow() => OpenVersionWindow(older: true);
-
-    private async Task OpenVersionWindow(bool older)
+    private async Task OpenVersionWindow()
     {
         if (IsBusy || IsTransitioning) return;
         _selectingVersion = true;
         _historyId = null;
         _restoreSnapshotId = null;
-        try { await SelectAndInstallVersionAsync(older); }
+        try { await SelectAndInstallVersionAsync(); }
         catch (OperationCanceledException)
         {
             SetHistoryStatus(UpdateHistory.Cancelled, "Cancelled before installation; the current application is unchanged.");
@@ -365,19 +365,19 @@ public sealed partial class UpdateService : ObservableObject
         State = UpdateState.Idle;
     }
 
-    private async Task SelectAndInstallVersionAsync(bool older)
+    private async Task SelectAndInstallVersionAsync()
     {
         var paths = AppPaths.Default();
-        var picker = new VersionHistoryWindow(_client, Current, UpdateCompatibility.ReadProfile(paths), InstallKind, older)
-            { Owner = Application.Current.MainWindow, Prefer = older ? null : _offer?.Version };
+        var picker = new VersionHistoryWindow(_client, Current, UpdateCompatibility.ReadProfile(paths), InstallKind)
+            { Owner = Application.Current.MainWindow, Prefer = _offer?.Version };
         if (picker.ShowDialog() != true || picker.Selection is not { } chosen) return;
         var rollback = chosen.Version.CompareTo(Current) < 0;
-        if (rollback != older) return;   // each window only ever returns its own side
-        // A release update goes straight in; a beta and every downgrade ask first (design UD1).
-        var question = VersionWindows.Question(Current, new VersionChoice(chosen, picker.IsBeta, new CompatibilityResult(true, "")), older);
+        if (chosen.Version.CompareTo(Current) == 0 || rollback != picker.IsRollback) return;   // the window never returns the current version
+        // A release update goes straight in; a beta and every downgrade ask first (design UD1, kept in UD2).
+        var question = VersionWindows.Question(Current, new VersionChoice(chosen, picker.IsBeta, new CompatibilityResult(true, "")), rollback);
         if (question is not null && MessageBox.Show(Application.Current.MainWindow, question,
-                older ? "Magpie · Downgrade" : "Magpie · Update", MessageBoxButton.YesNo,
-                older ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                VersionWindows.QuestionTitle(rollback), MessageBoxButton.YesNo,
+                rollback ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         if (!await AppServices.Current.CloseComposeWindowsAsync()) return;
         _cts?.Dispose(); _cts = new CancellationTokenSource();
         _historyId = UpdateHistory.Record(paths, Current.ToString(), chosen.Version.ToString(), rollback ? "Rollback" : "Update",
