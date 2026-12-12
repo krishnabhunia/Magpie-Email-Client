@@ -90,6 +90,12 @@ iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Magpie.icns"
 # code, and a bundle signature over unsigned .dll files fails with "code object is not signed at all"), then the
 # main executable, then the bundle (as Avalonia's macOS deployment guide does). "-exec … +" makes find fail when
 # any codesign fails (with "\;" it would carry on and exit 0).
+# The .NET runtime's own libraries arrive signed by Microsoft, and "codesign --force" still looks at that old
+# signature: when its two times are more than three minutes apart it stops with "timestamps differ by N seconds -
+# check your system clock" (libclrgc.dylib of .NET 10.0.16 did, by 182 seconds; the clock was fine). So the old
+# signatures are taken off first. A file that has none, or one codesign complains about while removing it, makes
+# --remove-signature fail; that is not an error here, because the signing and the check below decide.
+find "$APP/Contents/MacOS" -type f -exec codesign --remove-signature {} \; >/dev/null 2>&1 || true
 find "$APP/Contents/MacOS" -type f ! -path "$APP/Contents/MacOS/Magpie" -exec codesign --force --sign - {} +
 codesign --force --sign - "$APP/Contents/MacOS/Magpie"
 codesign --force --sign - "$APP"
