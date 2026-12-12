@@ -275,11 +275,28 @@ public sealed class UpdateClient
 
     private static void RequireReleaseAssetUrl(string url, string tag, string filename)
     {
+        if (!IsReleaseAssetUrl(url, tag, filename))
+            throw new InvalidDataException("The release file is not published at the expected Magpie GitHub location.");
+    }
+
+    /// <summary>
+    /// True when <paramref name="url"/> is this repository's own release file on github.com. GitHub reads owner and
+    /// repository names without regard to letter case and writes its links the way the repository is spelled today,
+    /// so that part alone is compared without case (26.0.1: after the repository became "Magpie-Email-Client" every
+    /// release was refused and no version could be chosen). Only A–Z / a–z fold: a look-alike letter is another
+    /// name. The host, "releases/download", the tag and the file name stay exact, so a link to another owner,
+    /// repository, release or file is still refused.
+    /// </summary>
+    public static bool IsReleaseAssetUrl(string? url, string tag, string filename)
+    {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https"
             || uri.Host != "github.com" || !uri.IsDefaultPort || uri.UserInfo.Length > 0
-            || uri.Query.Length > 0 || uri.Fragment.Length > 0
-            || Uri.UnescapeDataString(uri.AbsolutePath) != $"/{Repo}/releases/download/{tag}/{filename}")
-            throw new InvalidDataException("The release file is not published at the expected Magpie GitHub location.");
+            || uri.Query.Length > 0 || uri.Fragment.Length > 0) return false;
+        var path = Uri.UnescapeDataString(uri.AbsolutePath);
+        var repo = $"/{Repo}/";
+        return path.Length > repo.Length
+               && System.Text.Ascii.EqualsIgnoreCase(path.AsSpan(0, repo.Length), repo)
+               && path.AsSpan(repo.Length).SequenceEqual($"releases/download/{tag}/{filename}");
     }
 
     public static ReleaseInfo? PickNewest(IEnumerable<(ReleaseInfo Info, bool Prerelease)> releases, bool includePrerelease) =>
