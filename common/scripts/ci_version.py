@@ -1,7 +1,7 @@
-"""Shared permanent three-digit beta tags for independent platform pipelines.
+"""Shared permanent three-digit beta tags: one number for every platform job of build.yml.
 
-    python3 common/scripts/ci_version.py reserve       -> build.yml: reserve v<x.y.z>-beta<NNN> on the PR head
-    python3 common/scripts/ci_version.py               -> platform workflows: print the reserved version
+    python3 common/scripts/ci_version.py reserve       -> version job: reserve v<x.y.z>-beta<NNN> on the PR head
+    python3 common/scripts/ci_version.py               -> version and platform jobs: print the reserved version
     python3 common/scripts/ci_version.py --github-env  -> also write VERSION and the Info window's build details
                                                           (MAGPIE_SOURCE_PR, MAGPIE_SOURCE_COMMIT,
                                                           MAGPIE_BUILD_TIME_UTC, MAGPIE_RELEASE_TAG) to $GITHUB_ENV
@@ -129,11 +129,12 @@ def main() -> int:
     args = [a for a in sys.argv[1:] if a != "--github-env"]
     github_env = len(args) != len(sys.argv) - 1
     if args == ["reserve"] and github_env:
-        raise ValueError("--github-env is for the platform workflows, not reserve")
+        raise ValueError("--github-env is for the platform jobs, not reserve")
     if args == ["reserve"]:
         full = reserve(base, event, repository, token)
     elif not args and isinstance(event.get("pull_request"), dict) and event["pull_request"].get("head", {}).get("repo", {}).get("full_name", "").casefold() == repository.casefold():
-        # Platform workflows can start before the central version job.
+        # The platform jobs run after the version job, which reserved the tag; the wait only covers a tag that
+        # GitHub does not list yet.
         for _ in range(90):
             try:
                 full = from_event(base, event, repository, github_refs(repository, base, token))

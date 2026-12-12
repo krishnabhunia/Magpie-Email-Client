@@ -13,12 +13,34 @@ readiness claim.
 | # | Step | Who / what |
 |---|---|---|
 | 1 | Every PR that changes the program writes its lines under `## Next version (not released yet)` in `CHANGELOG.md` — each under `### New`, `### Changed` or `### Fixed` (see *Version rule*) — then runs `python common/scripts/release_prep.py apply --date YYYY-MM-DD`: works the number out, sets it in `Directory.Build.props` (+ release date) and `windows/installer/Magpie.iss`, dates the CHANGELOG heading, updates CLAUDE.md. PRs that only touch docs, CI, tests or build scripts need no stable version bump. | Claude |
-| 2 | Independent path-filtered workflows run only their platform: **Windows Build** (unit tests, XAML/ref/UI checks, EXE, installer), **macOS Build** (headless tests, signed app, DMG), **Android Build** (`android/build.sh` only if Android code exists). The **Build Magpie** release workflow validates version rules and waits for successful platform artifacts from the same revision before packaging Windows ZIPs or standalone macOS/Android releases. | `build-windows.yml`, `build-macos.yml`, `build-android.yml`, `build.yml` |
-| 3 | Each platform run uses the same test version for a PR commit, `x.y.z-beta<NNN>` (pre-release, designs BT1 A + BT2 — see *Test version names* below). A PR publishes a beta release containing only affected platform assets: a Windows change includes the Windows EXE, installer and ZIP; Mac-only or Android-only changes include their DMG or APK respectively. A beta built on an already released number sorts below that stable number. Stable and beta releases retain their files. | `ci_version.py`, `build.yml` |
+| 2 | **One workflow, Build Magpie**, runs for the PR — one line in the Actions list: `version` (version rules, test-version number, which platforms to build) → `windows` (unit tests, XAML/ref/UI checks, EXE, installer), `macos` (headless tests, signed app, DMG) and `android` (`android/build.sh`; skipped while there is no Android app) side by side → `package` (zip, compatibility manifest, release). A PR that sets a new version builds **every** platform with the same number; see *One pipeline* below. | `build.yml` |
+| 3 | Each platform job uses the same test version for a PR commit, `x.y.z-beta<NNN>` (pre-release, designs BT1 A + BT2 — see *Test version names* below). The beta release of a PR that sets a new version holds every platform's files (EXE, installer, ZIP, DMG, and the APK once there is an Android app). A PR that keeps the released version (docs, CI, tests, build scripts) builds only the platforms it touches, so its beta holds those files only. A beta built on an already released number sorts below that stable number. Stable and beta releases retain their files. | `ci_version.py`, `ci_platforms.py`, `build.yml` |
 | 4 | Smoke-test it: Magpie → Settings → Updates → *Include test versions* → Check now (or download it from the release page) | **Krishna** |
 | 5 | Merge the PR — this is the deploy | **Krishna** |
-| 6 | Release `vx.y.z` is published for the changed platforms only (Windows EXE, installer, ZIP and compatibility manifest; Mac DMG; Android APK; with checksums and CHANGELOG notes), marked Latest; the issues in its CHANGELOG section's `<!-- closes: #n … -->` are closed with a link to the release | `build.yml` |
+| 6 | The same workflow runs on `main`, builds every platform and publishes release `vx.y.z` for all of them (Windows EXE, installer, ZIP and compatibility manifest; Mac DMG; the Android APK once there is an app; with checksums and CHANGELOG notes), marked Latest; the issues in its CHANGELOG section's `<!-- closes: #n … -->` are closed with a link to the release | `build.yml` |
 | 7 | Windows copies check when automatic checks are enabled. Settings → Updates / the title-bar "Update to vx.y.z" button opens exact-version selection. Only the version explicitly selected and confirmed can be downloaded and installed. The existing Mac updater retains its previous behavior. | Magpie |
+
+## One pipeline, one version for every platform (Krishna, 12 Dec 2026)
+
+A change may be needed on one platform only, but the version number belongs to Magpie, not to a platform: every
+new version is built and released for all of them by one workflow. This replaced the four separate workflows of
+2 Nov 2026 (`build-windows.yml`, `build-macos.yml`, `build-android.yml` next to `build.yml`).
+
+| Run | `windows` | `macos` | `android` | `package` |
+|---|---|---|---|---|
+| A version without its complete release (a PR that sets a new version; its merge to `main`) | Builds | Builds | Builds once `android/build.sh` exists, skipped until then | Test version for the PR; release `vx.y.z` on `main` |
+| Released version, the change touches `common/`, `Directory.Build.props`, `CHANGELOG.md`, `Magpie.sln`, `global.json` or `build.yml` | Builds | Builds | As above | Test version for a PR; nothing new on `main` |
+| Released version, the change touches `windows/` only | Builds | Skipped | Skipped | Test version with the Windows files |
+| Released version, the change touches `macOS/` only | Skipped | Builds | Skipped | Test version with the DMG alone |
+| Released version, docs only | Skipped | Skipped | Skipped | Skipped |
+| Started by hand (Run workflow) | Builds | Builds | As above | Zip only; a release only if the version has none |
+
+`common/scripts/ci_platforms.py` decides (`exists` = the platforms with an app, `--released true|false` = the jobs
+of this run); its tests also keep the repository at one build workflow with these five jobs. A platform job that
+fails stops `package`, so a release never goes out with a platform missing. The platform jobs hand their files to
+`package` as `build-<platform>-<version>`; `package` removes them at its end, so the run's Artifacts box holds one
+file, `Magpie_<version>.zip`. After that, build again with **Re-run all jobs** (a re-run of `package` alone finds
+them gone).
 
 ## Test version names (designs BT1 option A + BT2, Krishna 5 Nov 2026)
 
@@ -26,7 +48,7 @@ readiness claim.
 |---|---|
 | Name | `<x.y.z>-beta<NNN>`, three digits, e.g. `15.0.0-beta007`; tag `v15.0.0-beta007`; files `Magpie_15.0.0-beta007.zip / .exe / .dmg / .apk`. Not `beta.007` (SemVer forbids leading zeros in a number); `beta007` is one identifier and the fixed width sorts 001 … 999 |
 | Counter | Per x.y.z, across all PRs, starting at 001. Every new head commit of a PR gets the next number; a re-run of the same commit and every platform (Windows, macOS, Android) of one commit get the same number. At 1000 the run fails and asks for a version bump |
-| How | `build.yml`'s version job runs `ci_version.py reserve` once per PR head commit: it lists `refs/tags/v<x.y.z>-beta*` (only the three-digit ones count), reuses the tag already on the head commit, or creates the next one with `POST git/refs` (a 422 — another PR was quicker — lists again). Only that job needs `contents: write`. Each platform workflow runs `ci_version.py --github-env`, which waits for that tag (up to about 7½ minutes) and reads it; tags made with the workflow's token start no workflow |
+| How | `build.yml`'s version job runs `ci_version.py reserve` once per PR head commit: it lists `refs/tags/v<x.y.z>-beta*` (only the three-digit ones count), reuses the tag already on the head commit, or creates the next one with `POST git/refs` (a 422 — another PR was quicker — lists again). Each platform job runs after it and reads that tag with `ci_version.py --github-env`; tags made with the workflow's token start no workflow |
 | Release | The test release is published on that tag (same commit). Fork PRs, pushes to `main` and manual runs reserve nothing and keep `x.y.z` |
 | Gaps | A number reserved by a build that fails later is skipped; gaps are normal |
 | Order | `x.y.z-betaNNN` < `x.y.z`; and above the older long test versions of the same x.y.z (`2.16.0-beta001` > `2.16.0-beta.18.29`), which still parse and appear in the version history under their own names |
@@ -45,7 +67,7 @@ The biggest kind in the section wins (New + Fixed → x). The count starts from 
 (`common/src/`, `windows/Magpie.App/`, `windows/installer/`, `macOS/Magpie.Mac/`, `android/app/`), `Directory.Build.props`, `global.json` or `Magpie.sln` while its version is already released. Releases
 before 30 Sep 2026 keep their numbers. The version shows in the main window's title bar (design V1).
 
-Tags are created by CI — tag pushes do not trigger extra platform builds. Never create releases or tags by hand. The Windows version manager shows missing files or
+Tags are created by CI — tag pushes do not trigger extra builds. Never create releases or tags by hand. The Windows version manager shows missing files or
 compatibility information as unavailable; it never treats a missing asset as a safe update. Installation
 is enabled only after checking the version's application file, SHA-256 and compatibility manifest.
 
@@ -53,19 +75,16 @@ is enabled only after checking the version's application file, SHA-256 and compa
 
 | # | Where | What |
 |---|---|---|
-| 1 | Settings → Branches → Add branch ruleset for `main` | Require a pull request, the release **version** check, and applicable platform checks (**Windows Build / windows**, **macOS Build / macos**, **Android Build / android**). Account for path-filtered checks in rulesets: a skipped entire workflow does not report a status. Also require **Build Magpie / package** only where it runs. |
+| 1 | Settings → Branches → Add branch ruleset for `main` (none is set today) | Require a pull request and the checks **version**, **windows**, **macos** and **package** of the **Build Magpie** workflow. A job a change does not need reports "skipped", which counts as passed, so all four can be required. |
 | 2 | Settings → General → Pull Requests | "Automatically delete head branches" (tidy). |
-| 3 | Settings → Secrets and variables → Actions | Design SA1 (12.0.0): `MAGPIE_GOOGLE_CLIENT_ID`, `MAGPIE_GOOGLE_CLIENT_SECRET`, `MAGPIE_MICROSOFT_CLIENT_ID` — the sign-in apps built into each release by `build-windows.yml` and `build-macos.yml` (`docs/SIGN-IN-SETUP.md`). Empty = none built in. |
+| 3 | Settings → Secrets and variables → Actions | Design SA1 (12.0.0): `MAGPIE_GOOGLE_CLIENT_ID`, `MAGPIE_GOOGLE_CLIENT_SECRET`, `MAGPIE_MICROSOFT_CLIENT_ID` — the sign-in apps built into each release by the `windows` and `macos` jobs of `build.yml` (`docs/SIGN-IN-SETUP.md`). Empty = none built in. |
 
 ## Files
 
 | File | Job |
 |---|---|
-| `.github/workflows/build-windows.yml` | Windows-only builds, native checks and a versioned Windows artifact; triggered by Windows, shared and global changes |
-| `.github/workflows/build-macos.yml` | Mac-only tests, app bundle, DMG and a versioned Mac artifact; triggered by Mac, shared and global changes (never a Windows-only change) |
-| `.github/workflows/build-android.yml` | Android-only APK when an Android app exists; Android, shared and global changes never run other platforms in this workflow |
-| `.github/workflows/build.yml` | Release metadata checks on every PR/push to main, waits for matching successful platform runs and publishes platform-scoped beta/stable assets |
-| `common/scripts/ci_version.py`, `ci_platforms.py`, `ci_wait_artifacts.py` | The test version reserved as a tag on the PR head (`x.y.z-betaNNN`, the same in every platform workflow) plus the Info window's build details (`--github-env`), changed-file routing and exact-revision artifact collection; unit tested in the release job |
+| `.github/workflows/build.yml` | The one build workflow, on every PR and push to `main`: `version` (release metadata checks, test-version number, platforms to build) → `windows`, `macos`, `android` → `package` (zip, compatibility manifest, beta/stable release) |
+| `common/scripts/ci_version.py`, `ci_platforms.py` | The test version reserved as a tag on the PR head (`x.y.z-betaNNN`, the same in every platform job) plus the Info window's build details (`--github-env`), and which platform jobs a run builds; unit tested in the version job |
 | `common/scripts/features_check.py` (+ `test_features_check.py`) | `docs/FEATURES.md` (built into the Info window) must parse, and a PR with a `### New` line must change it (design IN1) |
 | `common/scripts/release_prep.py` | `apply` (work the version out and set it everywhere), `pending`, `needs-version`, `check`, `notes`, `zip` / `check-folders` / `artifact-name` (zip rule), `numeric`, `closes` |
 | `common/scripts/test_release_prep.py` | Its tests (run in CI) |
@@ -75,9 +94,9 @@ is enabled only after checking the version's application file, SHA-256 and compa
 
 ## Release zip and CI download (Krishna's GitHub Skills rules, 10 Oct 2026; replaced design Z1)
 
-Each platform run has its own temporary, versioned working artifact (`build-windows-*`, `build-macos-*`, or
-`build-android-*`). When a Windows build is part of a change, the separate release run collects successful
-artifacts for that exact revision and publishes one `Magpie_<version>.zip` download
+Each platform job hands its files to the `package` job of the same run as a temporary artifact
+(`build-windows-*`, `build-macos-*`, or `build-android-*`), which `package` removes at its end. When Windows
+was built, `package` publishes one `Magpie_<version>.zip` download
 (`Magpie_15.0.0-beta007.zip` for a PR). The combined ZIP (+ `.sha256`) is built by
 `python common/scripts/release_prep.py zip`, which refuses unexpected entries:
 
@@ -92,8 +111,8 @@ The loose `Magpie.exe` / `.sha256` and `Magpie-Setup-<version>.exe` stay on each
 update from `Magpie.exe`. An all-users install is not eligible for the application's self-replacement flow;
 its existing installer remains available on the release page.
 
-How a platform plugs in: the independent **macOS Build** workflow installs .NET 8 and 10 (`macOS/global.json` picks SDK 10), runs `dotnet test macOS/Magpie.Mac.Tests` (headless; existing `continue-on-error` remains) and `macOS/build/build.sh <version>`, which writes `macOS/out/Magpie_<version>.dmg` (also on a combined release with its `.sha256` when macOS was built);
-the independent **Android Build** workflow calls `android/build.sh <version>` when it exists and expects `android/out/Magpie_<version>.apk`. Platform artifacts expire after seven days. Packaging does not run a platform itself or mix different commit revisions. A platform-specific PR runs only its platform beta build; merging it to `main` runs only the matching stable build. PRs that touch several platforms run each affected platform independently; shared and global changes run every supported dependent platform. The assembler publishes exactly the artifacts built for that change and never starts a platform job.
+How a platform plugs in: the **macos** job installs .NET 8 and 10 (`macOS/global.json` picks SDK 10), runs `dotnet test macOS/Magpie.Mac.Tests` (headless; existing `continue-on-error` remains) and `macOS/build/build.sh <version>`, which writes `macOS/out/Magpie_<version>.dmg` (also on a combined release with its `.sha256` when macOS was built);
+the **android** job calls `android/build.sh <version>` once it exists and expects `android/out/Magpie_<version>.apk`. All jobs of a run build the same commit with the same version, so a release never mixes revisions. Which jobs a run needs is in *One pipeline* above.
 
 ## Release compatibility and retention
 
@@ -130,5 +149,5 @@ catalogue.
 | `xaml_check.py` | XAML errors WPF only reports at run time |
 | `DpDump --check-refs` | An assembly the app references but the build doesn't carry (crashes only on Windows, e.g. the 1.2.0 Settings crash) |
 
-Mac headless tests remain advisory under the existing workflow. Their result does not establish readiness
+Mac headless tests remain advisory in the `macos` job. Their result does not establish readiness
 of the deferred Mac version-manager feature.
