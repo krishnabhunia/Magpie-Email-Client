@@ -2,7 +2,7 @@
 
 Email client for Windows (C# / .NET 8 / WPF, CommunityToolkit.Mvvm, WebView2, MailKit, SQLite + FTS5) and, since 8.0.0, Mac (Apple Silicon; Avalonia 12 / .NET 10, WKWebView via NativeWebView) — both on the same `common/src/Magpie.Core` (.NET 8).
 Owner: Krishna Dipayan Bhunia. Public repo `krishnabhunia/Magpie-email-client`, branch `main`.
-Current release: **26.0.0** (see CHANGELOG.md). Next: whatever is queued — the queue and every approved design are in `docs/ROADMAP-1.2.0.md`.
+Current release: **26.0.1** (see CHANGELOG.md). Next: whatever is queued — the queue and every approved design are in `docs/ROADMAP-1.2.0.md`.
 
 ## How Krishna works (non-negotiable)
 
@@ -126,6 +126,7 @@ python windows/build/xaml_check.py --dps windows/build/app-types.json   # static
 - 1.1.1 / 1.1.2 have not been smoke-tested on this laptop yet — do that first (`docs/ROADMAP-1.2.0.md` → "Smoke test").
 - Google Calendar API + People API must be enabled in his Google Cloud project (the one used for Gmail sign-in) before the 1.2.0 calendar/contacts items; re-sign-in needed for the new scopes.
 - `magpie.log` review (queue #5) — the 29 Sep – 10 Oct log is fixed in 8.1.1 (offline noise, certificate soft-fail, queued changes found by Message-ID in `pending_ops.message_id`, `FetchTolerantAsync` for Gmail's FETCH NO, `AccountSync.Describe` in log lines); ask him for the next `%APPDATA%\Magpie\magpie.log` after real use.
+- Repository name and updates (#183): the repo is spelled `Magpie-Email-Client` on GitHub since Dec 2026; `UpdateClient.Repo` keeps the old spelling. `UpdateClient.IsReleaseAssetUrl` reads the owner / repository part of a release link without regard to letter case (A–Z only) since 26.0.1 — host, tag and file name stay exact. Copies up to 26.0.0 compare letter for letter and refuse every release while the name differs from `Magpie-email-client`. A rename to a *different* name would still block every installed copy: change `Repo` and ship that version before renaming.
 - Code signing: parked (unsigned by choice).
 - Mac build and new .NET versions: `macOS/build/build.sh` takes the .NET runtime's own signatures off before the ad-hoc signing. Without that, .NET 10.0.16 (8 Dec 2026) stopped the build with "libclrgc.dylib: timestamps differ by 182 seconds - check your system clock" — not the runner's clock, and running the job again cannot pass. 25.0.0 was never published because of it (25.0.1 carries it).
 - CI/CD (E1) needs no setup. Branch protection on `main` should require the relevant **version**, **Windows Build / windows**, **macOS Build / macos** and **Build Magpie / package** checks rather than relying on the former combined workflow (`docs/CI-CD.md`).

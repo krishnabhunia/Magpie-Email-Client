@@ -7,6 +7,12 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 26.0.1 (12 Dec 2026)
+<!-- closes: #183 -->
+### Fixed
+- **The Update window lets you choose a version again.** Since Magpie's page on GitHub changed the capital letters in its name (Magpie-Email-Client), every version in the Update and Downgrade windows said "Compatibility could not be verified: The release file is not published at the expected Magpie GitHub location", and **Choose a version** stayed switched off — also from the **Update to v…** button in the title bar. Nothing was wrong with the versions themselves. Magpie now reads the name the way GitHub does, whatever its capital letters; a file from any other place is still refused, and every download is still checked against its SHA-256. *(Windows; Magpie for Mac was not affected.)*
+- **One install by hand is needed to get this version.** Copies up to 26.0.0 still have the strict check, so their Update window cannot take this version: download **Magpie-Setup** from the release page and run it once (your mail, accounts and settings stay). From this version on, updates work from inside Magpie again.
+
 ## 26.0.0 (10 Dec 2026)
 <!-- closes: #177 #178 #179 -->
 ### New
