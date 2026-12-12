@@ -263,4 +263,11 @@ public partial class SettingsWindow : Window
             KeysGrid.Children.Add(w);
         }
     }
+
+    /// <summary>Design OP4: a browser that is not in the list (a portable one) for "A browser I choose".</summary>
+    private void OnChooseSignInProgram(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose the browser to sign in with", Filter = "Programs|*.exe" };
+        if (dialog.ShowDialog(this) == true) _vm.UseSignInProgram(dialog.FileName);
+    }
 }

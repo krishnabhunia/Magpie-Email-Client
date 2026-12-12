@@ -874,6 +874,41 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
+                        <!-- Designs SI1–SI4 (OP4): how an account is added -->
+                        <TextBlock x:Name="RowAddingAccount" Text="{Binding AddingAccountHeading}" Style="{StaticResource Text.SectionCaps}" Margin="0,22,0,10" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock x:Name="RowAddStart" Text="{Binding AddStartText}" FontWeight="Medium" FontSize="13.5" />
+                                <ComboBox Width="300" HorizontalAlignment="Left" Margin="0,6,0,0" ItemsSource="{Binding AddStartChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding AddStart, Mode=TwoWay}" />
+                                <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Sign-in buttons: one click on Google or Microsoft opens their sign-in page; Yahoo, iCloud and other email are below them." />
+
+                                <TextBlock x:Name="RowSignInBrowser" Text="{Binding SignInBrowserText}" FontWeight="Medium" FontSize="13.5" Margin="0,14,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <ComboBox Width="300" ItemsSource="{Binding SignInBrowserChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                              SelectedValue="{Binding SignInBrowser, Mode=TwoWay}" />
+                                    <ComboBox x:Name="SignInBrowserPick" Width="200" Margin="8,0,0,0" ItemsSource="{Binding SignInBrowsers}" DisplayMemberPath="Name" SelectedValuePath="Path"
+                                              SelectedValue="{Binding SignInBrowserPath, Mode=TwoWay}" Visibility="{Binding ShowSignInBrowserPick, Converter={StaticResource BoolToVis}}"
+                                              AutomationProperties.Name="The browser to sign in with" />
+                                    <Button Style="{StaticResource Button.Link}" Content="{Binding ChooseProgramText}" Margin="10,0,0,0" Click="OnChooseSignInProgram"
+                                            Visibility="{Binding ShowSignInBrowserPick, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Whatever you choose, the waiting page lets you copy the link or pick another browser with Open in ▾. The link works on this PC only." />
+
+                                <TextBlock x:Name="RowSignInLink" Text="{Binding SignInLinkText}" FontWeight="Medium" FontSize="13.5" Margin="0,14,0,0" />
+                                <ComboBox Width="300" HorizontalAlignment="Left" Margin="0,6,0,0" ItemsSource="{Binding SignInLinkChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding SignInLink, Mode=TwoWay}" />
+
+                                <TextBlock x:Name="RowAfterSignIn" Text="{Binding AfterSignInText}" FontWeight="Medium" FontSize="13.5" Margin="0,14,0,0" />
+                                <ComboBox Width="300" HorizontalAlignment="Left" Margin="0,6,0,0" ItemsSource="{Binding AfterSignInChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          SelectedValue="{Binding AfterSignIn, Mode=TwoWay}" />
+                                <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="The details page has your address and name already filled; you add a contact number, job title and company only if you want them in your signature." />
+                            </StackPanel>
+                        </Border>
+
                         <!-- Design SY1: bring my accounts to other PCs (built in AccountsCopyCard.cs) -->
                         <TextBlock Text="OTHER PCS" Style="{StaticResource Text.SectionCaps}" Margin="0,22,0,10" />
                         <views:AccountsCopyCard x:Name="RowAccountsCopy" />

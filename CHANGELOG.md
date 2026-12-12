@@ -7,6 +7,19 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 27.0.0 (13 Dec 2026)
+<!-- closes: #189 #190 #191 -->
+### New
+- **Add an account by signing in first.** Add account now opens on sign-in buttons: one click on **Sign in with Google** or **Sign in with Microsoft** opens their sign-in page. You no longer type the address or fill a form first. **Yahoo Mail**, **iCloud Mail** and **Other email** are below them and open the password form; **Gmail with an app password** and **Restore a settings backup** are still there.
+- **The sign-in link is yours to copy.** While Magpie waits for the browser it shows the link with **Copy link**, so you can paste it into any browser on this computer — also a private window or a portable browser. **Open again** repeats the last browser and **Open in ▾** lists the browsers on this computer, with **Choose a program…** for any other.
+- **A link lasts 10 minutes** (it was 5) and the page counts them down. When it runs out, **Get a new link** starts again. The link works on this computer only: after the sign-in the browser hands the result back to Magpie here.
+- **After the sign-in the details are already filled.** The page shows the address that signed in and your name from it; you add only what the sign-in cannot know — a contact number, job title and company if you want them in your signature, and how much to download — and press **Add account**. **Use another account** drops the sign-in and goes back.
+- **A sign-in that cannot be used is said in plain words:** the Gmail tick box left empty on Google's page, another address than the one you typed, or an address that is already in Magpie. Magpie also warns beforehand that Google may show “Google hasn't verified this app” or “Access blocked”, and offers the app password.
+- **Sign in again goes straight to the browser** for Google and Microsoft accounts, with the same link, Copy link and Open in ▾. The Google Drive and OneDrive sign-in of an email you are writing gets the same small window (Windows).
+- **Four new choices in Settings → Accounts → Adding an account:** what Add account starts with (sign-in buttons, the email address first, or the full form as before), which browser the sign-in page opens in (your usual one, ask each time, one you choose, or none — only the link), whether the link is always shown or only when you ask, and whether the details page is shown or the account is added at once. The first choice of each is how Magpie behaves after the update.
+- **Ctrl+K** has **Add account** and **Adding an account settings** (Windows).
+- **On the Mac** the same three pages are in the Add account window and the four choices in Settings → Accounts; Open in ▾ lists the browsers in the Applications folders. The Mac's details page has only your name, because the Mac has no other details yet. Nobody has run the Mac app yet.
+
 ## 26.1.0 (12 Dec 2026)
 <!-- closes: #187 -->
 ### Changed

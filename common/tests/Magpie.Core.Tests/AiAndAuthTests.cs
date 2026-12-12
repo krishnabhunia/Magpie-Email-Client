@@ -233,7 +233,7 @@ public class OAuthTests
         using (var browser = new HttpClient())
         {
             var page = await browser.GetStringAsync($"{redirect}?code=CODE1&state={q["state"]}");
-            Assert.Contains("Signed in to Magpie", page);
+            Assert.Contains("You are signed in.", page);
         }
         var tokens = await task;
         Assert.Equal("AT", tokens.AccessToken);

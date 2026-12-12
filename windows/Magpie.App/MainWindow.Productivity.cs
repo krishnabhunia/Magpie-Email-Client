@@ -44,6 +44,11 @@ public partial class MainWindow
                 : item.AccountId is { } account ? engine.AccountById(account)?.Email + " · " + item.Path : "Open " + item.Label;
             Add("Go to " + item.Label, detail ?? "", "", "navigate folder inbox view " + item.Path, () => _vm.OpenWorkspaceView(item));
         }
+        // Designs SI1–SI3: add an account by signing in first.
+        Add("Add account", "Sign in with Google or Microsoft, or add Yahoo, iCloud or any other mailbox.", "", "add account new mailbox sign in login gmail outlook google microsoft yahoo icloud imap",
+            () => AddAccountWindow.ShowAdd(this));
+        Add("Adding an account settings", "Settings › Accounts: the first page, the browser for signing in, the link and the details page.", "", "add account sign in browser link copy details settings",
+            () => SettingsWindow.OpenAt("Accounts", "RowAddingAccount"));
         // Designs SE1–SE2: save the open (or ticked) email as a file.
         Add("Save email", "The open email, or the ticked ones, as a file in your save folder.", "Ctrl+S", "save export file eml pdf download keep copy folder", () => SaveEmail(ask: false), () => CanSaveEmail, "Open an email first.");
         Add("Save email as…", "Choose the folder, the name and the type: email file, PDF, web page or text.", "Ctrl+Shift+S", "save as export file eml pdf html text choose folder", () => SaveEmail(ask: true), () => CanSaveEmail, "Open an email first.");

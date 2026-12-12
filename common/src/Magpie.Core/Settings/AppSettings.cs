@@ -548,6 +548,8 @@ public sealed class AppSettings
     public RecipientGroupSettings RecipientGroups { get; set; } = new();
     /// <summary>Design DR1 (OP2): how the ordered lists in Settings are dragged.</summary>
     public ReorderStyle Reorder { get; set; } = ReorderStyle.Grip;
+    /// <summary>Designs SI1–SI4 (OP4): how an account is added — the first page, the browser, the link, the details page.</summary>
+    public AddAccountSettings AddAccount { get; set; } = new();
     /// <summary>Designs SE1–SE2 (OP2): Settings → General → Saving emails.</summary>
     public Magpie.Core.Mail.SaveEmailSettings SaveEmails { get; set; } = new();
     /// <summary>Design SM5: Settings → Right-click menu ("Send with Magpie" in File Explorer / Finder).</summary>
@@ -648,6 +650,7 @@ public sealed class SettingsStore
         (s.RecipientGroups ??= new()).Normalise();
         if (!Enum.IsDefined(s.Reorder)) s.Reorder = ReorderStyle.Grip;
         (s.SaveEmails ??= new()).Normalise();
+        (s.AddAccount ??= new()).Normalise();
         (s.SendWithMagpie ??= new()).Normalise();
         s.Sidebar ??= new();
         s.Sidebar.Normalise();

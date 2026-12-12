@@ -138,6 +138,8 @@ public partial class HeadlessTests
 
         var add = new AddAccountWindow(null);
         add.Show();
+        Assert.Equal(AddPage.Start, add.ViewModel.Page);   // design SI1: the sign-in buttons come first
+        add.ViewModel.StartOtherCommand.Execute(null);      // "Other email": the form
         add.ViewModel.Email = "someone@gmail.com";
         Assert.Equal(AccountKind.Gmail, add.ViewModel.EffectiveKind);
         Assert.True(add.ViewModel.ShowGoogle);
