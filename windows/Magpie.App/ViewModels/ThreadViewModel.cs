@@ -666,6 +666,13 @@ public partial class ThreadViewModel : ObservableObject
         Views.ComposeWindow.Open(mode, row, prefillText);
     }
 
+    /// <summary>Design RG10 B: "Forward to group" — the forward opens with the group's people in To, Cc and Bcc.</summary>
+    public void ForwardToGroup(Magpie.Core.Settings.RecipientGroup group)
+    {
+        var row = Messages.LastOrDefault(m => !IsMine(m)) ?? Messages.LastOrDefault();
+        if (row != null) Views.ComposeWindow.Open(ComposeMode.Forward, row, null, group);
+    }
+
     [RelayCommand]
     private async Task EditDraft()
     {

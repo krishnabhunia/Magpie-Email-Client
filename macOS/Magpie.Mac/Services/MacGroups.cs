@@ -170,6 +170,81 @@ public static class MacGroups
         menu.Items.Add(manage);
     }
 
+    /// <summary>
+    /// Designs RG9–RG11: the groups to pick one from — pinned first, then recent ones (unless <paramref name="pinnedOnly"/>)
+    /// — for Groups ▾ beside To / Cc / Bcc, "Add a group ▸" and "Update another group ▸".
+    /// </summary>
+    public static void FillPickList(System.Collections.IList items, Action<RecipientGroup> pick, bool pinnedOnly = false, string? exceptId = null, Func<RecipientGroup, string>? detail = null)
+    {
+        var s = Settings;
+        var now = DateTimeOffset.Now;
+        var pinned = RecipientGroups.Pinned(s).Where(g => g.Id != exceptId).ToList();
+        var recent = pinnedOnly ? new List<RecipientGroup>() : RecipientGroups.Recent(s).Where(g => g.Id != exceptId).Take(8).ToList();
+        void Section(string heading, IReadOnlyList<RecipientGroup> groups, bool showAgo)
+        {
+            if (groups.Count == 0) return;
+            if (items.Count > 0) items.Add(new Separator());
+            if (!pinnedOnly) items.Add(new MenuItem { Header = heading.ToUpperInvariant(), IsEnabled = false, FontSize = 11 });
+            foreach (var g in groups)
+            {
+                var group = g;
+                var item = Entry(RecipientGroups.DisplayName(group), () => pick(group), detail?.Invoke(group) ?? (showAgo ? RecipientGroups.Ago(group.LastUsed, now) : RecipientGroups.CountText(group)));
+                item.Tag = group.Id;
+                ToolTip.SetTip(item, Tip(group));
+                items.Add(item);
+            }
+        }
+        Section(RecipientGroups.PinnedHeading, pinned, showAgo: false);
+        Section(RecipientGroups.RecentHeading, recent, showAgo: true);
+        if (pinned.Count + recent.Count == 0)
+            items.Add(new MenuItem { Header = pinnedOnly ? RecipientGroups.NoPinnedGroups : "No groups yet — send an email, or make one with New group", IsEnabled = false });
+    }
+
+    private static MenuItem PickLine(string words, Action<RecipientGroup> pick, bool pinnedOnly = false, string? exceptId = null, Func<RecipientGroup, string>? detail = null)
+    {
+        var line = new MenuItem { Header = words, Tag = words };
+        FillPickList(line.Items, pick, pinnedOnly, exceptId, detail);
+        return line;
+    }
+
+    /// <summary>
+    /// Design RG11: the menu of the group chip above To. Linked: Update “…” (when the people changed), Save as a new
+    /// group…, Update another group ▸, Add a group ▸, Not a group for this email. No group yet: Save these N people
+    /// as a group…, Update an existing group ▸, Add a group ▸. Each line's words are also its Tag (for the tests).
+    /// </summary>
+    public static MenuFlyout ChipMenu(ViewModels.ComposeViewModel vm)
+    {
+        var menu = new MenuFlyout();
+        MenuItem Line(string words, Action run, string? hint = null, bool enabled = true)
+        {
+            var item = Entry(words, run, hint);
+            item.Tag = words;
+            item.IsEnabled = enabled;
+            return item;
+        }
+        string Badge(RecipientGroup g) => RecipientGroups.ChangeBadge(RecipientGroups.LinkChanges(g, vm.To ?? "", vm.Cc ?? "", vm.Bcc ?? "", sameLines: false));
+        if (vm.Group is { } linked)
+        {
+            if (linked.Pinned)
+            {
+                var badge = RecipientGroups.ChangeBadge(vm.GroupChangesFor(linked));
+                menu.Items.Add(Line(RecipientGroups.UpdateButton(linked), () => _ = vm.UpdateGroupAsync(linked, ask: false), badge.Length > 0 ? badge : null, vm.GroupIsChanged));
+            }
+            menu.Items.Add(Line(RecipientGroups.SaveAsNewWords, () => _ = vm.SaveGroupAsNewAsync()));
+            menu.Items.Add(PickLine(RecipientGroups.UpdateAnotherWords, g => _ = vm.UpdateGroupAsync(g, ask: true), pinnedOnly: true, exceptId: linked.Id, detail: Badge));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(PickLine(RecipientGroups.AddGroupWords, g => vm.AddGroup(g, "to")));
+            menu.Items.Add(Line(RecipientGroups.NotAGroupWords, vm.UnlinkGroup));
+        }
+        else
+        {
+            menu.Items.Add(Line(RecipientGroups.SavePeopleWords(vm.To ?? "", vm.Cc ?? "", vm.Bcc ?? ""), () => _ = vm.SaveGroupAsNewAsync()));
+            menu.Items.Add(PickLine(RecipientGroups.UpdateExistingWords, g => _ = vm.UpdateGroupAsync(g, ask: true), pinnedOnly: true, detail: Badge));
+            menu.Items.Add(PickLine(RecipientGroups.AddGroupWords, g => vm.AddGroup(g, "to")));
+        }
+        return menu;
+    }
+
     /// <summary>A menu line; <paramref name="hint"/> (a key, "5 people", "2 days ago") is shown muted after the words.</summary>
     private static MenuItem Entry(string header, Action run, string? hint = null)
     {

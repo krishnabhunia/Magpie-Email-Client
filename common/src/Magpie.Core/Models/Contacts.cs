@@ -39,6 +39,9 @@ public sealed class SavedContact
     public string Work => string.Join(" · ", new[] { Title, Company }.Where(s => s.Length > 0));
 }
 
+/// <summary>Design RG9 B: a recipient group in the list that opens while a name is typed ("Q3 review team — group · 5 people").</summary>
+public sealed record GroupSuggestion(string GroupId, string Label, string Detail, bool Pinned);
+
 /// <summary>One suggestion while typing a recipient (design B4): a saved contact's address, or someone you mailed ("Recent").</summary>
 public sealed record ContactSuggestion(string Name, string Address, bool Saved, int Count)
 {

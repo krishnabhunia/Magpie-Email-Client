@@ -104,6 +104,7 @@ public sealed partial class ComposeViewModel : ObservableObject
         Attachments.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasAttachments));
         _initialized = true;
         _engine.Settings.Changed += OnSettingsChanged;
+        StartGroupLink();
     }
 
     partial void OnFromChanged(Account? value)
@@ -114,6 +115,7 @@ public sealed partial class ComposeViewModel : ObservableObject
         RefreshSenderIdentities("");
         _senderRevision++;
         Dirty = true;
+        RefreshGroup();
     }
 
     partial void OnSelectedSenderChanged(SenderIdentity? value)
@@ -125,7 +127,10 @@ public sealed partial class ComposeViewModel : ObservableObject
 
     private void OnSettingsChanged() => AppServices.Post(() =>
     {
-        if (!_detached) RefreshSenderIdentities(SelectedSender?.Address ?? _draft.SenderAddress);
+        if (_detached) return;
+        RefreshSenderIdentities(SelectedSender?.Address ?? _draft.SenderAddress);
+        RebuildGroupChips();
+        RefreshGroup();
     });
 
     private void RefreshSenderIdentities(string address)
@@ -151,9 +156,10 @@ public sealed partial class ComposeViewModel : ObservableObject
         finally { _refreshingSenders = false; }
     }
 
-    partial void OnToChanged(string value) => Dirty = true;
-    partial void OnCcChanged(string value) => Dirty = true;
-    partial void OnBccChanged(string value) => Dirty = true;
+    partial void OnToChanged(string value) { Dirty = true; if (_initialized) RefreshGroup(); }
+    partial void OnCcChanged(string value) { Dirty = true; if (_initialized) RefreshGroup(); }
+    partial void OnBccChanged(string value) { Dirty = true; if (_initialized) RefreshGroup(); }
+    partial void OnShowCcBccChanged(bool value) => OnPropertyChanged(nameof(ShowGroupsButtonCcBcc));
     partial void OnSubjectChanged(string value) => Dirty = true;
 
     [RelayCommand] private void ShowCc() => ShowCcBcc = true;
@@ -237,6 +243,7 @@ public sealed partial class ComposeViewModel : ObservableObject
         // must survive a Mac edit even when this window does not expose their controls.
         _draft.AccountId = accountId;
         _draft.SenderAddress = sender.Address;
+        StampGroupLink();
         _draft.To = To;
         _draft.Cc = Cc;
         _draft.Bcc = Bcc;

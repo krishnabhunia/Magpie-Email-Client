@@ -30,7 +30,7 @@ public sealed class GroupChanges
 /// Designs RG1–RG5 ("Email the same people again"): recipients of sent emails kept as groups — recent ones by
 /// themselves, pinned ones with a name — and a new email to the same To / Cc / Bcc with subject and text left empty.
 /// </summary>
-public static class RecipientGroups
+public static partial class RecipientGroups
 {
     public const string AgainWords = "Email them again";
     public const string SamePeopleWords = "New email to same people";

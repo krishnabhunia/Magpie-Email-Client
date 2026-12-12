@@ -38,8 +38,8 @@ public partial class HeadlessTests
         Assert.Equal((group.To, group.Cc, ""), (vm.To, vm.Cc, vm.Subject));
         Assert.Equal(fixture.Account.Id, draft.AccountId);
         Assert.True(vm.HasGroup);
-        Assert.Equal("Group: " + RecipientGroups.DisplayName(group), vm.GroupChip);
-        Assert.True(window.FindControl<Border>("GroupChip")!.IsEffectivelyVisible);
+        Assert.Equal("Group: " + RecipientGroups.DisplayName(group) + " ▾", vm.GroupChip);
+        Assert.True(window.FindControl<Button>("GroupChip")!.IsEffectivelyVisible);
         Assert.NotNull(window.FindControl<TextBox>("SubjectBox"));
 
         // The same people: nothing to ask, the email is queued and the group is the one used again.

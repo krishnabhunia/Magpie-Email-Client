@@ -64,6 +64,36 @@ public static class GroupDialogs
     }
 
     /// <summary>
+    /// RG11: "Update “Family” with these recipients?" — who would be added, who removed and who stays. Nothing is
+    /// saved without this window; true = Update.
+    /// </summary>
+    public static bool AskUpdate(Window? owner, RecipientGroup group, IReadOnlyList<(string Kind, string Text)> lines)
+    {
+        var w = Dialog(owner, "Update group — Magpie", 520);
+        var panel = new StackPanel { Margin = new Thickness(22, 18, 22, 18) };
+        panel.Children.Add(new TextBlock { Text = RecipientGroups.UpdateQuestion(group), Style = S("Text.Serif"), FontSize = 17, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+        foreach (var (kind, text) in lines)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var label = new TextBlock { Text = kind, Width = 80, FontWeight = FontWeights.SemiBold };
+            label.SetResourceReference(TextBlock.ForegroundProperty, kind == "Added" ? "Brush.Success" : kind == "Removed" ? "Brush.Danger" : "Brush.Text.Secondary");
+            DockPanel.SetDock(label, Dock.Left);
+            row.Children.Add(label);
+            row.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(row);
+        }
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        var cancel = new Button { Content = "Cancel", Style = S("Button.Secondary"), IsCancel = true };
+        var update = new Button { Content = RecipientGroups.UpdateButton(group), Style = S("Button.Primary"), Margin = new Thickness(8, 0, 0, 0), IsDefault = true };
+        update.Click += (_, _) => w.DialogResult = true;
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(update);
+        panel.Children.Add(buttons);
+        w.Content = panel;
+        return w.ShowDialog() == true;
+    }
+
+    /// <summary>
     /// RG2 "Edit", "Save recipients as group…" and RG7 "New group": the group's name, its From account and its
     /// To / Cc / Bcc. Returns the edited copy, or null on Cancel. <paramref name="problem"/> says what is wrong, "" = fine.
     /// </summary>

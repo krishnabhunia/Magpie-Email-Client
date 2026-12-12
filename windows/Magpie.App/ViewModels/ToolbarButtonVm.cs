@@ -14,9 +14,10 @@ public sealed class ToolbarButtonVm
     public bool ShowIcon { get; init; } = true;
     public bool ShowText { get; init; } = true;
     /// <summary>Delete has a ▾ for auto-delete (design AD1); Save has one for Save as… and the favourite places (design SE1 C).</summary>
-    public bool HasDropdown => Id == "delete" || (Id == "save" && EmailSaveActions.HasMenu);
-    public string DropdownTip => Id == "save" ? "Save as…, or save to one of your places" : "Delete now, or auto-delete future emails from this sender";
-    public string DropdownName => Id == "save" ? "Save options" : "Delete options";
+    /// <summary>Forward has one for "Forward to group" when Settings says so (design RG10 B).</summary>
+    public bool HasDropdown => Id == "delete" || (Id == "save" && EmailSaveActions.HasMenu) || (Id == "forward" && GroupActions.Settings.ForwardToGroup);
+    public string DropdownTip => Id == "save" ? "Save as…, or save to one of your places" : Id == "forward" ? "Forward to everyone in a group" : "Delete now, or auto-delete future emails from this sender";
+    public string DropdownName => Id == "save" ? "Save options" : Id == "forward" ? "Forward options" : "Delete options";
 
     private static readonly Dictionary<string, (string Name, string Icon, string Key, string Tip)> Defs = new()
     {

@@ -148,6 +148,103 @@ public static class GroupActions
         menu.Items.Add(Line(RecipientGroups.ManageWords, RecipientGroups.GroupIcon, manage));
     }
 
+    /// <summary>
+    /// Designs RG9–RG11: the groups to pick one from — pinned first, then recent ones (unless <paramref name="pinnedOnly"/>)
+    /// — for Groups ▾ beside To / Cc / Bcc, "Add a group ▸", "Update another group ▸" and "Forward to group ▸".
+    /// <paramref name="detail"/> is the small text on the right of a line; the people count when it is null.
+    /// </summary>
+    public static void FillPickList(ItemCollection items, Action<RecipientGroup> pick, bool pinnedOnly = false, string? exceptId = null,
+        Func<RecipientGroup, string>? detail = null, Action? manage = null)
+    {
+        var s = Settings;
+        var icons = s.IconsEverywhere;
+        MenuItem Line(string header, string icon, Action run, string? hint = null) => icons ? ReaderActions.IconItem(header, icon, run, hint) : ReaderMenus.Item(header, run, hint);
+        var now = DateTimeOffset.Now;
+        var pinned = RecipientGroups.Pinned(s).Where(g => g.Id != exceptId).ToList();
+        var recent = pinnedOnly ? new List<RecipientGroup>() : RecipientGroups.Recent(s).Where(g => g.Id != exceptId).Take(8).ToList();
+        void Section(string heading, IReadOnlyList<RecipientGroup> groups, bool showAgo)
+        {
+            if (groups.Count == 0) return;
+            if (items.Count > 0) items.Add(new Separator());
+            if (!pinnedOnly) items.Add(new MenuItem { Header = heading.ToUpperInvariant(), IsEnabled = false, FontSize = 11, FontWeight = FontWeights.SemiBold });
+            foreach (var g in groups)
+            {
+                var group = g;
+                var hint = detail?.Invoke(group) ?? (showAgo ? RecipientGroups.Ago(group.LastUsed, now) : RecipientGroups.CountText(group));
+                var item = Line(RecipientGroups.DisplayName(group), LineIcon(group) ?? RecipientGroups.GroupIcon, () => pick(group), hint);
+                item.ToolTip = Tip(group);
+                items.Add(item);
+            }
+        }
+        Section(RecipientGroups.PinnedHeading, pinned, showAgo: false);
+        Section(RecipientGroups.RecentHeading, recent, showAgo: true);
+        if (pinned.Count + recent.Count == 0)
+            items.Add(new MenuItem { Header = pinnedOnly ? RecipientGroups.NoPinnedGroups : "No groups yet — send an email to two or more people, or make one with New group", IsEnabled = false });
+        if (manage != null)
+        {
+            items.Add(new Separator());
+            items.Add(Line(RecipientGroups.ManageWords, RecipientGroups.GroupIcon, manage));
+        }
+    }
+
+    /// <summary>A line that opens a list of groups: "Add a group ▸", "Update another group ▸", "Forward to group ▸".</summary>
+    public static MenuItem PickLine(string words, string icon, Action<RecipientGroup> pick, bool pinnedOnly = false, string? exceptId = null, Func<RecipientGroup, string>? detail = null)
+    {
+        var line = new MenuItem { Header = words };
+        if (Settings.IconsEverywhere) line.Icon = new IconChip { Icon = icon, Size = 18 };
+        FillPickList(line.Items, pick, pinnedOnly, exceptId, detail);
+        return line;
+    }
+
+    /// <summary>Opens Contacts → Groups in the main window ("Manage groups…").</summary>
+    public static void Manage()
+    {
+        if (Application.Current.MainWindow is { DataContext: Magpie.App.ViewModels.MainViewModel main } window)
+        {
+            main.ShowGroups();
+            if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+            window.Activate();
+        }
+    }
+
+    /// <summary>
+    /// Design RG11: the menu of the group chip above To. Linked: Update “…” (when the people changed), Save as a new
+    /// group…, Update another group ▸, Add a group ▸, Not a group for this email. No group yet: Save these N people
+    /// as a group…, Update an existing group ▸, Add a group ▸.
+    /// </summary>
+    public static ContextMenu ChipMenu(Magpie.App.ViewModels.ComposeViewModel vm)
+    {
+        var menu = new ContextMenu();
+        var icons = Settings.IconsEverywhere;
+        MenuItem Line(string header, string icon, Action run, string? hint = null, bool enabled = true)
+        {
+            var item = icons ? ReaderActions.IconItem(header, icon, run, hint) : ReaderMenus.Item(header, run, hint);
+            item.IsEnabled = enabled;
+            return item;
+        }
+        string Badge(RecipientGroup g) => RecipientGroups.ChangeBadge(RecipientGroups.LinkChanges(g, vm.To ?? "", vm.Cc ?? "", vm.Bcc ?? "", sameLines: false));
+        if (vm.Group is { } linked)
+        {
+            if (linked.Pinned)
+            {
+                var badge = RecipientGroups.ChangeBadge(vm.GroupChangesFor(linked));
+                menu.Items.Add(Line(RecipientGroups.UpdateButton(linked), RecipientGroups.SaveIcon(Settings), () => vm.UpdateGroup(linked, ask: false), badge.Length > 0 ? badge : null, enabled: vm.GroupIsChanged));
+            }
+            menu.Items.Add(Line(RecipientGroups.SaveAsNewWords, RecipientGroups.NewGroupIcon, vm.SaveGroupAsNew));
+            menu.Items.Add(PickLine(RecipientGroups.UpdateAnotherWords, RecipientGroups.GroupIcon, g => vm.UpdateGroup(g, ask: true), pinnedOnly: true, exceptId: linked.Id, detail: Badge));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(PickLine(RecipientGroups.AddGroupWords, RecipientGroups.GroupIcon, g => vm.AddGroup(g, "to")));
+            menu.Items.Add(ReaderMenus.Item(RecipientGroups.NotAGroupWords, vm.UnlinkGroup));
+        }
+        else
+        {
+            menu.Items.Add(Line(RecipientGroups.SavePeopleWords(vm.To ?? "", vm.Cc ?? "", vm.Bcc ?? ""), RecipientGroups.NewGroupIcon, vm.SaveGroupAsNew));
+            menu.Items.Add(PickLine(RecipientGroups.UpdateExistingWords, RecipientGroups.GroupIcon, g => vm.UpdateGroup(g, ask: true), pinnedOnly: true, detail: Badge));
+            menu.Items.Add(PickLine(RecipientGroups.AddGroupWords, RecipientGroups.GroupIcon, g => vm.AddGroup(g, "to")));
+        }
+        return menu;
+    }
+
     /// <summary>Every person of the group, field by field (tooltips and the Contacts page).</summary>
     public static string Tip(RecipientGroup g)
     {

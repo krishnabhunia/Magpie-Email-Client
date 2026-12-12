@@ -23,6 +23,26 @@ public sealed class RecipientGroup
     public RecipientGroup Clone() => (RecipientGroup)MemberwiseClone();
 }
 
+/// <summary>Design RG9: where a group's people go when the group is added to an email being written.</summary>
+public enum GroupPlacement
+{
+    /// <summary>Its To people to To, its Cc to Cc, its Bcc to Bcc.</summary>
+    AsInGroup,
+    /// <summary>Everyone onto the line whose Groups ▾ was used.</summary>
+    ChosenLine,
+}
+
+/// <summary>Design RG11: when an email being written is linked to a saved group by itself.</summary>
+public enum GroupLinkMode
+{
+    /// <summary>When its people are exactly those of a saved group.</summary>
+    Exact,
+    /// <summary>Also when one or two people differ.</summary>
+    Near,
+    /// <summary>Never by itself; the group is picked from the chip.</summary>
+    Never,
+}
+
 /// <summary>Kept in settings.json on this computer only; never the subject, the text or the attachments of an email.</summary>
 public sealed class RecipientGroupSettings
 {
@@ -39,11 +59,25 @@ public sealed class RecipientGroupSettings
     public bool IconsEverywhere { get; set; } = true;
     /// <summary>Design RG7 B: tick boxes on the Contacts page, for "New group from selected". Off = type or paste only.</summary>
     public bool ContactTickBoxes { get; set; }
+    /// <summary>Design RG9 A: "Groups ▾" beside To, Cc and Bcc in every window you write in.</summary>
+    public bool GroupsButton { get; set; } = true;
+    /// <summary>Design RG9 B: group names in the list that opens while a name is typed.</summary>
+    public bool NamesWhileTyping { get; set; } = true;
+    /// <summary>Design RG9: where the people of an added group go.</summary>
+    public GroupPlacement Placement { get; set; } = GroupPlacement.AsInGroup;
+    /// <summary>Design RG10 A: one-click group chips under To while it is empty.</summary>
+    public bool ChipsWhileEmpty { get; set; } = true;
+    /// <summary>Design RG10 B: "Forward to group" under Forward ▾ and in the right-click menu. Off after the update.</summary>
+    public bool ForwardToGroup { get; set; }
+    /// <summary>Design RG11: when an email you write is linked to a saved group.</summary>
+    public GroupLinkMode LinkMode { get; set; } = GroupLinkMode.Exact;
     public List<RecipientGroup> Groups { get; set; } = new();
 
     public void Normalise()
     {
         Groups ??= new();
+        if (!Enum.IsDefined(Placement)) Placement = GroupPlacement.AsInGroup;
+        if (!Enum.IsDefined(LinkMode)) LinkMode = GroupLinkMode.Exact;
         Icon = (Icon ?? "").Trim().ToLowerInvariant() is "bookmark" or "arrow" ? Icon!.Trim().ToLowerInvariant() : "pin";
         Groups.RemoveAll(g => g == null);
         var seen = new HashSet<string>(StringComparer.Ordinal);
