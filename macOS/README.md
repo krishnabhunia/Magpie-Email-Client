@@ -60,10 +60,10 @@ version, macOS 14+) → `codesign --force --deep --sign -` → `hdiutil create �
 
 ## How CI picks it up
 
-The independent **macos** job in `.github/workflows/build-macos.yml` (on `macos-latest`, Apple Silicon) installs .NET 8 and 10, runs
+The **macos** job of the one workflow, `.github/workflows/build.yml` (on `macos-latest`, Apple Silicon), installs .NET 8 and 10, runs
 the headless tests (`continue-on-error` until they have run on a Mac runner) and `bash macOS/build/build.sh <version>`, which writes `macOS/out/Magpie_<version>.dmg`. The
-release assembler in `.github/workflows/build.yml` puts that file into `macOS/` inside `Magpie_<version>.zip` and on the release with a `.sha256` when a matching Windows release is being packaged — the
-file the Mac app updates from. A Mac-only change runs this workflow on its own. Building requires both:
+`package` job of the same run puts that file into `macOS/` inside `Magpie_<version>.zip` and on the release with a `.sha256` — the
+file the Mac app updates from. A new version always builds the Mac app together with Windows; a Mac-only change that keeps the released version runs this job alone. Building requires both:
 
 | File | Job |
 |---|---|
