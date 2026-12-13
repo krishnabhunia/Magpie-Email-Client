@@ -5,6 +5,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:Magpie.App.ViewModels"
+        xmlns:views="clr-namespace:Magpie.App.Views"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:AddAccountViewModel}"
         Style="{StaticResource Window.Dialog}" Width="560" SizeToContent="Height" MaxHeight="900" ResizeMode="NoResize"
@@ -15,18 +16,94 @@
                 <Image Source="pack://application:,,,/Assets/app-256.png" Width="36" Height="36" Margin="0,0,12,0" />
                 <TextBlock Text="{Binding Heading}" Style="{StaticResource Text.Serif}" FontSize="21" VerticalAlignment="Center" />
             </StackPanel>
-            <TextBlock Text="{Binding SubHeading}" Style="{StaticResource Text.Caption}" Margin="0,8,0,6" />
-            <!-- Design EX1: a fresh install is one step with a settings backup -->
-            <Button Style="{StaticResource Button.Link}" Content="Have a settings backup? Restore everything from it" HorizontalAlignment="Left" Padding="0,2" Margin="0,0,0,14"
-                    Click="OnRestoreBackup" Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}" />
+            <TextBlock Text="{Binding SubHeading}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,8,0,6"
+                       Visibility="{Binding SubHeading, Converter={StaticResource BoolToVis}}" />
 
-            <TextBlock Text="Email address" Style="{StaticResource Text.Caption}" Margin="0,0,0,5" />
-            <TextBox x:Name="EmailBox" Style="{StaticResource TextBox.Field}" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnEmailDone"
-                     IsReadOnly="{Binding IsReauth}" Tag="you@example.com" ty:Typography.Role="accountAddress" />
-            <TextBlock Text="Your name (shown to people you write to)" Style="{StaticResource Text.Caption}" Margin="0,12,0,5" Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}" />
-            <TextBox Style="{StaticResource TextBox.Field}" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}" Tag="Krishna Bhunia" ty:Typography.Role="accountName" />
+            <!-- Design SI1 A: sign in first. Google and Microsoft open their sign-in page; the rest open the form below. -->
+            <StackPanel x:Name="StartPanel" Margin="0,8,0,0" Visibility="{Binding IsStart, Converter={StaticResource BoolToVis}}">
+                <ItemsControl x:Name="StartButtonList" ItemsSource="{Binding StartButtons}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource Button.Secondary}" HorizontalContentAlignment="Stretch" Padding="12,9" Margin="0,0,0,8"
+                                    CommandParameter="{Binding Choice}" Command="{Binding DataContext.StartCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    AutomationProperties.Name="{Binding Title}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Brush.Accent.Subtle}">
+                                        <TextBlock Text="{Binding Letter}" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush.Accent.Text}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" />
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" FontWeight="Normal" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="›" FontSize="16" Foreground="{DynamicResource Brush.Text.Tertiary}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="StartAppPassword" Style="{StaticResource Button.Link}" Content="{Binding AppPasswordLinkText}" HorizontalAlignment="Left" Padding="0,2" Margin="0,2,0,0"
+                        Command="{Binding GmailAppPasswordCommand}" />
+            </StackPanel>
+
+            <!-- Design SI1 B: the address first -->
+            <StackPanel x:Name="EmailFirstPanel" Margin="0,8,0,0" Visibility="{Binding IsEmailPage, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Email address" Style="{StaticResource Text.Caption}" Margin="0,0,0,5" />
+                <TextBox x:Name="EmailFirstBox" Style="{StaticResource TextBox.Field}" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" Tag="you@example.com"
+                         ty:Typography.Role="accountAddress" KeyDown="OnEmailFirstKey" />
+                <Button x:Name="EmailFirstContinue" Style="{StaticResource Button.Primary}" Content="{Binding ContinueText}" HorizontalAlignment="Left" Margin="0,14,0,0"
+                        Command="{Binding ContinueWithEmailCommand}" />
+            </StackPanel>
+
+            <!-- Design SI2: the browser is used; the link can be copied or opened in another browser -->
+            <Border x:Name="WaitPanel" Margin="0,6,0,0" Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVis}}">
+                <views:SignInWaitView x:Name="WaitView" DataContext="{Binding Wait}" />
+            </Border>
+
+            <!-- Design SI3: what the sign-in told Magpie -->
+            <Border x:Name="SignedInStrip" Background="{DynamicResource Brush.Success.Subtle}" CornerRadius="8" Padding="12,9" Margin="0,8,0,14"
+                    Visibility="{Binding IsDetails, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding SignedInLine}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Success}" />
+                        <TextBlock x:Name="SignedInEmail" Text="{Binding Email}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button x:Name="UseAnotherAccount" Grid.Column="1" Style="{StaticResource Button.Link}" Content="{Binding UseAnotherText}" VerticalAlignment="Center"
+                            Command="{Binding BackToStartCommand}" />
+                </Grid>
+            </Border>
+
+            <!-- Design EX1: a fresh install is one step with a settings backup -->
+            <Button x:Name="RestoreLink" Style="{StaticResource Button.Link}" Content="Have a settings backup? Restore everything from it" HorizontalAlignment="Left" Padding="0,2" Margin="0,4,0,14"
+                    Click="OnRestoreBackup" Visibility="{Binding ShowRestore, Converter={StaticResource BoolToVis}}" />
+
+            <TextBlock x:Name="FormHintLine" Text="{Binding FormHint}" TextWrapping="Wrap" FontSize="12.5" Margin="0,0,0,12"
+                       Visibility="{Binding ShowFormHint, Converter={StaticResource BoolToVis}}" />
+            <StackPanel Visibility="{Binding IsForm, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Email address" Style="{StaticResource Text.Caption}" Margin="0,0,0,5" />
+                <TextBox x:Name="EmailBox" Style="{StaticResource TextBox.Field}" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" LostKeyboardFocus="OnEmailDone"
+                         IsReadOnly="{Binding IsReauth}" Tag="you@example.com" ty:Typography.Role="accountAddress" />
+            </StackPanel>
+            <Grid Margin="0,12,0,5" Visibility="{Binding ShowDetailFields, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Your name (shown to people you write to)" Style="{StaticResource Text.Caption}" />
+                <!-- "from Google": the name is the one the sign-in gave -->
+                <Border Grid.Column="1" Background="{DynamicResource Brush.Success.Subtle}" CornerRadius="9" Padding="8,1"
+                        Visibility="{Binding NameTag, Converter={StaticResource BoolToVis}}">
+                    <TextBlock x:Name="NameFromTag" Text="{Binding NameTag}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Success}" />
+                </Border>
+            </Grid>
+            <TextBox x:Name="NameBox" Style="{StaticResource TextBox.Field}" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding ShowDetailFields, Converter={StaticResource BoolToVis}}" Tag="Krishna Bhunia" ty:Typography.Role="accountName" />
             <!-- Design AC1: your details, optional; they go into the default signature (design SG1) -->
-            <Grid Margin="0,12,0,0" Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}">
+            <Grid Margin="0,12,0,0" Visibility="{Binding ShowDetailFields, Converter={StaticResource BoolToVis}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
@@ -43,15 +120,15 @@
                     <TextBox Style="{StaticResource TextBox.Field}" Text="{Binding Company, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
             </Grid>
-            <TextBlock Style="{StaticResource Text.Caption}" Margin="0,6,0,0" Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}"
+            <TextBlock Style="{StaticResource Text.Caption}" Margin="0,6,0,0" Visibility="{Binding ShowDetailFields, Converter={StaticResource BoolToVis}}"
                        Text="Your signature starts as “Thanks and Regards”, your name and number. Change it any time in Settings → Signatures &amp; replies." />
 
-            <TextBlock Text="Account type" Style="{StaticResource Text.Caption}" Margin="0,12,0,5" Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}" />
+            <TextBlock Text="Account type" Style="{StaticResource Text.Caption}" Margin="0,12,0,5" Visibility="{Binding ShowAccountType, Converter={StaticResource BoolToVis}}" />
             <ComboBox ItemsSource="{Binding Choices}" SelectedValue="{Binding Choice, Mode=TwoWay}" SelectedValuePath="Value" DisplayMemberPath="Label"
-                      Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}" />
+                      Visibility="{Binding ShowAccountType, Converter={StaticResource BoolToVis}}" />
 
             <!-- Downloading (design DS1) -->
-            <StackPanel Margin="0,12,0,0" Visibility="{Binding IsReauth, Converter={StaticResource InvBoolToVis}}">
+            <StackPanel Margin="0,12,0,0" Visibility="{Binding ShowDetailFields, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="Download emails from the last" Style="{StaticResource Text.Caption}" Margin="0,0,0,5" />
                 <ComboBox Width="160" HorizontalAlignment="Left" ItemsSource="{Binding DownloadChoices}" DisplayMemberPath="Label" SelectedValuePath="Days"
                           SelectedValue="{Binding SyncDays, Mode=TwoWay}" />
@@ -126,6 +203,14 @@
                 </Button>
             </StackPanel>
 
+            <!-- Design SI3: the details page ends here -->
+            <StackPanel x:Name="DetailsButtons" Orientation="Horizontal" Margin="0,18,0,0" Visibility="{Binding IsDetails, Converter={StaticResource BoolToVis}}">
+                <Button x:Name="AddSignedInButton" Style="{StaticResource Button.Primary}" Content="{Binding AddAccountText}" Command="{Binding AddSignedInCommand}"
+                        IsEnabled="{Binding Busy, Converter={StaticResource InvBool}}" IsDefault="True" />
+                <Button x:Name="DetailsBack" Style="{StaticResource Button.Secondary}" Content="{Binding BackText}" Margin="10,0,0,0" Command="{Binding BackToStartCommand}"
+                        IsEnabled="{Binding Busy, Converter={StaticResource InvBool}}" />
+            </StackPanel>
+
             <!-- Progress / errors -->
             <StackPanel Orientation="Horizontal" Margin="0,16,0,0" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}">
                 <ProgressBar IsIndeterminate="True" Width="90" Height="3" VerticalAlignment="Center" />
@@ -138,9 +223,11 @@
                 <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Danger}" FontSize="12.5" />
             </Border>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-                <Button Style="{StaticResource Button.Secondary}" Content="Close" IsCancel="True" Click="OnClose" />
-            </StackPanel>
+            <Grid Margin="0,22,0,0">
+                <Button x:Name="BackToStartLink" Style="{StaticResource Button.Link}" Content="{Binding BackText}" HorizontalAlignment="Left" Padding="0,2"
+                        Command="{Binding BackToStartCommand}" Visibility="{Binding ShowBackToStart, Converter={StaticResource BoolToVis}}" />
+                <Button Style="{StaticResource Button.Secondary}" Content="Close" IsCancel="True" Click="OnClose" HorizontalAlignment="Right" />
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Window>

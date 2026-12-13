@@ -19,6 +19,9 @@ public partial class AddAccountWindow : Window
         if (owner is { IsVisible: true }) w.Owner = owner;
         else w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         w.ShowDialog();
+        // Design SI3 B ("add at once"): the details were skipped; one line offers them.
+        if (w._vm.AddedAtOnce is { } email)
+            AppServices.Main?.ShowLinkToast(Magpie.Core.Auth.SignInFirst.Added(email), Magpie.Core.Auth.SignInFirst.AddDetails, () => SettingsWindow.Open("Accounts"));
     }
 
     public AddAccountWindow(AddAccountViewModel vm)
@@ -28,8 +31,32 @@ public partial class AddAccountWindow : Window
         DataContext = vm;
         vm.Done += () => { DialogResult = true; };
         vm.OfferCopy = (a, password, tokens, ct) => Services.AccountsCopyUi.OfferAsync(this, a, password, tokens, ct);   // design SY1·3
-        Loaded += (_, _) => { if (!vm.IsReauth) EmailBox.Focus(); else PwdBox.Focus(); };
+        Loaded += (_, _) =>
+        {
+            FocusPage();
+            // Sign in again for a Google or Microsoft account: straight to the browser and the waiting page (design CN1).
+            if (vm.StartsWithSignIn) vm.SignInCommand.Execute(null);
+        };
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AddAccountViewModel.Page)) Dispatcher.BeginInvoke(FocusPage, System.Windows.Threading.DispatcherPriority.Input); };
         Closing += (_, _) => vm.CancelCommand.Execute(null);
+    }
+
+    /// <summary>The box a page starts in (the first page has only buttons; the waiting page its Copy link).</summary>
+    private void FocusPage()
+    {
+        switch (_vm.Page)
+        {
+            case AddPage.Email: EmailFirstBox.Focus(); break;
+            case AddPage.Form: if (_vm.IsReauth || !string.IsNullOrWhiteSpace(_vm.Email)) PwdBox.Focus(); else EmailBox.Focus(); break;
+            case AddPage.Details: NameBox.Focus(); NameBox.SelectAll(); break;
+        }
+    }
+
+    private void OnEmailFirstKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        e.Handled = true;
+        _vm.ContinueWithEmailCommand.Execute(null);
     }
 
     private async void OnEmailDone(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) => await _vm.FillServersAsync();

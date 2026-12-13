@@ -29,9 +29,15 @@ public sealed partial class AddAccountViewModel : ObservableObject
 
     public bool IsReauth => _reauth != null;
     public string AddButtonText => IsReauth ? "Save and sign in" : "Add account";
-    public string Heading => IsReauth ? "Sign in again" : E.Accounts.Count == 0 ? "Welcome to Magpie" : "Add an account";
-    public string SubHeading => IsReauth ? $"{_reauth!.Email} needs you to sign in again." :
-        "Gmail, Outlook / Microsoft 365 or any IMAP mailbox. Everything stays on this Mac.";
+    public string Heading => IsReauth ? "Sign in again" : IsDetails ? SignInFirst.DetailsHeading : E.Accounts.Count == 0 ? "Welcome to Magpie" : SignInFirst.StartHeading;
+    public string SubHeading => IsReauth ? $"{_reauth!.Email} needs you to sign in again."
+        : Page switch
+        {
+            AddPage.Start => SignInFirst.StartLine + " Everything stays on this Mac.",
+            AddPage.Email => SignInFirst.EmailFirstLine,
+            AddPage.Waiting or AddPage.Details => "",
+            _ => "Gmail, Outlook / Microsoft 365 or any IMAP mailbox. Everything stays on this Mac.",
+        };
 
     [ObservableProperty] private string _email = "";
     [ObservableProperty] private string _displayName = "";
@@ -86,6 +92,7 @@ public sealed partial class AddAccountViewModel : ObservableObject
             // account type is changed.
             _lastLookup = reauth.Email + _choice?.Value;
         }
+        StartPages();   // designs SI1–SI3
     }
 
     private Choice<TlsMode> Sec(TlsMode m) => SecurityChoices.FirstOrDefault(c => c.Value == m) ?? SecurityChoices[0];
@@ -104,10 +111,11 @@ public sealed partial class AddAccountViewModel : ObservableObject
         }
     }
 
-    public bool ShowGoogle => EffectiveKind == AccountKind.Gmail && !UseAppPassword;
-    public bool ShowMicrosoft => EffectiveKind == AccountKind.Microsoft;
-    public bool ShowPassword => EffectiveKind == AccountKind.Imap || (EffectiveKind == AccountKind.Gmail && UseAppPassword);
-    public bool ShowAppPasswordLink => EffectiveKind == AccountKind.Gmail && !UseAppPassword;
+    // These are parts of the form: the other pages (SI1–SI3) show none of them.
+    public bool ShowGoogle => IsForm && EffectiveKind == AccountKind.Gmail && !UseAppPassword;
+    public bool ShowMicrosoft => IsForm && EffectiveKind == AccountKind.Microsoft;
+    public bool ShowPassword => IsForm && (EffectiveKind == AccountKind.Imap || (EffectiveKind == AccountKind.Gmail && UseAppPassword));
+    public bool ShowAppPasswordLink => IsForm && EffectiveKind == AccountKind.Gmail && !UseAppPassword;
     public string PasswordLabel => EffectiveKind == AccountKind.Gmail ? "App password (16 letters from myaccount.google.com → Security → App passwords)" : "Password";
     // Design SA1: also ready with the sign-in apps built into the release.
     public bool GoogleReady => !string.IsNullOrWhiteSpace(E.OAuth.ConfigFor(AccountKind.Gmail)?.ClientId);
@@ -190,7 +198,7 @@ public sealed partial class AddAccountViewModel : ObservableObject
         return true;
     }
 
-    [RelayCommand] private void Cancel() => _cts?.Cancel();
+    [RelayCommand] private void Cancel() { _cts?.Cancel(); _userCancel?.Cancel(); }
 
     /// <summary>Password / app-password accounts: test both servers, then add.</summary>
     [RelayCommand]
@@ -219,49 +227,11 @@ public sealed partial class AddAccountViewModel : ObservableObject
         finally { Busy = false; Status = ""; }
     }
 
-    /// <summary>Sign in with Google / Microsoft in the browser (needs the client ID in Settings → Accounts).</summary>
+    /// <summary>"Sign in with Google / Microsoft" on the form (an address is typed), and Sign in again.</summary>
     [RelayCommand]
     private async Task SignIn()
     {
         if (!ValidateEmail()) return;
-        var kind = EffectiveKind;
-        var cfg = E.OAuth.ConfigFor(kind);
-        if (cfg == null || string.IsNullOrWhiteSpace(cfg.ClientId))
-        {
-            Error = kind == AccountKind.Gmail
-                ? "Google sign-in isn't set up yet: add your Google client ID in Settings → Accounts → Sign-in apps (or import the client JSON), or use an app password."
-                : "Microsoft sign-in isn't set up yet: add your Microsoft client ID in Settings → Accounts → Sign-in apps.";
-            return;
-        }
-        await FillServersAsync();
-        Busy = true;
-        Status = "Finish signing in in your browser…";
-        _cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        try
-        {
-            var tokens = await E.OAuth.SignInAsync(cfg, Email.Trim(), Shell.OpenWeb, _cts.Token);
-            if (!string.IsNullOrEmpty(tokens.Email) && !tokens.Email.Equals(Email.Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                Error = $"You signed in as {tokens.Email}, but this account is {Email.Trim()}. Sign in with the matching account.";
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(DisplayName) && !string.IsNullOrWhiteSpace(tokens.Name)) DisplayName = tokens.Name!;
-            var a = BuildAccount(AuthMethod.OAuth2);
-            Status = "Checking the mailbox…";
-            E.OAuth.Remember(a.Id, tokens);
-            var ct = _cts.Token;
-            string? err;
-            try { err = await Task.Run(() => E.Connector.TestAsync(a, null, ct), ct); }
-            catch { if (!IsReauth) E.OAuth.Forget(a.Id); throw; }
-            // Cancelled (or the window closed) while the mailbox was checked: nothing is added or changed.
-            if (ct.IsCancellationRequested) { if (!IsReauth) E.OAuth.Forget(a.Id); throw new OperationCanceledException(ct); }
-            if (err != null) { if (!IsReauth) E.OAuth.Forget(a.Id); Error = err; return; }
-            if (IsReauth) E.UpdateAccount(a, null, tokens);
-            else E.AddAccount(a, null, tokens);
-            Done?.Invoke();
-        }
-        catch (OperationCanceledException) { Error = "Sign-in was cancelled or timed out."; }
-        catch (Exception ex) { Error = ex is ReauthRequiredException or InvalidOperationException or TimeoutException ? ex.Message : Connector.Friendly(ex); }
-        finally { Busy = false; Status = ""; }
+        await RunSignInAsync(EffectiveKind, AddPage.Form);
     }
 }

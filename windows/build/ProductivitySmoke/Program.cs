@@ -126,6 +126,7 @@ internal static partial class Program
             CheckEmailWindow(vm, engine, inbox);
             CheckRecipientGroups(vm, engine);
             CheckComposeGroups(owner, vm, engine);
+            CheckAddAccountSignIn(owner, engine);
             await CheckGroupsReorderSaveAsync(owner, vm, engine, root, inbox);
             owner.Close();
             Console.WriteLine("PRODUCTIVITY_SMOKE_PASSED assertions=" + _assertions);

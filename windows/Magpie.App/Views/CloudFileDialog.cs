@@ -153,14 +153,17 @@ public sealed class CloudFileDialog : Window
         if (!_compose.TryBeginAttachmentOperation()) return;
         _busy = true; _operation = new CancellationTokenSource(); Refresh();
         _status.Text = "Complete cloud permission for " + account.Email + " in your browser. No file is uploaded by connecting.";
+        // Design SI2: the sign-in link can be copied, or opened in another browser, while this waits.
+        var operation = _operation;
+        var wait = new SignInLinkWindow(this, CloudFilesAuthorization.ProviderName(account.Kind), () => { try { operation.Cancel(); } catch (ObjectDisposedException) { } });
         try
         {
-            await _engine.WithProfileOperationAsync(token => auth.SignInAsync(account.Clone(), Ui.OpenExternal, token), _operation.Token);
+            await _engine.WithProfileOperationAsync(token => auth.SignInAsync(account.Clone(), wait.Offer, token), _operation.Token);
             _status.Text = "Connected " + CloudFilesAuthorization.ProviderName(account.Kind) + " for " + account.Email + ". Review the file and people, then confirm the upload.";
         }
         catch (OperationCanceledException) { _status.Text = "Cloud sign-in cancelled."; }
         catch (Exception ex) { _status.Text = ex.Message; }
-        finally { _compose.AttachmentOperationBusy = false; FinishOperation(); }
+        finally { wait.Finish(); _compose.AttachmentOperationBusy = false; FinishOperation(); }
     }
 
     private async Task UploadAsync()

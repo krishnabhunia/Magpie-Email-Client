@@ -1,0 +1,74 @@
+<UserControl x:Class="Magpie.App.Views.SignInWaitView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Magpie.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SignInWait}">
+    <!-- Design SI2: the page shown while a sign-in is finished in a browser. Every word comes from Core's SignInFirst. -->
+    <StackPanel>
+        <TextBlock x:Name="WaitHeading" Text="{Binding Heading}" FontWeight="SemiBold" FontSize="15" />
+
+        <Grid Margin="0,12,0,0" Visibility="{Binding Waiting, Converter={StaticResource BoolToVis}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ProgressBar IsIndeterminate="True" Width="60" Height="3" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding WaitingText}" Margin="10,0" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock x:Name="WaitTimeLeft" Grid.Column="2" Text="{Binding TimeLeft}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" />
+        </Grid>
+        <TextBlock x:Name="WaitOpenedLine" Text="{Binding OpenedLine}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   Visibility="{Binding Waiting, Converter={StaticResource BoolToVis}}" />
+
+        <!-- The link: copy it into any browser on this PC -->
+        <StackPanel x:Name="WaitLinkPanel" Margin="0,12,0,0" Visibility="{Binding LinkShown, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding LinkLabel}" TextWrapping="Wrap" FontWeight="Medium" FontSize="12.5" />
+            <Grid Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SignInLinkBox" Style="{StaticResource TextBox.Field}" IsReadOnly="True" Text="{Binding Link, Mode=OneWay}"
+                         FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="11.5" GotKeyboardFocus="OnLinkFocus"
+                         AutomationProperties.Name="Sign-in link" />
+                <Button x:Name="CopyLinkButton" Grid.Column="2" Style="{StaticResource Button.Primary}" Content="{Binding CopyLinkText}" Command="{Binding CopyLinkCommand}" />
+            </Grid>
+            <TextBlock Text="{Binding LinkRule}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+        </StackPanel>
+        <Button x:Name="ShowLinkButton" Style="{StaticResource Button.Link}" Content="{Binding ShowLinkText}" Command="{Binding RevealLinkCommand}"
+                HorizontalAlignment="Left" Padding="0,2" Margin="0,10,0,0" Visibility="{Binding RevealShown, Converter={StaticResource BoolToVis}}" />
+        <TextBlock x:Name="WaitSaid" Text="{Binding Said}" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource Brush.Success}" Margin="0,8,0,0"
+                   Visibility="{Binding Said, Converter={StaticResource BoolToVis}}" />
+
+        <!-- What the browser may show first (design SI4) -->
+        <ItemsControl x:Name="WaitHints" ItemsSource="{Binding Hints}" Margin="0,10,0,0" Focusable="False"
+                      Visibility="{Binding Waiting, Converter={StaticResource BoolToVis}}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button x:Name="WaitAppPassword" Style="{StaticResource Button.Link}" Content="{Binding AppPasswordText}" Command="{Binding AppPasswordCommand}"
+                HorizontalAlignment="Left" Padding="0,2" Margin="0,6,0,0" Visibility="{Binding OfferAppPassword, Converter={StaticResource BoolToVis}}" />
+
+        <!-- The 10 minutes are over -->
+        <Border x:Name="WaitExpired" Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="6" Padding="12,8" Margin="0,12,0,0"
+                Visibility="{Binding Expired, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding ExpiredText}" VerticalAlignment="Center" />
+                <Button x:Name="NewLinkButton" Style="{StaticResource Button.Link}" Content="{Binding NewLinkText}" Command="{Binding NewLinkCommand}" Margin="12,0,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Grid Margin="0,16,0,0">
+            <StackPanel Orientation="Horizontal" Visibility="{Binding Waiting, Converter={StaticResource BoolToVis}}">
+                <Button x:Name="OpenAgainButton" Style="{StaticResource Button.Secondary}" Content="{Binding OpenAgainText}" Command="{Binding OpenAgainCommand}"
+                        IsEnabled="{Binding CanOpenAgain}" ToolTip="Opens the sign-in page once more in the browser used last" />
+                <Button x:Name="OpenInButton" Style="{StaticResource Button.Secondary}" Content="{Binding OpenInText}" Click="OnOpenIn" Margin="8,0,0,0"
+                        IsEnabled="{Binding HasLink}" ToolTip="Opens the sign-in page in another browser on this PC" />
+            </StackPanel>
+            <Button x:Name="WaitCancel" Style="{StaticResource Button.Secondary}" Content="Cancel" HorizontalAlignment="Right" Command="{Binding CancelCommand}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

@@ -156,14 +156,17 @@ public sealed class CloudExistingFileDialog : Window
         if (!_compose.TryBeginAttachmentOperation()) return;
         _busy = true; _operation = new CancellationTokenSource(); Refresh();
         _status.Text = "Approve the separate existing-file browse/share permission in your browser. No file is shared by connecting.";
+        // Design SI2: the sign-in link can be copied, or opened in another browser, while this waits.
+        var operation = _operation;
+        var wait = new SignInLinkWindow(this, CloudFilesAuthorization.ProviderName(account.Kind), () => { try { operation.Cancel(); } catch (ObjectDisposedException) { } });
         try
         {
-            await _engine.WithProfileOperationAsync(token => auth.SignInExistingAsync(account.Clone(), Ui.OpenExternal, token), _operation.Token);
+            await _engine.WithProfileOperationAsync(token => auth.SignInExistingAsync(account.Clone(), wait.Offer, token), _operation.Token);
             _status.Text = "Connected. Search for a file, review its existing access, and explicitly confirm sharing.";
         }
         catch (OperationCanceledException) { _status.Text = "Existing-file connection cancelled."; }
         catch (Exception ex) { _status.Text = ex.Message; }
-        finally { _compose.AttachmentOperationBusy = false; Finish(); }
+        finally { wait.Finish(); _compose.AttachmentOperationBusy = false; Finish(); }
     }
 
     private async Task SearchAsync()

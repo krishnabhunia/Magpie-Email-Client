@@ -21,9 +21,15 @@ public partial class AddAccountViewModel : ObservableObject
 
     public bool IsReauth => _reauth != null;
     public bool IsWelcome { get; }
-    public string Heading => IsReauth ? "Sign in again" : IsWelcome ? "Welcome to Magpie" : "Add an account";
-    public string SubHeading => IsReauth ? $"{_reauth!.Email} needs you to sign in again." :
-        "Gmail, Outlook / Microsoft 365 or any IMAP mailbox. Everything stays on this PC.";
+    public string Heading => IsReauth ? "Sign in again" : IsDetails ? SignInFirst.DetailsHeading : IsWelcome ? "Welcome to Magpie" : SignInFirst.StartHeading;
+    public string SubHeading => IsReauth ? $"{_reauth!.Email} needs you to sign in again."
+        : Page switch
+        {
+            AddPage.Start => SignInFirst.StartLine + " Everything stays on this PC.",
+            AddPage.Email => SignInFirst.EmailFirstLine,
+            AddPage.Waiting or AddPage.Details => "",
+            _ => "Gmail, Outlook / Microsoft 365 or any IMAP mailbox. Everything stays on this PC.",
+        };
 
     [ObservableProperty] private string _email = "";
     [ObservableProperty] private string _displayName = "";
@@ -91,6 +97,7 @@ public partial class AddAccountViewModel : ObservableObject
             _smtpHost = reauth.SmtpHost; _smtpPort = reauth.SmtpPort; _smtpSecurity = reauth.SmtpSecurity;
             _userName = reauth.UserName;
         }
+        StartPages();   // designs SI1–SI3
     }
 
     /// <summary>What kind of account the current inputs describe.</summary>
@@ -106,9 +113,10 @@ public partial class AddAccountViewModel : ObservableObject
         }
     }
 
-    public bool ShowGoogle => EffectiveKind == AccountKind.Gmail && !UseAppPassword;
-    public bool ShowMicrosoft => EffectiveKind == AccountKind.Microsoft;
-    public bool ShowPassword => EffectiveKind == AccountKind.Imap || (EffectiveKind == AccountKind.Gmail && UseAppPassword);
+    // These three are parts of the form: the other pages (SI1–SI3) show none of them.
+    public bool ShowGoogle => IsForm && EffectiveKind == AccountKind.Gmail && !UseAppPassword;
+    public bool ShowMicrosoft => IsForm && EffectiveKind == AccountKind.Microsoft;
+    public bool ShowPassword => IsForm && (EffectiveKind == AccountKind.Imap || (EffectiveKind == AccountKind.Gmail && UseAppPassword));
     // Design SA1: also ready with the sign-in apps built into the release.
     public bool GoogleReady => !string.IsNullOrWhiteSpace(_e.OAuth.ConfigFor(AccountKind.Gmail)?.ClientId);
     public bool MicrosoftReady => !string.IsNullOrWhiteSpace(_e.OAuth.ConfigFor(AccountKind.Microsoft)?.ClientId);
@@ -221,62 +229,11 @@ public partial class AddAccountViewModel : ObservableObject
         finally { Busy = false; Status = ""; }
     }
 
+    /// <summary>"Sign in with Google / Microsoft" on the form (an address is typed), and Sign in again.</summary>
     [RelayCommand]
     private async Task SignIn()
     {
         if (!ValidateEmail()) return;
-        var kind = EffectiveKind;
-        var cfg = _e.OAuth.ConfigFor(kind);
-        if (cfg == null || string.IsNullOrWhiteSpace(cfg.ClientId))
-        {
-            Error = kind == AccountKind.Gmail
-                ? "Google sign-in isn't set up yet: add your Google client ID in Settings → Accounts → Sign-in apps (see SIGN-IN-SETUP.md), or use an app password."
-                : "Microsoft sign-in isn't set up yet: add your Microsoft client ID in Settings → Accounts → Sign-in apps (see SIGN-IN-SETUP.md).";
-            return;
-        }
-        await FillServersAsync();
-        Busy = true;
-        Status = "Finish signing in in your browser…";
-        _cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        _userCancel = new CancellationTokenSource();
-        Account? remembered = null;
-        try
-        {
-            await _e.WithProfileOperationAsync(async ct =>
-            {
-                var tokens = await _e.OAuth.SignInAsync(cfg, Email.Trim(), url => Ui.OpenExternal(url), ct);
-                ct.ThrowIfCancellationRequested();
-                if (_e.IsStoppedForVersionChange || AppServices.Updates?.IsProfileFrozen == true) return;
-                if (!string.IsNullOrEmpty(tokens.Email) && !tokens.Email.Equals(Email.Trim(), StringComparison.OrdinalIgnoreCase))
-                {
-                    Error = $"You signed in as {tokens.Email}, but this account is {Email.Trim()}. Sign in with the matching account.";
-                    return;
-                }
-                if (string.IsNullOrWhiteSpace(DisplayName) && !string.IsNullOrWhiteSpace(tokens.Name)) DisplayName = tokens.Name!;
-                var a = BuildAccount(AuthMethod.OAuth2);
-                Status = "Checking the mailbox…";
-                _e.OAuth.Remember(a.Id, tokens);
-                remembered = a;
-                var err = await Task.Run(() => _e.Connector.TestAsync(a, null, ct), ct);
-                ct.ThrowIfCancellationRequested();
-                if (err != null) { Error = err; return; }
-                if (IsReauth) _e.UpdateAccount(a, null, tokens);
-                else if (!await TryCopyAsync(a, null, tokens)) _e.AddAccount(a, null, tokens);
-                remembered = null;
-                Done?.Invoke();
-            }, _cts.Token);
-        }
-        catch (OperationCanceledException) { Error = "Sign-in was cancelled or timed out."; }
-        catch (Exception ex) { Error = ex is ReauthRequiredException or InvalidOperationException or TimeoutException ? ex.Message : Connector.Friendly(ex); }
-        finally
-        {
-            // Not added (cancelled, the check failed, or an error): its tokens don't stay behind under an id nobody uses.
-            if (remembered != null && !IsReauth && _e.AccountById(remembered.Id) == null)
-            {
-                _e.OAuth.Forget(remembered.Id);
-                _e.Vault.RemovePrefix($"account:{remembered.Id}:");   // the saved refresh token too
-            }
-            Busy = false; Status = "";
-        }
+        await RunSignInAsync(EffectiveKind, AddPage.Form);
     }
 }

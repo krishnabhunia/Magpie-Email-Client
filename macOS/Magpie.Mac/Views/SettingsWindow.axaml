@@ -49,6 +49,22 @@
             <Button Classes="accent" Content="Save sign-in apps" Command="{Binding SaveSignInAppsCommand}" />
             <TextBlock Text="{Binding SavedNote}" Classes="muted" VerticalAlignment="Center" />
           </StackPanel>
+
+          <!-- Designs SI1–SI4 (OP4): how an account is added -->
+          <TextBlock Name="AddingAccountHeading" Text="{Binding AddingAccountHeading}" Classes="heading" Margin="0,14,0,0" />
+          <TextBlock Text="{Binding AddStartText}" />
+          <ComboBox Name="AddStartBox" ItemsSource="{Binding AddStartNames}" SelectedIndex="{Binding AddStartIndex}" Width="300" />
+          <TextBlock Text="{Binding SignInBrowserText}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox Name="SignInBrowserBox" ItemsSource="{Binding SignInBrowserNames}" SelectedIndex="{Binding SignInBrowserIndex}" Width="300" />
+            <ComboBox Name="SignInBrowserAppBox" ItemsSource="{Binding SignInBrowserAppNames}" SelectedIndex="{Binding SignInBrowserAppIndex}" Width="200" IsVisible="{Binding ShowSignInBrowserPick}" />
+          </StackPanel>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="Whatever you choose, the waiting page lets you copy the link or pick another browser with Open in ▾. The link works on this Mac only." />
+          <TextBlock Text="{Binding SignInLinkText}" />
+          <ComboBox Name="SignInLinkBox" ItemsSource="{Binding SignInLinkNames}" SelectedIndex="{Binding SignInLinkIndex}" Width="300" />
+          <TextBlock Text="{Binding AfterSignInText}" />
+          <ComboBox Name="AfterSignInBox" ItemsSource="{Binding AfterSignInNames}" SelectedIndex="{Binding AfterSignInIndex}" Width="300" />
         </StackPanel>
       </ScrollViewer>
     </TabItem>

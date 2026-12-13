@@ -31,14 +31,18 @@ public partial class SettingsViewModel
         _reorderStyle = c.Reorder;
         DragReorder.Style = c.Reorder;
         LoadSaveEmails(c);
+        LoadAddAccount(c);   // design OP4
     }
 
     partial void SaveMoreOptions(AppSettings c)
     {
         c.Reorder = ReorderStyle;
         SaveEmailsTo(c);
+        AddAccountTo(c);   // design OP4
     }
 
     partial void LoadSaveEmails(AppSettings c);
     partial void SaveEmailsTo(AppSettings c);
+    partial void LoadAddAccount(AppSettings c);
+    partial void AddAccountTo(AppSettings c);
 }

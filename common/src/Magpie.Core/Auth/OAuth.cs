@@ -105,7 +105,7 @@ public sealed class OAuthService
         openBrowser(url.ToString());
         var query = await listener.WaitForRedirectAsync(ct);
         if (query["state"] != state) throw new InvalidOperationException("Sign-in was interrupted (state mismatch). Please try again.");
-        if (query["error"] is { } err) throw new InvalidOperationException($"{cfg.Name} sign-in failed: {query["error_description"] ?? err}");
+        if (query["error"] is { } err) throw new SignInRefusedException(err, $"{cfg.Name} sign-in failed: {query["error_description"] ?? err}");
         var code = query["code"] ?? throw new InvalidOperationException("Sign-in did not return a code.");
 
         var form = new Dictionary<string, string>
@@ -230,17 +230,17 @@ internal sealed class LoopbackListener : IDisposable
     public async Task<System.Collections.Specialized.NameValueCollection> WaitForRedirectAsync(CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromMinutes(5));
+        timeout.CancelAfter(SignInFirst.Lifetime);   // design SI2: 10 minutes, long enough to paste the link into another browser
         while (true)
         {
             var tasks = new List<Task<TcpClient>> { _v4.AcceptTcpClientAsync(timeout.Token).AsTask() };
             if (_v6 != null) tasks.Add(_v6.AcceptTcpClientAsync(timeout.Token).AsTask());
             Task<TcpClient> done;
             try { done = await Task.WhenAny(tasks); }
-            catch (OperationCanceledException) { throw new TimeoutException("Sign-in timed out."); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new TimeoutException(SignInFirst.Expired); }
             TcpClient client;
             try { client = await done; }
-            catch (OperationCanceledException) { throw new TimeoutException("Sign-in timed out — no response from the browser within 5 minutes."); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new TimeoutException(SignInFirst.Expired); }
             using (client)
             {
                 var stream = client.GetStream();
@@ -270,8 +270,7 @@ internal sealed class LoopbackListener : IDisposable
                 var query = HttpUtility.ParseQueryString(parts[1][(parts[1].IndexOf('?') + 1)..]);
                 var ok = query["code"] != null;
                 await Respond(stream, 200, ok
-                    ? "<h2>Signed in to Magpie</h2><p>You can close this tab and return to Magpie.</p>"
-                    : "<h2>Sign-in was not completed</h2><p>Return to Magpie and try again.</p>");
+                    ? SignInFirst.DonePage : SignInFirst.NotDonePage);
                 return query;
             }
         }

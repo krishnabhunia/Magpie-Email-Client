@@ -17,6 +17,21 @@ public static class Shell
         Start("/usr/bin/open", uri.AbsoluteUri);
     }
 
+    /// <summary>
+    /// Design SI2 (Open in ▾): opens a web link in one app (<c>open -a</c>). The same rule as <see cref="OpenWeb"/> for
+    /// the link; the app is a path picked from a list or a file dialog, never text from an email.
+    /// </summary>
+    public static bool OpenWebIn(string app, string url)
+    {
+        if (!IsWebLink(url, out var uri) || string.IsNullOrWhiteSpace(app) || app.TrimStart().StartsWith('-'))
+        {
+            Log.Warn("not opening a link in " + Shorten(app));
+            return false;
+        }
+        Start("/usr/bin/open", "-a", app.Trim(), uri.AbsoluteUri);
+        return true;
+    }
+
     /// <summary>True for an absolute http:// or https:// URL (its canonical form never starts with "-").</summary>
     public static bool IsWebLink(string? url, out Uri uri)
     {
