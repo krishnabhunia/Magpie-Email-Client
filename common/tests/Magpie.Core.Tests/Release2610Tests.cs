@@ -3,7 +3,10 @@ using Xunit;
 
 namespace Magpie.Core.Tests;
 
-/// <summary>26.1.0 — updating and downgrading in one window (design UD2 revision 2, option B, 12 Dec 2026).</summary>
+/// <summary>
+/// 26.1.0 — updating and downgrading in one window (design UD2 revision 2, option B, 12 Dec 2026). Its layout was
+/// replaced in 26.2.0 (one list with tags, <see cref="Release2620Tests"/>); the rules below still hold.
+/// </summary>
 public class Release2610Tests
 {
     private static VersionChoice Choice(string version, bool available = true, bool compatible = true, string page = "")
@@ -106,20 +109,11 @@ public class Release2610Tests
     {
         Assert.Equal("Magpie · Update or downgrade", VersionWindows.Title);
         Assert.Equal("Update or downgrade Magpie", VersionWindows.Heading);
-        Assert.Equal("Current version", VersionWindows.CurrentBadge);
-        Assert.Equal("v20.0.0 · Release", VersionWindows.Current(Current));
-        Assert.Equal("v21.0.1-beta003 · Beta", VersionWindows.Current(AppVersion.TryParse("21.0.1-beta003")!));
-        Assert.Equal("Newer versions · update", VersionWindows.Section(older: false));
-        Assert.Equal("Older versions · downgrade", VersionWindows.Section(older: true));
-        Assert.Equal("1 version", VersionWindows.SectionCount(1));
-        Assert.Equal("4 versions", VersionWindows.SectionCount(4));
         Assert.Equal("Magpie is up to date. There is no newer version.", VersionWindows.Empty(false, 0));
         Assert.Equal("There is no newer release.", VersionWindows.Empty(false, 1));
         Assert.Equal("There is no newer beta version.", VersionWindows.Empty(false, 2));
         Assert.Equal("There is no older release to go back to.", VersionWindows.Empty(true, 1));
         Assert.Equal("There is no older beta version to go back to.", VersionWindows.Empty(true, 2));
-        Assert.Equal("v21.0.1 · Release · Latest", VersionWindows.Line(Choice("21.0.1"), latest: true));
-        Assert.Equal("v20.0.0-beta003 · Beta", VersionWindows.Line(Choice("20.0.0-beta003"), latest: false));
         Assert.Equal("Magpie · Downgrade", VersionWindows.QuestionTitle(older: true));
         Assert.Equal("Magpie · Update", VersionWindows.QuestionTitle(older: false));
     }
@@ -128,7 +122,6 @@ public class Release2610Tests
     public void Whats_changed_opens_the_release_page_on_GitHub()
     {
         Assert.Equal("What's changed", VersionWindows.ChangedLink);
-        Assert.Equal("What's in this version", VersionWindows.CurrentLink);
         var tagPage = UpdateClient.ReleasesPage + "/tag/v21.0.1";
         Assert.Equal(tagPage, VersionWindows.ReleasePage(AppVersion.TryParse("21.0.1")!));
         // GitHub's own link to the release is used when it is on github.com.

@@ -1,20 +1,37 @@
 namespace Magpie.Core.Updates;
 
 /// <summary>
-/// Updating and downgrading share one window (Krishna, 12 Dec 2026, design UD2 revision 2, option B; it replaces the
-/// two windows of design UD1). The current version is on top, the newer versions come first, the older versions
-/// below, and three filters work on both parts. Every word of the window is here so it can be tested without WPF.
+/// Updating and downgrading share one window with ONE list (Krishna, 12 Dec 2026, design UD2 revision 4, option B;
+/// it replaces revision 2 option B of 26.1.0, which he did not want). Newest first: the new versions are on top, the
+/// current version is in its place and the old versions are below. Nothing folds and there are no headings: two
+/// tags on every line say what it is, New / Current / Old and Release / Beta. Three filters work on the whole list.
+/// Every word of the window is here so it can be tested without WPF.
 /// </summary>
 public static class VersionWindows
 {
-    /// <summary>The three filters, for both parts of the window. Keep the names exactly.</summary>
+    /// <summary>The three filters, for the whole list. Keep the names exactly.</summary>
     public static readonly IReadOnlyList<string> Filters = ["All", "Release", "Beta"];
 
     public const string Title = "Magpie · Update or downgrade";
     public const string Heading = "Update or downgrade Magpie";
-    public const string CurrentBadge = "Current version";
+    /// <summary>The line above the filters.</summary>
+    public const string Lead = "Newest first. The tag on each line says new, current or old.";
+    /// <summary>The first tag of a line. Keep these three words exactly.</summary>
+    public const string NewTag = "New";
+    public const string CurrentTag = "Current";
+    public const string OldTag = "Old";
+    /// <summary>The one button at the bottom left: it opens the release notes of the selected line.</summary>
     public const string ChangedLink = "What's changed";
-    public const string CurrentLink = "What's in this version";
+    /// <summary>The main button while the current version's own line is selected.</summary>
+    public const string CurrentAction = "Current version";
+    /// <summary>The main button while a line this copy cannot install is selected.</summary>
+    public const string BlockedAction = "Not available";
+
+    /// <summary>The first tag of a newer or an older version's line: New or Old.</summary>
+    public static string Tag(bool older) => older ? OldTag : NewTag;
+
+    /// <summary>The second tag of every line: Release or Beta.</summary>
+    public static string ChannelTag(bool beta) => beta ? "Beta" : "Release";
 
     /// <summary>Only the newer (or only the older) versions, newest first, one line per version.</summary>
     public static IReadOnlyList<VersionChoice> Side(IEnumerable<VersionChoice> choices, AppVersion current, bool older) =>
@@ -37,7 +54,8 @@ public static class VersionWindows
 
     /// <summary>
     /// <paramref name="keep"/> while it is shown and can be installed (newer or older); else the newest full release
-    /// among the newer versions, else the newest newer line. An older version is never selected for the user.
+    /// among the newer versions, else the newest newer line. An older version is never selected for the user: when
+    /// this returns null the window selects the current version's own line.
     /// </summary>
     public static VersionChoice? Preselect(IReadOnlyList<VersionChoice> newerShown, IReadOnlyList<VersionChoice> olderShown, AppVersion? keep = null)
     {
@@ -55,24 +73,29 @@ public static class VersionWindows
     public static bool IsLatest(IReadOnlyList<VersionChoice> newer, VersionChoice choice) =>
         !choice.Prerelease && ReferenceEquals(newer.FirstOrDefault(c => !c.Prerelease && Installable(c)), choice);
 
-    /// <summary>The line of the current version beside its badge: "v20.0.0 · Release".</summary>
-    public static string Current(AppVersion current) => $"v{current} · {(current.IsPrerelease ? "Beta" : "Release")}";
-
-    /// <summary>The heading of a part of the window; the number of versions is shown beside it.</summary>
-    public static string Section(bool older) => older ? "Older versions · downgrade" : "Newer versions · update";
-
-    public static string SectionCount(int count) => count == 1 ? "1 version" : $"{count} versions";
-
-    public static string Action(VersionChoice? selected, bool older) =>
-        selected is null ? "Choose a version" : (older ? "Downgrade to v" : "Update to v") + selected.Release.Version;
+    /// <summary>
+    /// The main button: it updates or downgrades, following the selected line. It is off (and says why) on the
+    /// current version's own line and on a line this copy cannot install.
+    /// </summary>
+    public static string Action(VersionChoice? selected, bool older, bool currentSelected = false)
+    {
+        if (currentSelected) return CurrentAction;
+        if (selected is null) return "Choose a version";
+        if (!Installable(selected)) return BlockedAction;
+        return (older ? "Downgrade to v" : "Update to v") + selected.Release.Version;
+    }
 
     public static string Empty(bool older, int filter) => older
         ? filter switch { 1 => "There is no older release to go back to.", 2 => "There is no older beta version to go back to.", _ => "There is no older version to go back to." }
         : filter switch { 1 => "There is no newer release.", 2 => "There is no newer beta version.", _ => "Magpie is up to date. There is no newer version." };
 
-    /// <summary>The line under the lists: what pressing the button will do for the selected version.</summary>
-    public static string Status(VersionChoice? selected, bool older, IReadOnlyList<VersionChoice> newerShown, IReadOnlyList<VersionChoice> olderShown)
+    /// <summary>The line under the list: what pressing the button will do for the selected version.</summary>
+    /// <param name="currentSelected">True while the current version's own line is the selected one.</param>
+    public static string Status(VersionChoice? selected, bool older, IReadOnlyList<VersionChoice> newerShown, IReadOnlyList<VersionChoice> olderShown,
+        bool currentSelected = false)
     {
+        if (currentSelected) return CurrentStatus;
+        if (selected is not null && !Installable(selected)) return BlockedStatus;
         if (selected is null)
         {
             if (newerShown.Count + olderShown.Count == 0) return "";
@@ -85,6 +108,9 @@ public static class VersionWindows
             ? "A beta asks one question before it installs. The download is checked against its SHA-256 first."
             : "A release installs without a question. The download is checked against its SHA-256 before it is installed.";
     }
+
+    public const string CurrentStatus = "This is the version you have now. Choose a newer or an older version to change it.";
+    public const string BlockedStatus = "This version cannot be installed on this copy of Magpie. Its release notes can still be opened.";
 
     public const string DowngradeWarning =
         "Downgrading always asks first. A backup of your mail, drafts and settings is saved, and automatic checks pause until you resume them.";
@@ -108,10 +134,15 @@ public static class VersionWindows
     /// <summary>The title of that question's box.</summary>
     public static string QuestionTitle(bool older) => older ? "Magpie · Downgrade" : "Magpie · Update";
 
-    /// <summary>The words of one line: "v21.0.1 · Release · Latest".</summary>
-    public static string Line(VersionChoice c, bool latest)
+    /// <summary>The words of one line, as a screen reader says them: "New · v21.0.1 · Release · Latest".</summary>
+    public static string Line(VersionChoice c, bool older, bool latest) => Line(Tag(older), c.Release.Version, c.Prerelease, latest);
+
+    /// <summary>The words of the current version's own line: "Current · v20.0.0 · Release".</summary>
+    public static string CurrentLine(AppVersion current) => Line(CurrentTag, current, current.IsPrerelease, latest: false);
+
+    private static string Line(string tag, AppVersion version, bool beta, bool latest)
     {
-        var parts = new List<string> { "v" + c.Release.Version, c.Prerelease ? "Beta" : "Release" };
+        var parts = new List<string> { tag, "v" + version, ChannelTag(beta) };
         if (latest) parts.Add("Latest");
         return string.Join(" · ", parts);
     }
@@ -126,7 +157,7 @@ public static class VersionWindows
         : !c.Compatibility.CanInstall ? c.Compatibility.Reason
         : "";
 
-    /// <summary>The page of one version on GitHub (its notes), built from its tag. Used for the current version.</summary>
+    /// <summary>The page of one version on GitHub (its notes), built from its tag. Used for the current version's line.</summary>
     public static string ReleasePage(AppVersion version) => UpdateClient.ReleasesPage + "/tag/v" + Uri.EscapeDataString(version.ToString());
 
     /// <summary>The page "What's changed" opens: the release's own page when GitHub gave one on github.com, else the page of its tag.</summary>
