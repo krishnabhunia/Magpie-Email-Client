@@ -151,3 +151,6 @@ catalogue.
 
 Mac headless tests remain advisory in the `macos` job. Their result does not establish readiness
 of the deferred Mac version-manager feature.
+The step has a time limit of 10 minutes, and a single test that runs longer than 5 minutes is stopped
+and named in the log (`--blame-hang`): on 12 and 13 Dec 2026 the tests hung on `main` without output and
+held the release for the 6 hours a job may run. After the limit the job goes on to the app and the DMG.

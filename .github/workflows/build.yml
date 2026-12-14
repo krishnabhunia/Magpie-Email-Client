@@ -331,13 +331,18 @@ jobs:
             10.0.x
 
       # Mac headless tests stay advisory; app and disk-image checks remain blocking.
+      # The step has a time limit: twice (12 and 13 Dec 2026) the tests hung on main without a line of output
+      # and held the release for the 6 hours a job may run. --blame-hang stops a test that runs longer than
+      # 5 minutes and names it in the log; timeout-minutes ends the step whatever hangs. The job then goes on.
       - name: Mac app tests (headless)
         continue-on-error: true
+        timeout-minutes: 10
         working-directory: macOS
         run: |
           set -o pipefail   # without it tee would hide the exit code (GitHub's default bash has no pipefail)
-          dotnet test Magpie.Mac.Tests/Magpie.Mac.Tests.csproj -c Release 2>&1 | tee mac-tests.log || {
-            echo "::error title=Mac headless tests failed::$(grep -E '\[FAIL\]|Failed |Assert|error |Expected|Actual' mac-tests.log | head -n 60 | sed -e 's/%/%25/g' -e 's/\r//g' | awk '{printf "%s%%0A", $0}')"
+          dotnet test Magpie.Mac.Tests/Magpie.Mac.Tests.csproj -c Release \
+            --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type none 2>&1 | tee mac-tests.log || {
+            echo "::error title=Mac headless tests failed::$({ grep -E '\[FAIL\]|Failed |Assert|error |Expected|Actual|aborted' mac-tests.log; grep -A 2 'running when the crash occurred' mac-tests.log; } | head -n 60 | sed -e 's/%/%25/g' -e 's/\r//g' | awk '{printf "%s%%0A", $0}')"
             exit 1
           }
 
