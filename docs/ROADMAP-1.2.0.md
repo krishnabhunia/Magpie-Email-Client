@@ -68,6 +68,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 81 | Generate an AI draft after clicking Reply or Reply All <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-click --> | [FR1-r1 / screen 03](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#104](https://github.com/krishnabhunia/Magpie-email-client/issues/104) |
 | 82 | AI reply switches and customisable tone, purpose and writing defaults <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-preferences --> | [FR1-r1 / screen 02](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#105](https://github.com/krishnabhunia/Magpie-email-client/issues/105) |
 | 83 | Gmail labels fold in the sidebar (nested labels under their parent; one Labels group) | [LB1](designs/LB1-gmail-labels.html) · [screens](https://claude.ai/artifact/EuyJW9nfY534gTUYpijG48) | Approved 30 Oct 2026 — **C** with the right-click menu · Built (Windows) — not yet tried on Windows; Mac / Android later | [#110](https://github.com/krishnabhunia/Magpie-email-client/issues/110) |
+| 84 | Collapsible whole Labels section per Gmail account in the Windows sidebar | GL1-r1 (HTML and behaviour contract at commit `03caead` on branch `chat-gpt-gmail-label-collapse`, never on `main`) | Design prepared 30 Oct 2026 — **never approved**. The same day Krishna approved the parallel design LB1 **C** (#83), which was built in 11.1.0 and folds the whole Labels group per account. Checked against `main` on 25 Dec 2026 (comparison in the LB1 section below): what #112 asks for is there, except three small things only GL1-r1 has — the "Viewing: label" note with Show labels, a focus ring and Enter on the heading with open / closed said to screen readers, and a note when an account has no labels. Not built, because GL1-r1 was not approved; the issue closes as covered by #83 | [#112](https://github.com/krishnabhunia/Magpie-Email-Client/issues/112) |
 | 85 | AI note when Forward is clicked | [AW1 / screen 02](designs/AW1-ai-writing.html) | Requested + design shown + approved 30 Oct 2026 · Built in 13.0.0 (Windows) — not yet tried on Windows with a real provider | [#113](https://github.com/krishnabhunia/Magpie-email-client/issues/113) |
 | 86 | "What the reply says": change the response type (Yes → No) before the AI writes | [AW1 / screen 01](designs/AW1-ai-writing.html) | Requested + design shown + approved 30 Oct 2026 · Built in 13.0.0 (Windows) — not yet tried on Windows with a real provider | [#114](https://github.com/krishnabhunia/Magpie-email-client/issues/114) |
 | 87 | AI writing: tone, formality and culture & etiquette options (+ remember per contact) | [AW1 / screens 01, 03](designs/AW1-ai-writing.html) | Requested + design shown + approved 30 Oct 2026 · Built in 13.0.0 (Windows) — not yet tried on Windows with a real provider | [#115](https://github.com/krishnabhunia/Magpie-email-client/issues/115) |
@@ -554,6 +555,21 @@ Krishna: *"Approved -> C with Right Click"*. Doubts settled by the design as sho
 Krishna: *"The labels in the Gmail are not collapsible in Magpie view."*
 
 Screens: https://claude.ai/artifact/EuyJW9nfY534gTUYpijG48 (also `docs/designs/LB1-gmail-labels.html`).
+
+**Issue #112 (queue #84, design GL1-r1), checked against `main` on 25 Dec 2026.** GL1-r1 was a second design for the same request ("Only the whole Labels section"), prepared the day LB1 was approved; it was never approved and its files are not on `main`. What it asks for, and what LB1 C does since 11.1.0:
+
+| # | #112 asks for | On `main` (LB1 C) |
+|---|---|---|
+| 1 | One Labels heading per Gmail account; Gmail's own folders stay outside it; label rows and nested labels work as before | Yes: `LabelLayout.Layout` adds one group row (`GroupKey`) per account under the account's own folders ("Folders" for other accounts) |
+| 2 | Click anywhere on the heading to open or close | Yes: the whole row folds (`MainViewModel.Navigate` → `ToggleFolder`) |
+| 3 | Each account keeps its own choice; starts open; kept through restart, sync and a sidebar rebuild | Yes: `SidebarState.LabelsClosed` (account ids), written by `SaveSidebar`, read by `BuildNav` |
+| 4 | Folding does not open anything, and changes no selection, list, reader, counts or sync | Yes: a fold row never becomes the view (its own radio group) |
+| 5 | The heading counts labels, not emails | Partly: closed, it shows the number of labels **and** their unread total ("13 · 28"), as approved in LB1 |
+| 6 | A label that is open while its group is closed: "Viewing: label" and Show labels | **Not there** |
+| 7 | Enter / Space on the heading, a focus ring, open / closed said to screen readers | **Not there / not verified:** the rows are radio buttons whose style switches the focus ring off (`Button.Folder`); Space should fold, Enter and the screen-reader state were not checked (no Windows here) |
+| 8 | A short note when an account has no labels | **Not there:** with no labels there is no group row |
+
+LB1 C does more than #112 asked: nested labels fold under their parent, More labels, the right-click menu.
 
 **Likely cause (not verified on Krishna's mailbox).** A label made inside another ("Clients/Acme") can come with a parent
 Gmail lists as a container only (`\Noselect`). `AccountSync.SyncFolderListAsync` skips `\Noselect` folders, so
