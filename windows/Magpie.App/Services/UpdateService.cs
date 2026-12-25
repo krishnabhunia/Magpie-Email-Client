@@ -368,16 +368,33 @@ public sealed partial class UpdateService : ObservableObject
     private async Task SelectAndInstallVersionAsync()
     {
         var paths = AppPaths.Default();
-        var picker = new VersionHistoryWindow(_client, Current, UpdateCompatibility.ReadProfile(paths), InstallKind)
-            { Owner = Application.Current.MainWindow, Prefer = _offer?.Version };
-        if (picker.ShowDialog() != true || picker.Selection is not { } chosen) return;
-        var rollback = chosen.Version.CompareTo(Current) < 0;
-        if (chosen.Version.CompareTo(Current) == 0 || rollback != picker.IsRollback) return;   // the window never returns the current version
-        // A release update goes straight in; a beta and every downgrade ask first (design UD1, kept in UD2).
-        var question = VersionWindows.Question(Current, new VersionChoice(chosen, picker.IsBeta, new CompatibilityResult(true, "")), rollback);
-        if (question is not null && MessageBox.Show(Application.Current.MainWindow, question,
-                VersionWindows.QuestionTitle(rollback), MessageBoxButton.YesNo,
-                rollback ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        // Versions whose copy is saved on this PC get the "On this PC" mark (design VP1 revision 2, option A).
+        var kept = KeptVersions.Versions(paths, InstallKind);
+        var prefer = _offer?.Version;
+        IReadOnlyList<VersionChoice>? loaded = null;
+        DateTimeOffset? currentPublished = null;
+        ReleaseInfo chosen;
+        bool rollback;
+        while (true)
+        {
+            var picker = new VersionHistoryWindow(_client, Current, UpdateCompatibility.ReadProfile(paths), InstallKind, kept, loaded)
+                { Owner = Application.Current.MainWindow, Prefer = prefer };
+            if (loaded is not null) picker.CurrentPublished = currentPublished;
+            if (picker.ShowDialog() != true || picker.Selection is not { } selection || picker.SelectedChoice is not { } choice) return;
+            rollback = selection.Version.CompareTo(Current) < 0;
+            if (selection.Version.CompareTo(Current) == 0 || rollback != picker.IsRollback) return;   // the window never returns the current version
+            chosen = selection;
+            // A release update goes straight in; a beta and every downgrade ask first (design UD1, kept in UD2 and VP1).
+            if (!VersionPicker.Asks(Current, choice, rollback)) break;
+            // The confirm screen stands where the Yes / No box stood. Nothing is checked, downloaded or installed
+            // before its main button; "Pick a different version" opens the list again with the same line selected.
+            var confirm = new VersionConfirmWindow(Current, picker.CurrentPublished, choice, picker.Choices, picker.SelectedOnThisPc,
+                    PinnedVersion is { Length: > 0 })
+                { Owner = Application.Current.MainWindow };
+            if (confirm.ShowDialog() == true) break;
+            if (!confirm.PickAgain) return;
+            (loaded, currentPublished, prefer) = (picker.Choices, picker.CurrentPublished, selection.Version);
+        }
         if (!await AppServices.Current.CloseComposeWindowsAsync()) return;
         _cts?.Dispose(); _cts = new CancellationTokenSource();
         _historyId = UpdateHistory.Record(paths, Current.ToString(), chosen.Version.ToString(), rollback ? "Rollback" : "Update",
@@ -567,6 +584,25 @@ public sealed partial class UpdateService : ObservableObject
         Title = $"Downloading Magpie v{selected.Version}";
         Detail = "You can keep working. The final application and data backup is made just before installation.";
         UpdateHistory.SetStatus(AppPaths.Default(), _historyId, UpdateHistory.Downloading, "Downloading the exact selected release.");
+        // "On this PC": a copy saved in the version backups goes where the checked download looks first. It is used
+        // only while it matches the release's published SHA-256; otherwise the release is downloaded over it.
+        try
+        {
+            var saved = KeptVersions.Find(AppPaths.Default(), selected.Version, InstallKind);
+            var place = Path.Combine(DownloadFolder, _client.Asset.LocalFileFor(selected.Version));
+            // The application file is large: it is copied away from the window's thread.
+            if (saved is not null && await Task.Run(() => KeptVersions.Seed(saved, place), _cts.Token))
+            {
+                Log.Info($"version change: checking the copy of v{selected.Version} saved on this PC");
+                Title = VersionPicker.CheckingTitle(selected.Version);
+                Detail = VersionPicker.CheckingDetail;
+                UpdateHistory.SetStatus(AppPaths.Default(), _historyId, UpdateHistory.Downloading, VersionPicker.CheckingHistory);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn("the copy saved on this PC could not be used, downloading instead: " + ex.Message);
+        }
         var progress = new Progress<double>(p => { if (Math.Floor(p * 100) != Math.Floor(Progress * 100)) Progress = p; });
         var result = await _client.DownloadCheckedAsync(selected, DownloadFolder, progress, _cts.Token, _compatibility);
         _downloaded = result.Path; _downloadedSha = result.Sha256;

@@ -40,11 +40,14 @@ internal static partial class Program
             Choice("10.0.0"), Choice("11.0.0-beta.4"), Choice("9.0.0", compatible: false), Choice("11.0.0"),
         ];
         var current = AppVersion.TryParse("11.0.0")!;
+        // Copies saved on this PC (design VP1 revision 2): two of them can be installed and get the mark; 9.0.0 cannot
+        // be installed and 13.0.0 has no file on its release, so neither is marked although a copy is here.
+        var kept = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "12.0.0-beta002", "10.0.0", "9.0.0", "13.0.0" };
 
         // One window with ONE list (design UD2 revision 4, option B): newest first, the new versions on top, the
         // current version in its place (light yellow), the old versions below; two tags on every line; three filters.
         var opened = new List<string>();
-        RunVersionWindow(owner, current, choices, opened, window =>
+        RunVersionWindow(owner, current, choices, kept, opened, window =>
         {
             var select = (Button)window.FindName("SelectVersionButton");
             var changes = (Button)window.FindName("ChangesButton");
@@ -88,6 +91,35 @@ internal static partial class Program
             }
             Assert(Words(Row("12.0.0")).Contains("Latest") && Rows().Count(r => Words(r).Contains("Latest")) == 1, "Only the newest installable release is marked Latest");
             Assert(Words(Row("13.0.0")).Any(w => w.Contains("missing", StringComparison.OrdinalIgnoreCase)), "A release without its file says so on its line");
+
+            // "On this PC" is a mark at the end of the line, beside the date; it is not a third tag (design VP1 revision 2, option A).
+            Assert(window.OnThisPcShown.SequenceEqual(["12.0.0-beta002", "10.0.0"]),
+                "Only versions saved on this PC that can be installed have the mark: " + string.Join(", ", window.OnThisPcShown));
+            foreach (var row in Rows())
+            {
+                var version = (string)row.Tag;
+                var marked = window.OnThisPcShown.Contains(version);
+                var words = Words(row);
+                Assert(words.Contains("On this PC") == marked && (!marked || words[^1] == "On this PC"),
+                    $"The line of {version} {(marked ? "ends with" : "has no")} On this PC; it reads {string.Join(" | ", words)}");
+                Assert(VersionTags(row).Count == (words.Contains("Latest") ? 3 : 2) && !VersionTags(row).Contains("On this PC"),
+                    $"The line of {version} keeps its two tags: {string.Join(", ", VersionTags(row))}");
+            }
+            var marked10 = Row("10.0.0");
+            var mark = VersionMark(marked10)!;
+            var markWords = VersionBlocks(mark).Single();
+            var markDate = VersionBlocks(marked10).First();
+            var markChannel = VersionBlocks(marked10).Single(t => t.Text == "Release");
+            Assert(Left(mark) > Left(markChannel) + markChannel.ActualWidth && Left(mark) + mark.ActualWidth <= Left(markDate) + 0.5
+                   && Math.Abs(Top(markWords) - Top(markDate)) < 3,
+                $"The mark stands at the end of the line, just before the date: mark {Left(mark):0}–{Left(mark) + mark.ActualWidth:0}, date from {Left(markDate):0}");
+            Assert(mark.ToolTip is string tip && tip == VersionPicker.OnThisPcTip(AppVersion.TryParse("10.0.0")!) && tip.Contains("checks it against the published file", StringComparison.Ordinal),
+                "Pointing at the mark says the copy is checked first: " + mark.ToolTip);
+            Assert(System.Windows.Automation.AutomationProperties.GetName(VersionPick(marked10)) == "Old · v10.0.0 · Release · On this PC",
+                "A screen reader hears the mark after the two tags: " + System.Windows.Automation.AutomationProperties.GetName(VersionPick(marked10)));
+            Assert(marked10.ActualHeight >= 35.5 && marked10.ActualHeight <= 40, "A line with the mark is still 36 high, it is " + marked10.ActualHeight.ToString("0.#"));
+            Assert(VersionMark(Row("9.0.0")) == null && VersionMark(Row("13.0.0")) == null && VersionMark(CurrentLine()) == null,
+                "A version that cannot be installed, and the current version, have no mark");
 
             // The current version's line is light yellow; no other line is.
             var yellow = ((SolidColorBrush)window.FindResource("Brush.Version.Current.Background")).Color;
@@ -154,20 +186,42 @@ internal static partial class Program
 
             Assert(window.SelectVersion("12.0.0"), "The release can be chosen again");
             Press(select);
-        }, picked => Assert(picked.Selection?.Version.ToString() == "12.0.0" && !picked.IsRollback && !picked.IsBeta,
-            "The button returns exactly the chosen newer release"));
+        }, picked => Assert(picked.Selection?.Version.ToString() == "12.0.0" && !picked.IsRollback && !picked.IsBeta
+                            && picked.SelectedChoice?.Release.Version.ToString() == "12.0.0" && !picked.SelectedOnThisPc
+                            && !VersionPicker.Asks(current, picked.SelectedChoice!, older: false),
+            "The button returns exactly the chosen newer release, which installs without a question"));
 
         // The same window returns an older version only when the user chose one.
-        RunVersionWindow(owner, current, choices, opened, window =>
+        VersionChoice? downgrade = null;
+        IReadOnlyList<VersionChoice> listed = [];
+        DateTimeOffset? currentPublished = null;
+        RunVersionWindow(owner, current, choices, kept, opened, window =>
         {
             var select = (Button)window.FindName("SelectVersionButton");
             Assert(window.SelectVersion("10.0.0") && select.Content.ToString() == "Downgrade to v10.0.0", "Downgrade to v10.0.0 is offered: " + select.Content);
             select.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        }, picked => Assert(picked.Selection?.Version.ToString() == "10.0.0" && picked.IsRollback && !picked.IsBeta,
-            "Only the explicit action returns the exact selected older version"));
+        }, picked =>
+        {
+            Assert(picked.Selection?.Version.ToString() == "10.0.0" && picked.IsRollback && !picked.IsBeta,
+                "Only the explicit action returns the exact selected older version");
+            Assert(picked.SelectedChoice?.Release.Version.ToString() == "10.0.0" && picked.SelectedOnThisPc && picked.Choices.Count == 8
+                   && picked.CurrentPublished == new DateTimeOffset(2026, 10, 30, 12, 0, 0, TimeSpan.Zero),
+                "The list hands the confirm screen the chosen line, its mark, every version and the current version's date");
+            (downgrade, listed, currentPublished) = (picked.SelectedChoice, picked.Choices, picked.CurrentPublished);
+        });
+
+        // Without anything saved on this PC no line has the mark.
+        RunVersionWindow(owner, current, choices, null, opened, window =>
+        {
+            Assert(window.OnThisPcShown.Count == 0 && ((StackPanel)window.FindName("VersionList")).Children.OfType<Border>().All(r => VersionMark(r) == null),
+                "Nothing saved on this PC: no mark on any line");
+            window.Close();
+        }, picked => Assert(picked.Selection == null && picked.SelectedChoice == null && !picked.SelectedOnThisPc, "Closing the window chooses nothing"));
+
+        CheckVersionConfirm(owner, output, theme, current, currentPublished, downgrade!, listed);
 
         // Nothing newer: the list says so above the current version, whose line is the selected one; the older versions stay.
-        RunVersionWindow(owner, AppVersion.TryParse("13.0.0")!, choices, opened, window =>
+        RunVersionWindow(owner, AppVersion.TryParse("13.0.0")!, choices, kept, opened, window =>
         {
             var select = (Button)window.FindName("SelectVersionButton");
             Assert(((TextBlock)window.FindName("NewerEmpty")).IsVisible && ((TextBlock)window.FindName("NewerEmpty")).Text.Contains("up to date", StringComparison.Ordinal)
@@ -178,6 +232,170 @@ internal static partial class Program
         }, picked => Assert(picked.Selection == null, "Closing the window chooses nothing"));
     }
 
+    /// <summary>
+    /// The confirm screen (design VP1 revision 2): it stands where the Yes / No box stood, before a beta and before
+    /// every downgrade. From → To, an amber note, the numbered steps, and three buttons.
+    /// </summary>
+    private static void CheckVersionConfirm(Window owner, string output, string theme, AppVersion current, DateTimeOffset? currentPublished,
+        VersionChoice downgrade, IReadOnlyList<VersionChoice> listed)
+    {
+        static string[] Words(DependencyObject node) => VersionBlocks(node).Select(t => t.Text).ToArray();
+        static void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var when = VersionPicker.CardLine(new DateTimeOffset(2026, 10, 30, 12, 0, 0, TimeSpan.Zero), onThisPc: false);
+
+        // A downgrade to a version saved on this PC; the way back to the list.
+        Assert(VersionPicker.Asks(current, downgrade, older: true), "A downgrade always gets the confirm screen");
+        RunConfirmWindow(owner, new VersionConfirmWindow(current, currentPublished, downgrade, listed, onThisPc: true, pinned: false), window =>
+        {
+            double Left(FrameworkElement e) => e.TranslatePoint(new Point(0, 0), window).X;
+            double Top(FrameworkElement e) => e.TranslatePoint(new Point(0, 0), window).Y;
+            var from = (Border)window.FindName("ConfirmFrom");
+            var to = (Border)window.FindName("ConfirmTo");
+            var note = (TextBlock)window.FindName("ConfirmNote");
+            var steps = (StackPanel)window.FindName("ConfirmSteps");
+            var back = (Button)window.FindName("PickAgainButton");
+            var go = (Button)window.FindName("ConfirmButton");
+            var cancel = (Button)window.FindName("ConfirmCancel");
+
+            Assert(window.Title == "Magpie · Downgrade" && ((TextBlock)window.FindName("ConfirmHeading")).Text == "Downgrade Magpie to v10.0.0?",
+                "The screen asks about the exact version: " + ((TextBlock)window.FindName("ConfirmHeading")).Text);
+            Assert(Words(from).SequenceEqual(["From", "v11.0.0", "Current", "Release", when]), "The From card: " + string.Join(" | ", Words(from)));
+            Assert(Words(to).SequenceEqual(["To", "v10.0.0", "Old", "Release", when + " · On this PC"]), "The To card: " + string.Join(" | ", Words(to)));
+            Assert(Left(from) < Left(to) && Math.Abs(Top(from) - Top(to)) < 1 && Math.Abs(from.ActualWidth - to.ActualWidth) < 1,
+                $"From stands left of To, the same size: {Left(from):0} and {Left(to):0}");
+            var yellow = ((SolidColorBrush)window.FindResource("Brush.Version.Current.Background")).Color;
+            Assert(from.Background is SolidColorBrush fill && fill.Color == yellow && to.Background is SolidColorBrush plain && plain.Color != yellow,
+                "The current version's card is light yellow like its line in the list; the other is not");
+            Assert(to.BorderBrush is SolidColorBrush edge && edge.Color == ((SolidColorBrush)window.FindResource("Brush.Accent")).Color,
+                "The chosen version's card has the accent outline");
+
+            var noteWords = string.Concat(note.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
+            var lead = note.Inlines.OfType<System.Windows.Documents.Run>().First();
+            Assert(noteWords == "You are going back to an older version. Features added after v10.0.0 will be missing until you update again. "
+                                + "Settings made only in newer versions may not carry back." && lead.Text == "You are going back to an older version."
+                   && lead.FontWeight == FontWeights.Bold, "The amber note of a downgrade, its first words in bold: " + noteWords);
+            Assert(Top(note) > Top(from) + from.ActualHeight && Top(steps) > Top(note) + note.ActualHeight, "Cards, then the note, then the steps");
+
+            string[] expected =
+            [
+                "Check that v10.0.0 works with your mail, settings and installation",
+                "Use the copy of v10.0.0 saved on this PC. It is checked against the published file (SHA-256) and downloaded only if it no longer matches",
+                "Save a recovery copy of v11.0.0 with your mail, drafts, settings and sign-ins",
+                "Close Magpie, install exactly v10.0.0 and start it again",
+                "Stay on v10.0.0: automatic checks pause until you choose “Resume updates”",
+            ];
+            Assert(window.StepWords.SequenceEqual(expected), "What will happen: " + string.Join(" | ", window.StepWords));
+            var lines = steps.Children.OfType<Grid>().ToArray();
+            Assert(lines.Length == 5 && lines.Select((line, i) => Words(line).SequenceEqual([(i + 1).ToString(), expected[i]])).All(ok => ok)
+                   && lines.Zip(lines.Skip(1), (above, below) => Top(above) + above.ActualHeight <= Top(below) + 0.5).All(ok => ok),
+                "Five numbered steps, one under the other, none over the next");
+
+            Assert(back.Content.ToString() == "Pick a different version" && go.Content.ToString() == "Downgrade to v10.0.0" && cancel.Content.ToString() == "Cancel",
+                $"The three buttons: {back.Content}, {go.Content}, {cancel.Content}");
+            Assert(Left(back) < 40 && Left(back) + back.ActualWidth < Left(go) && Left(go) + go.ActualWidth <= Left(cancel)
+                   && Math.Abs(Top(back) - Top(go)) < 1 && Top(back) > Top(steps) + steps.ActualHeight,
+                $"The way back at the left, the main button then Cancel at the right: {Left(back):0}, {Left(go):0}, {Left(cancel):0}");
+            Assert(cancel.IsCancel && !go.IsDefault && !back.IsDefault, "Enter does not install; Esc cancels");
+            var area = (FrameworkElement)window.Content;
+            var corner = cancel.TranslatePoint(new Point(cancel.ActualWidth, cancel.ActualHeight), area);
+            Assert(corner.X <= area.ActualWidth + 0.5 && corner.Y <= area.ActualHeight + 0.5 && Left(from) >= 0 && Top((TextBlock)window.FindName("ConfirmHeading")) >= 0,
+                $"Everything fits in the window: the last button ends at {corner.X:0},{corner.Y:0} of {area.ActualWidth:0}×{area.ActualHeight:0}");
+            Capture(window, Path.Combine(output, theme + "-version-confirm-downgrade.png"));
+            Press(back);
+        }, done => Assert(done.PickAgain && done.DialogResult != true, "Pick a different version closes the screen and asks for the list again"));
+
+        // A test version that passes a newer release says which one it skips; here no copy is saved on this PC.
+        VersionChoice Listed(string version, bool beta) => new(new ReleaseInfo
+        {
+            Version = AppVersion.TryParse(version)!, Tag = "v" + version, Published = new DateTimeOffset(2026, 10, 30, 12, 0, 0, TimeSpan.Zero),
+            ExeUrl = $"https://github.com/{UpdateClient.Repo}/releases/download/v{version}/Magpie.exe",
+            ShaUrl = $"https://github.com/{UpdateClient.Repo}/releases/download/v{version}/Magpie.exe.sha256",
+        }, beta, new CompatibilityResult(true, "Compatible with your mail, settings and installation."));
+        var beta = Listed("12.1.0-beta001", beta: true);
+        IReadOnlyList<VersionChoice> withBeta = [.. listed, beta];
+        Assert(VersionPicker.Asks(current, beta, older: false), "A test version gets the confirm screen");
+        RunConfirmWindow(owner, new VersionConfirmWindow(current, currentPublished, beta, withBeta, onThisPc: false, pinned: false), window =>
+        {
+            var note = (TextBlock)window.FindName("ConfirmNote");
+            var go = (Button)window.FindName("ConfirmButton");
+            var noteWords = string.Concat(note.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
+            Assert(window.Title == "Magpie · Update" && ((TextBlock)window.FindName("ConfirmHeading")).Text == "Install test version v12.1.0-beta001?",
+                "A test version is called a test version: " + ((TextBlock)window.FindName("ConfirmHeading")).Text);
+            Assert(Words((Border)window.FindName("ConfirmTo")).SequenceEqual(["To", "v12.1.0-beta001", "New", "Beta", when]),
+                "The To card of a test version: " + string.Join(" | ", Words((Border)window.FindName("ConfirmTo"))));
+            Assert(noteWords == "This skips the latest release, v12.0.0. A test version can have faults. You can go back to a release from this window at any time.",
+                "The note names the release that is skipped: " + noteWords);
+            Assert(window.StepWords.Count == 5 && window.StepWords[1] == "Download v12.1.0-beta001 from GitHub and check it against the published file (SHA-256)"
+                   && window.StepWords[4] == "Your Auto update choice stays as it is", "The steps of an update: " + string.Join(" | ", window.StepWords));
+            Assert(go.Content.ToString() == "Update to v12.1.0-beta001", "The main button: " + go.Content);
+            Capture(window, Path.Combine(output, theme + "-version-confirm-beta.png"));
+            Press(go);
+        }, done => Assert(done.DialogResult == true && !done.PickAgain, "Only the main button confirms"));
+
+        // A test version with no release between: the note has no first sentence. Cancel changes nothing.
+        var near = listed.Single(c => c.Release.Version.ToString() == "12.0.0-beta003");
+        RunConfirmWindow(owner, new VersionConfirmWindow(current, null, near, listed, onThisPc: false, pinned: true), window =>
+        {
+            var note = (TextBlock)window.FindName("ConfirmNote");
+            var runs = note.Inlines.OfType<System.Windows.Documents.Run>().ToArray();
+            Assert(runs.Length == 1 && runs[0].Text == "A test version can have faults. You can go back to a release from this window at any time.",
+                "No release is skipped: the note starts with the test-version sentence: " + string.Concat(runs.Select(r => r.Text)));
+            Assert(Words((Border)window.FindName("ConfirmFrom")).SequenceEqual(["From", "v11.0.0", "Current", "Release"]),
+                "Without a date the From card has no empty line: " + string.Join(" | ", Words((Border)window.FindName("ConfirmFrom"))));
+            Assert(window.StepWords[4] == "The pause from your earlier downgrade ends: automatic checks start again",
+                "After an earlier downgrade, moving forward ends the pause: " + window.StepWords[4]);
+            Press((Button)window.FindName("ConfirmCancel"));
+        }, done => Assert(done.DialogResult != true && !done.PickAgain, "Cancel neither confirms nor goes back to the list"));
+    }
+
+    private static void RunConfirmWindow(Window owner, VersionConfirmWindow window, Action<VersionConfirmWindow> steps, Action<VersionConfirmWindow> after)
+    {
+        window.Owner = owner;
+        Exception? failure = null;
+        window.Dispatcher.BeginInvoke(() =>
+        {
+            try { steps(window); }
+            catch (Exception ex) { failure = ex; window.Close(); }
+        }, DispatcherPriority.ApplicationIdle);
+        window.ShowDialog();
+        if (failure != null) throw failure;
+        after(window);
+    }
+
+    /// <summary>The tags of a version line (the small outlined chips), left to right.</summary>
+    private static List<string> VersionTags(DependencyObject node)
+    {
+        var found = new List<string>();
+        void Walk(DependencyObject at, bool root)
+        {
+            if (!root && at is Border { Tag: string words, Child: TextBlock }) { found.Add(words); return; }
+            foreach (var child in LogicalTreeHelper.GetChildren(at).OfType<DependencyObject>()) Walk(child, false);
+        }
+        Walk(node, true);
+        return found;
+    }
+
+    /// <summary>The "On this PC" mark of a version line, or null when the line has none.</summary>
+    private static StackPanel? VersionMark(DependencyObject node)
+    {
+        if (node is StackPanel { Tag: string words } mark && words == VersionPicker.OnThisPc) return mark;
+        foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())
+            if (VersionMark(child) is { } found) return found;
+        return null;
+    }
+
+    /// <summary>The round selector of a version line.</summary>
+    private static RadioButton VersionPick(DependencyObject node)
+    {
+        if (node is RadioButton pick) return pick;
+        foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())
+        {
+            try { return VersionPick(child); }
+            catch (InvalidOperationException) { }
+        }
+        throw new InvalidOperationException("The line has no selector.");
+    }
+
     /// <summary>Every text of a version line, in the order it was built.</summary>
     private static IEnumerable<TextBlock> VersionBlocks(DependencyObject node)
     {
@@ -186,10 +404,10 @@ internal static partial class Program
             foreach (var found in VersionBlocks(child)) yield return found;
     }
 
-    private static void RunVersionWindow(Window owner, AppVersion current, IReadOnlyList<VersionChoice> choices, List<string> opened,
-        Action<VersionHistoryWindow> steps, Action<VersionHistoryWindow> after)
+    private static void RunVersionWindow(Window owner, AppVersion current, IReadOnlyList<VersionChoice> choices, IReadOnlySet<string>? kept,
+        List<string> opened, Action<VersionHistoryWindow> steps, Action<VersionHistoryWindow> after)
     {
-        var window = new VersionHistoryWindow(current, choices) { Owner = owner, PageOpener = opened.Add };
+        var window = new VersionHistoryWindow(current, choices, kept) { Owner = owner, PageOpener = opened.Add };
         Exception? failure = null;
         window.Dispatcher.BeginInvoke(() =>
         {

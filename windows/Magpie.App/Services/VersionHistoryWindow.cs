@@ -12,6 +12,8 @@ namespace Magpie.App.Services;
 /// Nothing folds and there are no headings; two tags on every line say what it is (New / Current / Old, then
 /// Release / Beta). Three filters (All, Release, Beta) work on the whole list, and one "What's changed" button at
 /// the bottom left opens the release notes of the selected line.
+/// A version whose copy is saved on this PC has the "On this PC" mark at the end of its line, beside the date (design
+/// VP1 revision 2, option A): a mark, not a third tag.
 /// Browsing never installs: only the action button returns a version, and the caller confirms it.
 /// </summary>
 public sealed class VersionHistoryWindow : Window
@@ -31,6 +33,7 @@ public sealed class VersionHistoryWindow : Window
     private readonly Button _changes = new() { Content = VersionWindows.ChangedLink, IsEnabled = false, MinWidth = 130 };
     private readonly TextBlock _changesVersion = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0) };
     private readonly List<Line> _lines = [];
+    private readonly IReadOnlySet<string>? _kept;
     private IReadOnlyList<VersionChoice> _newer = [];
     private IReadOnlyList<VersionChoice> _older = [];
     private Line? _selected;
@@ -40,25 +43,42 @@ public sealed class VersionHistoryWindow : Window
     /// <summary>True when the version the button returned is older than the running one.</summary>
     public bool IsRollback { get; private set; }
     public bool IsBeta { get; private set; }
+    /// <summary>The line the button returned, with what was checked about it; the confirm screen reads it.</summary>
+    public VersionChoice? SelectedChoice { get; private set; }
+    /// <summary>True when the version the button returned has the "On this PC" mark.</summary>
+    public bool SelectedOnThisPc { get; private set; }
+    /// <summary>Every version of the list, whatever the filter shows; the current one is not among them.</summary>
+    public IReadOnlyList<VersionChoice> Choices => [.. _newer, .. _older];
+    /// <summary>When GitHub published the running version, if its release is in the catalogue.</summary>
+    public DateTimeOffset? CurrentPublished { get; set; }
 
     /// <summary>Opens a release page in the browser. The smoke test replaces it, so a test never opens a browser.</summary>
     public Action<string> PageOpener { get; set; } = Ui.OpenExternal;
 
-    public VersionHistoryWindow(UpdateClient client, AppVersion current, UpdateProfile profile, string installKind)
-        : this(current, [], showPin: true)
+    /// <param name="kept">The versions saved on this PC (<see cref="KeptVersions.Versions"/>): their lines get the mark.</param>
+    /// <param name="loaded">
+    /// A catalogue this window already loaded and checked. "Pick a different version" opens the list again with it,
+    /// so GitHub is not asked a second time for the same answer.
+    /// </param>
+    public VersionHistoryWindow(UpdateClient client, AppVersion current, UpdateProfile profile, string installKind,
+        IReadOnlySet<string>? kept = null, IReadOnlyList<VersionChoice>? loaded = null)
+        : this(current, loaded ?? [], showPin: true, kept)
     {
-        Loaded += async (_, _) => await LoadAsync(client, profile, installKind);
+        if (loaded is null) Loaded += async (_, _) => await LoadAsync(client, profile, installKind);
+        else Loaded += (_, _) => { if (Prefer is not null) Refresh(Prefer, keepCurrent: false); };
     }
 
     /// <summary>The same window with an already checked catalogue; used by the native UI smoke tests.</summary>
-    public VersionHistoryWindow(AppVersion current, IReadOnlyList<VersionChoice> choices)
-        : this(current, choices, showPin: false) { }
+    public VersionHistoryWindow(AppVersion current, IReadOnlyList<VersionChoice> choices, IReadOnlySet<string>? kept = null)
+        : this(current, choices, showPin: false, kept) { }
 
-    private VersionHistoryWindow(AppVersion current, IReadOnlyList<VersionChoice> choices, bool showPin)
+    private VersionHistoryWindow(AppVersion current, IReadOnlyList<VersionChoice> choices, bool showPin, IReadOnlySet<string>? kept)
     {
         _current = current;
+        _kept = kept;
         _newer = VersionWindows.Side(choices, current, older: false);
         _older = VersionWindows.Side(choices, current, older: true);
+        CurrentPublished = choices.FirstOrDefault(c => c.Release.Version.CompareTo(current) == 0)?.Release.Published;
         Title = VersionWindows.Title;
         Width = 760; Height = 690; MinWidth = 620; MinHeight = 520;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -87,6 +107,8 @@ public sealed class VersionHistoryWindow : Window
         {
             if (_selected?.Choice is not { } choice || !VersionWindows.Installable(choice)) return;
             Selection = choice.Release;
+            SelectedChoice = choice;
+            SelectedOnThisPc = _selected.OnThisPc;
             IsBeta = choice.Prerelease;
             IsRollback = choice.Release.Version.CompareTo(_current) < 0;
             DialogResult = true;
@@ -110,7 +132,7 @@ public sealed class VersionHistoryWindow : Window
         {
             var pinLabel = new TextBlock { Text = $"Pinned to v{pinned}: automatic checks are paused. Installation always needs your confirmation.",
                 Margin = new Thickness(0, 0, 0, 5), TextWrapping = TextWrapping.Wrap };
-            var clear = new Button { Content = "Resume updates", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10) };
+            var clear = new Button { Content = VersionPicker.ResumeUpdates, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10) };
             clear.SetResourceReference(StyleProperty, "Button.Secondary");
             clear.Click += (_, _) =>
             {
@@ -155,6 +177,8 @@ public sealed class VersionHistoryWindow : Window
     public IReadOnlyList<string> Shown => _lines.Select(l => l.Version).ToList();
     /// <summary>The version of the selected line, or null when no line is selected.</summary>
     public string? SelectedVersion => _selected?.Version;
+    /// <summary>The versions whose line has the "On this PC" mark, top to bottom.</summary>
+    public IReadOnlyList<string> OnThisPcShown => _lines.Where(l => l.OnThisPc).Select(l => l.Version).ToList();
 
     public void SelectFilter(int index)
     {
@@ -185,6 +209,7 @@ public sealed class VersionHistoryWindow : Window
         {
             var releases = await client.ListVersionsAsync(_current, _lifetime.Token);
             var others = releases.Where(r => r.Info.Version.CompareTo(_current) != 0).ToList();
+            CurrentPublished = releases.Where(r => r.Info.Version.CompareTo(_current) == 0).Select(r => r.Info.Published).FirstOrDefault() ?? CurrentPublished;
             using var gate = new SemaphoreSlim(4);
             var pending = others.Select(async release =>
             {
@@ -257,6 +282,8 @@ public sealed class VersionHistoryWindow : Window
     private void ShowSelection()
     {
         Selection = null;
+        SelectedChoice = null;
+        SelectedOnThisPc = false;
         var line = _selected;
         var choice = line?.Choice;
         var current = line is { IsCurrent: true };
@@ -272,7 +299,7 @@ public sealed class VersionHistoryWindow : Window
     }
 
     /// <summary>A small rounded tag: New / Current / Old, Release / Beta, Latest.</summary>
-    private static Border Chip(string words, string? background, string border, string foreground, double width = double.NaN, bool bold = false)
+    internal static Border Chip(string words, string? background, string border, string foreground, double width = double.NaN, bool bold = false)
     {
         var text = new TextBlock { Text = words, FontSize = 12, FontWeight = bold ? FontWeights.Bold : FontWeights.SemiBold,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -284,9 +311,41 @@ public sealed class VersionHistoryWindow : Window
         return chip;
     }
 
+    /// <summary>The first tag of a line or a card: New (accent), Current (yellow) or Old (grey), all the same width.</summary>
+    internal static Border FirstTag(string tag) =>
+        tag == VersionWindows.CurrentTag
+            ? Chip(tag, "Brush.Version.Current.Tag", "Brush.Version.Current.Border", "Brush.Version.Current.TagText", width: 66, bold: true)
+            : tag == VersionWindows.NewTag
+                ? Chip(tag, "Brush.Accent.Subtle", "Brush.Accent", "Brush.Accent.Text", width: 66, bold: true)
+                : Chip(tag, null, "Brush.Text.Secondary", "Brush.Text.Secondary", width: 66, bold: true);
+
+    /// <summary>The second tag: Release (green) or Beta (amber).</summary>
+    internal static Border ChannelTag(bool beta) => beta
+        ? Chip(VersionWindows.ChannelTag(true), null, "Brush.Warning", "Brush.Warning")
+        : Chip(VersionWindows.ChannelTag(false), null, "Brush.Success", "Brush.Success");
+
+    /// <summary>
+    /// The "On this PC" mark: a small PC with a tick and the plain words. It is not a tag (no outline, no fill), so a
+    /// line keeps its two tags. Pointing at it says what it means.
+    /// </summary>
+    private static StackPanel OnThisPcMark(AppVersion version)
+    {
+        var picture = new IconChip { Icon = "onthispc", Size = 16, Plain = true };
+        picture.SetResourceReference(IconChip.StrokeProperty, "Brush.Accent.Text");
+        var words = new TextBlock { Text = VersionPicker.OnThisPc, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+        words.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Body");
+        // A transparent background makes the whole mark answer to the pointer, not only its letters.
+        var mark = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
+            Background = System.Windows.Media.Brushes.Transparent, Tag = VersionPicker.OnThisPc, ToolTip = VersionPicker.OnThisPcTip(version) };
+        ToolTipService.SetShowDuration(mark, 20000);
+        mark.Children.Add(picture); mark.Children.Add(words);
+        return mark;
+    }
+
     /// <summary>
     /// One line of the list, 36 high: its round selector, two tags (New / Current / Old, then Release / Beta),
-    /// the version and its date. The current version's own line has no version to install.
+    /// the version, the "On this PC" mark when a copy is saved here, and its date. The current version's own line
+    /// has no version to install.
     /// </summary>
     private sealed class Line
     {
@@ -299,11 +358,14 @@ public sealed class VersionHistoryWindow : Window
         public string Page { get; }
         public RadioButton Pick { get; }
         public Border Row { get; }
+        /// <summary>True when the line has the "On this PC" mark.</summary>
+        public bool OnThisPc { get; }
 
         /// <summary>A newer or an older version.</summary>
         public Line(VersionHistoryWindow window, VersionChoice choice, bool older, bool latest)
             : this(window, choice.Release.Version, choice.Prerelease, VersionWindows.Tag(older), latest,
-                VersionWindows.Note(choice), VersionWindows.Date(choice), VersionWindows.Line(choice, older, latest))
+                VersionWindows.Note(choice), VersionWindows.Date(choice), VersionWindows.Line(choice, older, latest),
+                VersionPicker.ShowsMark(choice, window._kept))
         {
             Choice = choice; Older = older;
             Page = VersionWindows.Page(choice.Release);
@@ -311,25 +373,23 @@ public sealed class VersionHistoryWindow : Window
 
         /// <summary>The current version, in its place between the newer and the older ones.</summary>
         public Line(VersionHistoryWindow window, AppVersion current)
-            : this(window, current, current.IsPrerelease, VersionWindows.CurrentTag, latest: false, note: "", date: "", VersionWindows.CurrentLine(current))
+            : this(window, current, current.IsPrerelease, VersionWindows.CurrentTag, latest: false, note: "", date: "", VersionWindows.CurrentLine(current), onThisPc: false)
         {
             IsCurrent = true;
             Page = VersionWindows.ReleasePage(current);
             Mark(false);
         }
 
-        private Line(VersionHistoryWindow window, AppVersion version, bool beta, string tag, bool latest, string note, string date, string spoken)
+        private Line(VersionHistoryWindow window, AppVersion version, bool beta, string tag, bool latest, string note, string date, string spoken, bool onThisPc)
         {
             Version = version.ToString();
             Page = "";
+            OnThisPc = onThisPc;
+            spoken = VersionPicker.Spoken(spoken, onThisPc);
             var tags = new StackPanel { Orientation = Orientation.Horizontal };
-            tags.Children.Add(tag == VersionWindows.CurrentTag
-                ? Chip(tag, "Brush.Version.Current.Tag", "Brush.Version.Current.Border", "Brush.Version.Current.TagText", width: 66, bold: true)
-                : tag == VersionWindows.NewTag
-                    ? Chip(tag, "Brush.Accent.Subtle", "Brush.Accent", "Brush.Accent.Text", width: 66, bold: true)
-                    : Chip(tag, null, "Brush.Text.Secondary", "Brush.Text.Secondary", width: 66, bold: true));
+            tags.Children.Add(FirstTag(tag));
             tags.Children.Add(new TextBlock { Text = "v" + Version, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-            tags.Children.Add(beta ? Chip(VersionWindows.ChannelTag(true), null, "Brush.Warning", "Brush.Warning") : Chip(VersionWindows.ChannelTag(false), null, "Brush.Success", "Brush.Success"));
+            tags.Children.Add(ChannelTag(beta));
             if (latest) tags.Children.Add(Chip("Latest", null, "Brush.Accent", "Brush.Accent.Text"));
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             words.Children.Add(tags);
@@ -337,13 +397,24 @@ public sealed class VersionHistoryWindow : Window
             Pick = new RadioButton { GroupName = "MagpieVersions", Content = words, VerticalContentAlignment = VerticalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 0, 0, 0), Tag = Version };
             AutomationProperties.SetName(Pick, note.Length > 0 ? spoken + ". " + note : spoken);
+            if (onThisPc) AutomationProperties.SetHelpText(Pick, VersionPicker.OnThisPcTip(version));
             Pick.SetResourceReference(ForegroundProperty, "Brush.Text.Primary");
             Pick.Checked += (_, _) => window.Select(this);
             var when = new TextBlock { Text = date, FontSize = 13, Width = 92, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             when.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
-            var row = new DockPanel { LastChildFill = true };
-            DockPanel.SetDock(when, Dock.Right);
+            // The selector with the tags takes the room that is left; the mark and the date stand at the end of the line.
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(when, 2);
             row.Children.Add(when); row.Children.Add(Pick);
+            if (onThisPc)
+            {
+                var mark = OnThisPcMark(version);
+                Grid.SetColumn(mark, 1);
+                row.Children.Add(mark);
+            }
             Row = new Border { Child = row, MinHeight = LineHeight, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 0, 4), Tag = Version };
             Mark(false);

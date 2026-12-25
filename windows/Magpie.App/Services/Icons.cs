@@ -52,6 +52,8 @@ public static class Icons
         ["unread"] = new("Mark unread", "M4 6h16v12H4z M4 7l8 6 8-6 M19 4h.01", "#1D4ED8", "#DBEAFE", "#BFDBFE", "#1E3A8A"),
         ["summarise"] = new("Summarise", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", "#6D28D9", "#EDE9FE", "#DDD6FE", "#4C1D95"),
         ["update"] = new("Updates", "M12 4v11 M7 10l5 5 5-5 M5 20h14", "#15803D", "#DCFCE7", "#BBF7D0", "#14532D"),
+        // Design VP1 revision 2: a version whose copy is saved on this PC — a screen on its stand, with a tick.
+        ["onthispc"] = new("On this PC", "M3 4h18v12H3z M8 21h8 M12 16v5 M8.5 10l2.5 2.5 4.5-5", "#0F766E", "#CCFBF1", "#99F6E4", "#134E4A"),
         ["sync"] = new("Sync", "M20 11a8 8 0 1 0-2 6 M20 5v6h-6", "#1D4ED8", "#DBEAFE", "#BFDBFE", "#1E3A8A"),
         ["received"] = new("Received", "M12 4v11 M7 10l5 5 5-5 M5 20h14", "#15803D", "#DCFCE7", "#BBF7D0", "#14532D"),
         ["sending"] = new("Sending", "M4 12l16-8-6 16-3-7z", "#C2410C", "#FFEDD5", "#FED7AA", "#7C2D12"),
