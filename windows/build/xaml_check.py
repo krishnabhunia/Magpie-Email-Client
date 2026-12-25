@@ -859,11 +859,12 @@ class Checker:
 
     @staticmethod
     def is_solid(n: Node) -> bool:
-        """A brush without Opacity, or with one of 1 or more. A value that is not a number is not solid."""
-        try:
-            return float((n.attr("Opacity") or "1").strip()) >= 1.0   # nan compares False, so it is reported
-        except ValueError:
-            return False
+        """A brush without Opacity, or with one of 1 or more. A value that is not a plain number is not solid."""
+        v = n.attr("Opacity")
+        if v is None:
+            return True
+        # only what WPF reads as a plain number: Python's float() also takes "1_0", "inf" and full-width digits
+        return bool(re.fullmatch(r"\s*\+?(?:[0-9]+\.?[0-9]*|\.[0-9]+)\s*", v)) and float(v) >= 1.0
 
     def check_theme_contrast(self):
         for name in ("Light.xaml", "Dark.xaml"):
@@ -913,7 +914,72 @@ class Checker:
     # inside a control the code writes a bare `ForegroundProperty`.
     RX_CODE_WORDS = re.compile(r"(?:\b(\w+)\.)?\b(?:Foreground|Stroke)(?:Property\s*,|\s*=(?![=>]))")
     RX_CODE_KEY = re.compile(r"\"(Brush\.[A-Za-z0-9.]+)\"")
-    RX_CODE_NEW = re.compile(r"\bnew\s+(?:\w+\.)*(\w+)\s*[({]")
+    # what stands in front of the `{` of an object initializer: `new [Ns.]Type`, `new Type(args)`, `Type name = new()`
+    RX_CODE_MADE = re.compile(r"(?:\bnew\s+(?:\w+\.)*(\w+)\s*(?:\([^()]*\))?|\b(\w+)\??\s+\w+\s*=\s*new\s*\(\s*\))\s*$")
+    RX_CODE_COMPARED_BEFORE = re.compile(r"(?:==|!=|\bis)\s*$")
+    RX_CODE_COMPARED_AFTER = re.compile(r"\s*(?:==|!=)")
+
+    @staticmethod
+    def code_text_end(line: str, i: int) -> int:
+        """`i` stands on the first quote of a string or char literal; the index just after its end (or len(line))."""
+        n = len(line)
+        if line[i] == "'":                                    # 'x' or '\x'
+            j = i + 1
+            if j < n and line[j] == "\\":
+                j += 1
+            j = line.find("'", j + 1)
+            return n if j < 0 else j + 1
+        run = len(line[i:]) - len(line[i:].lstrip('"'))
+        if run >= 3:                                          # raw string: ends with the same run of quotes
+            j = line.find('"' * run, i + run)
+            return n if j < 0 else j + run
+        verbatim = "@" in line[max(0, i - 2):i]               # @"…" / $@"…" / @$"…": "" is the only escape
+        j = i + 1
+        while j < n:
+            if line[j] == '"':
+                if verbatim and line[j + 1:j + 2] == '"':
+                    j += 2
+                    continue
+                return j + 1
+            if line[j] == "\\" and not verbatim:
+                j += 1
+            j += 1
+        return n
+
+    @classmethod
+    def code_spans(cls, line: str):
+        """(end of the code = start of a // comment, [(start, end) of every string and char literal])."""
+        spans, i = [], 0
+        while i < len(line):
+            c = line[i]
+            if c in "\"'":
+                j = cls.code_text_end(line, i)
+                spans.append((i, j))
+                i = j
+                continue
+            if c == "/" and line[i + 1:i + 2] == "/":
+                return i, spans
+            i += 1
+        return len(line), spans
+
+    @classmethod
+    def initializer_type(cls, line: str, pos: int, spans) -> str | None:
+        """The type whose `{ … }` initializer encloses `pos` on this line; None when there is none."""
+        stack, i = [], 0
+        while i < pos:
+            span = next((s for s in spans if s[0] == i), None)
+            if span:
+                i = span[1]
+                continue
+            if line[i] in "([{":
+                stack.append(i)
+            elif line[i] in ")]}" and stack:
+                stack.pop()
+            i += 1
+        if not stack or line[stack[-1]] != "{":
+            return None
+        m = cls.RX_CODE_MADE.search(line[:stack[-1]])
+        return (m.group(1) or m.group(2)) if m else None
 
     @staticmethod
     def is_word_prop(name: str | None) -> bool:
@@ -960,17 +1026,13 @@ class Checker:
     def code_value(line: str, start: int) -> str:
         """The value written after `ForegroundProperty,` or `Foreground =`: up to the end of that argument or
         statement on the same line. `a ? "K1" : "K2"` is one value; the next argument or property is not part of it."""
-        depth, i, quoted = 0, start, False
+        depth, i = 0, start
         while i < len(line):
             c = line[i]
-            if quoted:
-                if c == "\\":
-                    i += 1
-                elif c == '"':
-                    quoted = False
-            elif c == '"':
-                quoted = True
-            elif c in "([{":
+            if c in "\"'":
+                i = Checker.code_text_end(line, i)
+                continue
+            if c in "([{":
                 depth += 1
             elif c in ")]}":
                 depth -= 1
@@ -989,13 +1051,26 @@ class Checker:
                     continue
                 fp = os.path.join(root, f)
                 for i, line in enumerate(self.read_cs(fp).splitlines(), 1):
+                    if "Foreground" not in line and "Stroke" not in line:
+                        continue
+                    end, spans = self.code_spans(line)
+                    line = line[:end]                          # a comment is not code
                     for m in self.RX_CODE_WORDS.finditer(line):
-                        # ProgressBar.ForegroundProperty / Slider.ForegroundProperty, and Foreground = … in
-                        # `new ProgressBar { … }`, is the filled part of a bar
-                        made = self.RX_CODE_NEW.findall(line[:m.start()])
-                        if m.group(1) in self.BAR_TYPES or (made and made[-1] in self.BAR_TYPES):
+                        if any(a < m.start() < b for a, b in spans):
+                            continue                           # the words stand inside a string
+                        # ProgressBar.ForegroundProperty / Slider.ForegroundProperty is the filled part of a bar ...
+                        if m.group(1) in self.BAR_TYPES:
                             continue
-                        for key in self.RX_CODE_KEY.findall(self.code_value(line, m.end())):
+                        # ... and so is a bare `Foreground = …` directly in the braces of `new ProgressBar { … }`
+                        if (m.group(1) is None and "Property" not in m.group(0)
+                                and self.initializer_type(line, m.start(), spans) in self.BAR_TYPES):
+                            continue
+                        value = self.code_value(line, m.end())
+                        for k in self.RX_CODE_KEY.finditer(value):
+                            key = k.group(1)
+                            if (self.RX_CODE_COMPARED_BEFORE.search(value[:k.start()])
+                                    or self.RX_CODE_COMPARED_AFTER.match(value[k.end():])):
+                                continue                       # only compared with, not used as the colour
                             if key in self.FILL_ONLY:
                                 self.report("theme-role", fp, i,
                                             f"'{key}' is a fill that carries white words: as the colour of words or icons it "

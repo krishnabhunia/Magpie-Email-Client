@@ -727,10 +727,14 @@ A third group of six read that last commit. It found one fault in it, fixed in t
 seeing `ForegroundProperty` written without a class name in front (12 lines of the app write it so). The check now
 also reads a key chosen with `? :` and `Foreground = …`, and an Opacity as a number. And the numbers of the sidebar
 take the new theme's colour at once when the theme changes (`NavItem.KeepCounts`): until the new count arrived, the
-digits of the folded sidebar's badge stood on the other theme's badge colour (1.0 to 2.7).
+digits of the folded sidebar's badge stood on the other theme's badge colour (1.0 to 3.5).
+A last pair read that commit and found the new reading of code too eager in one place: a progress bar's own colour
+was reported when `Margin = new Thickness(…)` stood before it in the braces, which is how the app writes its bars.
+Fixed in the same PR, with a comment, a compared key and a char literal no longer misread.
 Known and left (none made worse by step 1; suggested as a separate task): the LinkedIn and Facebook links in
 Settings → About keep their brand blues (2.8 and 3.8 in Dark); the status bar's words in the Colourful look use the
-icon set's green and amber (4.2 in Light); two Mac dialogs write a problem line in a fixed orange or red (2.3 and 4.0
+icon set's green and amber (4.2 in Light), and so does the unread number beside a folder (a folder of your own 4.3,
+Archive 4.49 on the sidebar in Light; 3.9 and 4.1 under the pointer); two Mac dialogs write a problem line in a fixed orange or red (2.3 and 4.0
 on white). Outside both checks by rule: greyed-out words (`Brush.Text.Disabled`, 2.2 to 3.0), the colours the user
 chose, and the coloured icons.
 Not verified: nobody has seen the new colours in the running app (cloud session, no screen). The Windows smoke test
