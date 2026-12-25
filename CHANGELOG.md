@@ -9,13 +9,18 @@
 
 ## 28.0.0 (26 Dec 2026)
 ### New
-- **A new look, first part: the colours ("Clear desk").** Magpie's teal and cream give way to one indigo on a soft grey desk. The list and the open email are white panes; the sidebar, the title bar and the status bar have the desk's grey. The dark theme gets the same family: blue-grey panes on a darker desk, with a lighter indigo for links.
+- **A new look, first part: the colours ("Clear desk").** Magpie's teal and cream give way to one indigo on a soft grey desk. The list and the open email are white panes on it; the title bar has the desk's grey, and the sidebar and the status bar are one shade away from it. The dark theme gets the same family: blue-grey panes on a darker desk, with a lighter indigo for links.
 - **The title bar is light in the light theme.** It has the desk's colour where the black bar was, and stays dark in the dark theme. The bar of the compose window follows it. The bar with the actions for ticked emails and the Undo strip stay dark in both themes, so they stand out from the list above them.
 - **AI has its own violet.** Buttons, labels and cards that use AI were a purple close to the new indigo; they are now violet, so mail actions and AI still look different at a glance.
 - **Every part of Magpie has the new colours:** an open email (links, the Details card, initials), the compose editor, the signature editor, the Office file preview and the start-up screen. The colours inside an email itself are not touched.
-- **Easier to read.** The text colours are checked against the backgrounds they stand on, in light and in dark, each time Magpie is built: the main text has a contrast of at least 7 to 1 and other words at least 4.5 to 1. The faintest grey, used for dates and counts, is darker than it was, and so is the count of a folder with nothing new. The red button, a link under the pointer and the headings of the AI cards each have a colour of their own that can be read in the dark theme. The colours you chose yourself and the coloured icons are not part of this check.
-- **Not changed in this step:** the colours you gave your accounts, tags and calendars, the coloured icons and sender initials, the fonts, sizes and spacing, and where things are. The next steps of the new look bring the new fonts and sizes, the floating panes, the search box in the title bar and the motion.
+- **Easier to read.** Words stand out more from their background, in light and in dark: the main text has a contrast of at least 7 to 1 and other words at least 4.5 to 1. The faintest grey, used for dates and counts, stands out more than it did (darker in light, lighter in dark), and so does the count of a folder with nothing new. The red button, a link under the pointer and the headings of the AI cards each have a colour of their own that can be read in the dark theme. This does not cover the greyed-out words of a button or choice that is switched off, the colours you chose yourself, the coloured icons, or a link shown in a company's own colour.
+- **Not changed in this step:** the colours you gave your accounts, tags and calendars, the coloured icons and the sender initials in the list, the fonts, sizes and spacing, and where things are. The next steps of the new look bring the new fonts and sizes, the floating panes, the search box in the title bar and the motion.
 - **Mac:** the same colours. In the dark appearance the words of the **Update to…** button are dark on its light green, and **Undo** and **Send now** on the "Sending…" bar have a colour that can be read on it.
+### Fixed
+- **Dark theme: the unread number on a folder icon can be read** when the sidebar is folded to icons. It was white on a pale badge.
+- **Dark theme: a signature inside a quoted email can be read** while you write a reply or a forward. It was light grey on the white quote.
+- **Dark theme: links in the Message security window** have the link colour of an open email. They were a dark blue on the dark page.
+- **Dark theme: the "Bcc" mark** in the list of emails with one person, and the words on the Update button while an update downloads, are easier to read.
 
 ## 27.1.0 (25 Dec 2026)
 <!-- closes: #130 -->

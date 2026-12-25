@@ -37,7 +37,7 @@
           <SolidColorBrush x:Key="Magpie.Toast" Color="#E9EBF0" />
           <SolidColorBrush x:Key="Magpie.ToastText" Color="#1B1F27" />
           <SolidColorBrush x:Key="Magpie.ToastLink" Color="#3350C4" />
-          <SolidColorBrush x:Key="Magpie.Error" Color="#EA7268" />
+          <SolidColorBrush x:Key="Magpie.Error" Color="#ED7D74" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>

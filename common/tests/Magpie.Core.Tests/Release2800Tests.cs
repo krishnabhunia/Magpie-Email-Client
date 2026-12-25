@@ -152,6 +152,29 @@ public sealed class Release2800Tests
         Assert.True(Contrast(words, surface) >= least);
     }
 
+    [Fact]
+    public void A_signature_inside_a_quoted_email_can_be_read_on_the_white_quote_card_of_the_dark_editor()
+    {
+        // The dark editor shows a quoted email on a white card. A signature inside it had the light grey of the dark
+        // page (2.3 to 1 on white): replying to an email written in Magpie showed it.
+        var page = EditorPage.Html;
+        Assert.Contains("html.dark .magpie-quote{background:#fff;", page);
+        Assert.Contains("html.dark .magpie-quote .magpie-signature{color:#5A6270}", page);
+        Assert.True(page.IndexOf("html.dark .magpie-quote .magpie-signature{", StringComparison.Ordinal)
+            > page.IndexOf("html.dark .magpie-signature{", StringComparison.Ordinal), "the rule for the quote comes after the general one");
+        Assert.True(Contrast("#5A6270", "#FFFFFF") >= 4.5);
+        Assert.Contains("html.dark .magpie-quote .magpie-signature{color:#5A6270}", EditorPage.ForMac);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_link_on_the_page_has_a_colour_the_secure_message_window_can_ask_for(bool dark)
+    {
+        Assert.Equal(Colours(Page(dark))["link"], HtmlRenderer.LinkColour(dark));
+        Assert.True(Contrast(HtmlRenderer.LinkColour(dark), HtmlRenderer.PageColour(dark)) >= 4.5);
+    }
+
     private static string WordPage(bool dark)
     {
         using var file = new MemoryStream();
@@ -188,18 +211,19 @@ public sealed class Release2800Tests
     [Fact]
     public void The_chips_for_a_delete_date_stand_on_the_soft_red_and_amber_of_the_theme()
     {
-        // The list shows the same chips with the theme's own colours; an open email must not keep the old ones.
+        // In Light the chips stand on the theme's soft red and amber, as in the list; in Dark on a tint of the theme's red.
+        // Their words keep the page's own reds and ambers (Release500Tests).
         var light = Page(false);
         Assert.Contains("--ddsoonbg:#FCEBEA", light);
         Assert.Contains("--ddweeksbg:#FDF3DF", light);
         Assert.DoesNotContain("#FBE9E7", light, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("#FDF1DC", light, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("--ddsoonbg:rgba(234,114,104,.16)", Page(true));
+        Assert.Contains("--ddsoonbg:rgba(237,125,116,.16)", Page(true));
     }
 
     [Theory]
     [InlineData(false, "#B3261E")]
-    [InlineData(true, "#EA7268")]
+    [InlineData(true, "#ED7D74")]
     public void Red_words_on_the_page_of_an_email_can_be_read(bool dark, string red)
     {
         var failed = new RenderMessage { Row = Msg(1, "").Row, LoadError = "The server did not answer.", Expanded = true };

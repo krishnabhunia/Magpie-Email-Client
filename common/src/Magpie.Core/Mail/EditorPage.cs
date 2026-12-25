@@ -47,6 +47,7 @@ html.dark a{color:#9DAEFF}
 html.dark .magpie-quote{background:#fff;color:#2A303B;border-radius:8px;padding:8px 12px}
 html.dark .magpie-quote blockquote{border-left-color:#DFE3EA;color:#5A6270}
 html.dark .magpie-quote a{color:#3350C4}
+html.dark .magpie-quote .magpie-signature{color:#5A6270}
 #ed.quote-folded .magpie-quote > :not(:first-child){display:none}
 #ed.quote-folded .magpie-quote{border-bottom:1px dashed #B7BEC5;padding-bottom:6px}
 #ed.quote-folded .magpie-quote::after{content:'Quoted message collapsed';display:block;color:#6D7881;font:12px/1.5 system-ui,sans-serif}

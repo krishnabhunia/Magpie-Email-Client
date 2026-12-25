@@ -173,12 +173,15 @@ public static class HtmlRenderer
     private static readonly Palette LightPalette = new("#FFFFFF", "#1B1F27", "#2A303B", "#5A6270", "#E8EBF1", "#F1F3F8", "#DFE3EA", "#FFFFFF",
         "#3B5BDB", "#3350C4", "#E7ECFB", "#3350C4", "#EDE5FB", "#5A32A3", "#B3261E", "#C2C8D4");
     private static readonly Palette DarkPalette = new("#1E2128", "#E9EBF0", "#D8DCE4", "#A3AAB6", "#2B3039", "#262A33", "#353B47", "#262A33",
-        "#4760D8", "#9DAEFF", "#262C45", "#9DAEFF", "#2E2548", "#C9B8F8", "#EA7268", "#3A404C");
+        "#4760D8", "#9DAEFF", "#262C45", "#9DAEFF", "#2E2548", "#C9B8F8", "#ED7D74", "#3A404C");
 
     /// <summary>The page's own background, light or dark: what the host shows behind the page while it loads.</summary>
     public static string PageColour(bool dark) => (dark ? DarkPalette : LightPalette).Page;
     /// <summary>The colour of headings and names on the page.</summary>
     public static string InkColour(bool dark) => (dark ? DarkPalette : LightPalette).Ink;
+
+    /// <summary>The colour of a link on the page, light or dark.</summary>
+    public static string LinkColour(bool dark) => (dark ? DarkPalette : LightPalette).Link;
 
     private static string FrameStyle(Palette p) =>
         "html,body{margin:0;padding:0;overflow:hidden}body{font:13.5px/1.6 'IBM Plex Sans','Segoe UI',sans-serif;color:" + p.Body + ";word-wrap:break-word;overflow-wrap:anywhere}" +
@@ -202,7 +205,7 @@ public static class HtmlRenderer
             <style>
             """);
         sb.Append($":root{{--accent:{p.Accent};--ink:{p.Ink};--muted:{p.Muted};--line:{p.Line};--bg:{p.Soft};--page:{p.Page};--border:{p.Border};--btn:{p.Button};--link:{p.Link};--avbg:{p.AvBg};--avfg:{p.AvFg};--mebg:{p.MeBg};--mefg:{p.MeFg}}}\n");
-        sb.Append(dark ? ":root{--ddsoon:#F28B82;--ddsoonbg:rgba(234,114,104,.16);--ddweeks:#F0B35A;--ddweeksbg:rgba(240,179,90,.14)}\n"
+        sb.Append(dark ? ":root{--ddsoon:#F28B82;--ddsoonbg:rgba(237,125,116,.16);--ddweeks:#F0B35A;--ddweeksbg:rgba(240,179,90,.14)}\n"
                        : ":root{--ddsoon:#B3261E;--ddsoonbg:#FCEBEA;--ddweeks:#9A5B00;--ddweeksbg:#FDF3DF}\n");
         sb.Append($"html{{scrollbar-color:{p.Scroll} {p.Page}}}\n");
         sb.Append("""

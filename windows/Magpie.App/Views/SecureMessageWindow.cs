@@ -152,10 +152,11 @@ public static class SecureMessageWindow
                 core.DownloadStarting += (_, e) => { e.Cancel = true; e.Handled = true; };
                 core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
                 var safe = HtmlRenderer.SanitizeBody(body.Html, MimeText.InlineImages(result.Message), allowRemote: false, logFailure: false).html;
-                // The same ink and page as an open email (design UX1): this page cannot read the theme files either.
+                // The same ink and page as an open email, and in Dark its link colour (the browser's own blue cannot be read on
+                // the dark page; in Light an open email keeps that blue too). Design UX1: this page cannot read the theme files.
                 var colors = "color:" + HtmlRenderer.InkColour(ThemeManager.IsDark) + ";background:" + HtmlRenderer.PageColour(ThemeManager.IsDark);
                 html = Encoding.UTF8.GetBytes("<!doctype html><html><head><meta charset=\"utf-8\"><style>body{font:15px system-ui;padding:18px;overflow-wrap:anywhere;" + colors
-                    + "}img{max-width:100%}a{pointer-events:none}</style></head><body>" + safe + "</body></html>");
+                    + "}img{max-width:100%}a{pointer-events:none" + (ThemeManager.IsDark ? ";color:" + HtmlRenderer.LinkColour(true) : "") + "}</style></head><body>" + safe + "</body></html>");
                 core.Navigate(DocumentUri);
             }
             catch { PlainFallback(); }

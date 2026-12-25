@@ -44,7 +44,7 @@
     <SolidColorBrush x:Key="Brush.Toggle.Off" Color="#4A5160" />
 
     <!-- Brush.Danger is for red words and marks (too light for white words); Brush.Danger.Fill (with .Hover / .Pressed) is the red button -->
-    <SolidColorBrush x:Key="Brush.Danger" Color="#EA7268" />
+    <SolidColorBrush x:Key="Brush.Danger" Color="#ED7D74" />
     <SolidColorBrush x:Key="Brush.Danger.Fill" Color="#B93F36" />
     <SolidColorBrush x:Key="Brush.Danger.Hover" Color="#C2453B" />
     <SolidColorBrush x:Key="Brush.Danger.Pressed" Color="#A0362E" />
@@ -65,7 +65,9 @@
     <SolidColorBrush x:Key="Brush.Update.Ready.Text" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Update.Error.Background" Color="#D99A22" />
     <SolidColorBrush x:Key="Brush.Update.Error.Text" Color="#2A1B00" />
-    <SolidColorBrush x:Key="Brush.Update.Fill" Color="#9922C55E" />
+    <!-- Less of the green than in Light: the light words over it while an update downloads need 4.5 -->
+    <SolidColorBrush x:Key="Brush.Update.Fill" Color="#8022C55E" />
+    <SolidColorBrush x:Key="Brush.RailBadge.Text" Color="#15171C" />
     <SolidColorBrush x:Key="Brush.Update.Dot" Color="#4ADE80" />
     <SolidColorBrush x:Key="Brush.Badge.Local.Background" Color="#3A2F18" />
     <SolidColorBrush x:Key="Brush.Badge.Local.Text" Color="#E2B04A" />

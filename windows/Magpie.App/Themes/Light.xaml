@@ -54,7 +54,7 @@
 
     <SolidColorBrush x:Key="Brush.Success" Color="#256B42" />
     <SolidColorBrush x:Key="Brush.Success.Subtle" Color="#E4F3EA" />
-    <SolidColorBrush x:Key="Brush.Warning" Color="#8A5A0C" />
+    <SolidColorBrush x:Key="Brush.Warning" Color="#87580B" />
     <SolidColorBrush x:Key="Brush.Warning.Subtle" Color="#FDF3DF" />
     <SolidColorBrush x:Key="Brush.Info.Subtle" Color="#E9EEFB" />
     <!-- The Update button in the title bar (design UB1). The bar is light in this theme since UX1, so its border and words are dark. -->
@@ -68,6 +68,9 @@
     <SolidColorBrush x:Key="Brush.Update.Error.Background" Color="#D99A22" />
     <SolidColorBrush x:Key="Brush.Update.Error.Text" Color="#2A1B00" />
     <SolidColorBrush x:Key="Brush.Update.Fill" Color="#9922C55E" />
+    <!-- The unread number on a folder icon while the sidebar is folded: its badge takes the folder's own colour, which is
+         dark in Light and light in Dark, so the digits go the other way -->
+    <SolidColorBrush x:Key="Brush.RailBadge.Text" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Update.Dot" Color="#15803D" />
     <SolidColorBrush x:Key="Brush.Badge.Local.Background" Color="#FCEBD2" />
     <SolidColorBrush x:Key="Brush.Badge.Local.Text" Color="#8A4A00" />

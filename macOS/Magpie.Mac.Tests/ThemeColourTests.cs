@@ -50,6 +50,7 @@ public partial class HeadlessTests
     [InlineData("Magpie.Accent", "Magpie.Pane", 4.5)]
     [InlineData("Magpie.Accent", "Magpie.Sidebar", 4.5)]
     [InlineData("Magpie.Accent", "Magpie.TopBar", 4.5)]
+    [InlineData("Magpie.Accent", "Magpie.AccentSoft", 4.5)]       // a link on a soft accent box
     [InlineData("Magpie.Error", "Magpie.Pane", 4.5)]
     [InlineData("Magpie.ToastText", "Magpie.Toast", 7)]
     [InlineData("Magpie.ToastLink", "Magpie.Toast", 4.5)]        // Undo, Send now, the group button, the cross
@@ -82,6 +83,10 @@ public partial class HeadlessTests
             var links = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("onToast")).ToList();
             Assert.NotEmpty(links);
             Assert.All(links, b => Assert.Contains("link", b.Classes));
+            // The colour they really get: the toast's own link colour, not the panes' (the style must come after Button.link).
+            var theme = window.ActualThemeVariant;
+            Assert.All(links, b => Assert.Equal(MacColour("Magpie.ToastLink", theme), Assert.IsAssignableFrom<ISolidColorBrush>(b.Foreground).Color));
+            Assert.All(links, b => Assert.NotEqual(MacColour("Magpie.Accent", theme), Assert.IsAssignableFrom<ISolidColorBrush>(b.Foreground).Color));
         }
         finally { window.Close(); }
     }

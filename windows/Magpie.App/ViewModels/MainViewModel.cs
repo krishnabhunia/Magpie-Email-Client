@@ -264,9 +264,10 @@ public sealed class TagChip
     public static TagChip For(string name) => Plain(name, Colors.TryGetValue(name, out var c) ? c : "#14606E");
 
     /// <summary>A mark in a colour of its own (design PE1: the folder and "Bcc" marks of a person row).</summary>
-    public static TagChip Plain(string name, string colour)
+    public static TagChip Plain(string name, string colour, string? darkColour = null)
     {
-        var hex = Icons.ForTheme(colour);
+        // darkColour: for a mark of the app's own whose lightened colour is too faint on its tint in the dark theme.
+        var hex = Icons.Dark && darkColour != null ? darkColour : Icons.ForTheme(colour);
         var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
         var bg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(Icons.Dark ? (byte)0x2E : (byte)0x24, color.R, color.G, color.B));
         bg.Freeze();

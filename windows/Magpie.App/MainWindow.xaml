@@ -325,7 +325,7 @@
                                                 <Grid HorizontalAlignment="Left">
                                                     <svc:IconChip Icon="{Binding IconKey}" Size="24" />
                                                     <Border Style="{StaticResource RailBadge}" Background="{Binding CountBrush}">
-                                                        <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Center"  ty:Typography.Role="folderCount" />
+                                                        <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.RailBadge.Text}" VerticalAlignment="Center" HorizontalAlignment="Center"  ty:Typography.Role="folderCount" />
                                                     </Border>
                                                 </Grid>
                                                 <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource WideOnly.Text}"  ty:Typography.Role="folder" />
@@ -451,7 +451,7 @@
                                                                 <Grid Grid.Column="1" HorizontalAlignment="Left">
                                                                     <svc:IconChip Icon="{Binding IconKey}" Size="21" />
                                                                     <Border Style="{StaticResource RailBadge}" Background="{Binding CountBrush}">
-                                                                        <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Center"  ty:Typography.Role="folderCount" />
+                                                                        <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.RailBadge.Text}" VerticalAlignment="Center" HorizontalAlignment="Center"  ty:Typography.Role="folderCount" />
                                                                     </Border>
                                                                 </Grid>
                                                                 <TextBlock Grid.Column="2" Text="{Binding Label}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ty:Typography.Role="folder">

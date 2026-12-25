@@ -806,6 +806,8 @@ class Checker:
     # (words, surface, least contrast). 4.5 is the least for words (WCAG AA); the pairs marked 7 are the main reading
     # text. 3.0 is only for a mark that is not words (the dot on the Update button). No pair of words is allowed less
     # than 4.5: where the faintest grey cannot reach it on a surface, that place uses Text.Secondary instead.
+    # Not in the table, on purpose: the words of a control that is switched off (Brush.Text.Disabled), and every colour
+    # that comes from code (the user's own colours, Icons.cs).
     THEME_PAIRS = [
         ("Text.Primary", "Card.Background", 7), ("Text.Body", "Card.Background", 7), ("Text.Secondary", "Card.Background", 4.5),
         ("Text.Tertiary", "Card.Background", 4.5), ("Text.Primary", "Window.Background", 7), ("Text.Secondary", "Window.Background", 4.5),
@@ -814,6 +816,7 @@ class Checker:
         ("Text.Secondary", "Sidebar.Background", 4.5), ("Text.Tertiary", "Sidebar.Background", 4.5),
         ("Text.Secondary", "Nav.Hover", 4.5), ("Text.Secondary", "Nav.Selected", 4.5), ("Text.Tertiary", "Nav.Selected", 4.5),
         ("Text.Secondary", "Header.Background", 4.5), ("Text.Tertiary", "Header.Background", 4.5),
+        ("Text.Secondary", "Accent.Subtle", 4.5),
         ("Text.OnAccent", "Accent", 4.5), ("Text.OnAccent", "Accent.Hover", 4.5), ("Text.OnAccent", "Accent.Pressed", 4.5),
         ("Accent.Text", "Card.Background", 4.5), ("Accent.Text", "Accent.Subtle", 4.5), ("Accent.Text", "Row.Selected", 4.5),
         ("Accent.Text", "Window.Background", 4.5), ("Accent.Text", "Accent.Tint", 4.5),
@@ -824,8 +827,10 @@ class Checker:
         ("Ai.Text", "Window.Background", 4.5), ("Ai.Text", "Sidebar.Background", 4.5), ("Ai.Text", "Control.Hover", 4.5),
         ("Danger", "Card.Background", 4.5), ("Danger", "Danger.Subtle", 4.5), ("Danger", "Window.Background", 4.5),
         ("Danger", "Row.Selected", 4.5), ("Danger", "Row.Hover", 4.5),
+        ("Danger", "Control.Background", 4.5), ("Danger", "Control.Hover", 4.5), ("Danger", "Control.Pressed", 4.5),
         ("Text.OnAccent", "Danger.Fill", 4.5), ("Text.OnAccent", "Danger.Hover", 4.5), ("Text.OnAccent", "Danger.Pressed", 4.5),
         ("Success", "Card.Background", 4.5), ("Success", "Success.Subtle", 4.5), ("Warning", "Card.Background", 4.5), ("Warning", "Warning.Subtle", 4.5),
+        ("Warning", "Sidebar.Background", 4.5), ("Warning", "Nav.Hover", 4.5),
         ("Text.Body", "Info.Subtle", 7), ("Text.Body", "Warning.Subtle", 7), ("Text.Body", "Success.Subtle", 7), ("Text.Body", "Danger.Subtle", 7),
         ("Nav.Text", "Sidebar.Background", 7), ("Nav.Text", "Nav.Selected", 7), ("Nav.Text", "Nav.Hover", 7), ("Nav.Icon", "Sidebar.Background", 4.5),
         ("TitleBar.Text", "TitleBar.Background", 7), ("TitleBar.Muted", "TitleBar.Background", 4.5), ("TitleBar.Text", "TitleBar.Hover", 7),
@@ -864,6 +869,13 @@ class Checker:
                     missing = words if a is None else surface
                     self.report("theme-contrast", path, 1, f"key 'Brush.{missing}' is missing, so its contrast cannot be checked")
                     continue
+                faded = [(n, k) for n, k in ((a, words), (b, surface)) if (n.attr("Opacity") or "1").strip() not in ("1", "1.0")]
+                if faded:
+                    node, key = faded[0]
+                    self.report("theme-contrast", path, node.line,
+                                f"'Brush.{key}' has Opacity=\"{node.attr('Opacity')}\": a see-through brush cannot be measured, "
+                                f"so its contrast with 'Brush.{surface if key == words else words}' cannot be checked")
+                    continue
                 la, lb = self.luminance(a.attr("Color")), self.luminance(b.attr("Color"))
                 if la is None or lb is None:
                     # Never pass in silence: a named colour, #RGB or a see-through colour cannot be measured here.
@@ -889,29 +901,41 @@ class Checker:
     }
     BAR_TYPES = ("Slider", "ProgressBar")   # they draw their filled part with Foreground
     RX_BRUSH_REF = re.compile(r"\{\s*(?:DynamicResource|StaticResource)\s+(Brush\.[A-Za-z0-9.]+)\s*\}")
-    RX_CODE_WORDS = re.compile(r"\b(?:Foreground|Stroke)Property\s*,\s*\"(Brush\.[A-Za-z0-9.]+)\"")
+    RX_CODE_WORDS = re.compile(r"\b(\w+)\.(?:Foreground|Stroke)Property\s*,\s*\"(Brush\.[A-Za-z0-9.]+)\"")
 
     @staticmethod
     def is_word_prop(name: str | None) -> bool:
         return bool(name) and name.rsplit(".", 1)[-1] in ("Foreground", "Stroke")
 
+    @staticmethod
+    def target_of(n: Node) -> str:
+        target = (n.attr("TargetType") or "").replace("{x:Type", "").strip(" {}")
+        return target.rsplit(":", 1)[-1]
+
     def draws_a_bar(self, n: Node) -> bool:
+        """True where Foreground is the filled part of a bar, not the colour of words: on a Slider or ProgressBar
+        itself, and in a Setter that sets it on one (the Setter of a Style or template for a bar, or a Setter whose
+        TargetName is a bar in the same template). Text inside a bar's template is NOT exempt."""
         if n.local in self.BAR_TYPES:
             return True
-        for a in n.ancestors():
-            if a.local in ("Style", "ControlTemplate"):
-                target = (a.attr("TargetType") or "").replace("{x:Type", "").strip(" {}")
-                if target.rsplit(":", 1)[-1] in self.BAR_TYPES:
-                    return True
-        return False
+        if n.local != "Setter":
+            return False
+        owner = next((a for a in n.ancestors() if a.is_wpf and not a.is_property_element
+                      and a.local in ("Style", "ControlTemplate", "DataTemplate")), None)
+        if owner is None:
+            return False
+        name = n.attr("TargetName")
+        if not name:
+            return self.target_of(owner) in self.BAR_TYPES
+        named = next((e for e in owner.iter() if (e.xattr("Name") or e.attr("Name")) == name), None)
+        return named is not None and named.local in self.BAR_TYPES
 
     def check_theme_roles(self, path, root: Node):
         for n in root.iter():
-            if not n.is_wpf:
-                continue
-            if n.local == "Setter":
+            if n.is_wpf and n.local == "Setter":
                 uses = [(n.attr("Property"), n.attr("Value") or "")] if self.is_word_prop(n.attr("Property")) else []
             else:
+                # every element, the app's own controls too (svc:IconChip draws an icon with Stroke)
                 uses = [(a, v) for (u, a), v in n.attrs.items() if not u and self.is_word_prop(a)]
             for prop, value in uses:
                 m = self.RX_BRUSH_REF.fullmatch(value.strip())
@@ -929,10 +953,11 @@ class Checker:
                 fp = os.path.join(root, f)
                 for i, line in enumerate(self.read_cs(fp).splitlines(), 1):
                     for m in self.RX_CODE_WORDS.finditer(line):
-                        if m.group(1) in self.FILL_ONLY:
+                        # ProgressBar.ForegroundProperty / Slider.ForegroundProperty is the filled part of a bar
+                        if m.group(2) in self.FILL_ONLY and m.group(1) not in self.BAR_TYPES:
                             self.report("theme-role", fp, i,
-                                        f"'{m.group(1)}' is a fill that carries white words: as the colour of words or icons it "
-                                        f"cannot be read in the dark theme. Use '{self.FILL_ONLY[m.group(1)]}'")
+                                        f"'{m.group(2)}' is a fill that carries white words: as the colour of words or icons it "
+                                        f"cannot be read in the dark theme. Use '{self.FILL_ONLY[m.group(2)]}'")
 
     # ── check g + h: attributes and event handlers ──
     def read_cs(self, p):

@@ -968,7 +968,7 @@
                                                     ToolTip="{Binding Description}">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Opacity="0.85" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Opacity="0.9" TextWrapping="Wrap" Margin="0,3,0,0" />
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
