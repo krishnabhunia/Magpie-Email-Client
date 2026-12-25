@@ -99,8 +99,8 @@
                         <Button Style="{StaticResource Button.Ghost}" Content="Hide" FontSize="12" MinHeight="24" Padding="8,2" Command="{Binding HideSummaryCommand}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai}" StrokeThickness="1.1" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" />
-                        <TextBlock Text="Summary" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                        <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai.Text}" StrokeThickness="1.1" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" />
+                        <TextBlock Text="Summary" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                         <TextBlock Text="{Binding ProviderLabel}" FontSize="11.5" Foreground="{DynamicResource Brush.Text.Tertiary}" Margin="8,1,0,0"  ty:Typography.Role="aiStatus" />
                     </StackPanel>
                 </DockPanel>

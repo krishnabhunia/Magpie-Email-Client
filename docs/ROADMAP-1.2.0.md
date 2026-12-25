@@ -660,29 +660,33 @@ Drawing made from the colour list: [`docs/designs/UX1-step1-colours.html`](desig
 
 | # | What | Where |
 |---|---|---|
-| 1 | The design's colours on the app's own colour names, light and dark (79 names, the same in both files) | `windows/Magpie.App/Themes/Light.xaml`, `Dark.xaml` |
+| 1 | The design's colours on the app's own colour names, light and dark (88 names, the same in both files) | `windows/Magpie.App/Themes/Light.xaml`, `Dark.xaml` |
 | 2 | Title bar: the desk's colour (light in Light, dark in Dark); the compose window's bar follows | `Brush.TitleBar.*`, `Brush.Update.*` |
 | 3 | The bar of ticked emails and the Undo strip stay dark in both themes; they had borrowed the title bar's colours and now have their own seven | `Brush.Inverse.*`, `MainWindow.xaml`, `Button.Bulk` |
-| 4 | AI moves from a purple next to indigo to violet, so "mail action" and "uses AI" stay apart | `Brush.Ai.*` |
+| 4 | AI moves from a purple next to indigo to violet, so "mail action" and "uses AI" stay apart. `Brush.Ai` is the fill under white words; AI headings and icons use `Brush.Ai.Text` | `Brush.Ai.*` |
 | 5 | The pages Magpie draws: an open email, the waiting pages, the compose editor, the signature editor, the Office preview, and the page behind them while they load | `HtmlRenderer` (`PageColour`, `InkColour`), `EditorPage`, `SignatureEditorPage`, `OfficeDocumentPreview`, `ThemeManager.WebBackground` |
 | 6 | The start-up screen (its own colour list, because it shows before the app's colours exist) | `Services/StartupSplash.cs` |
-| 7 | A build check: each pair of words and surface must be easy to read (7 for the main text, 4.5 for other words) | `theme-contrast` in `windows/build/xaml_check.py` |
-| 8 | The Mac's twelve colours, so the shared pages match the app around them | `macOS/Magpie.Mac/App.axaml` |
+| 7 | A build check: each pair of words and surface must be easy to read (7 for the main text, 4.5 for every other word, 3 only for the dot on the Update button); a colour it cannot measure is a problem | `theme-contrast` in `windows/build/xaml_check.py` |
+| 8 | A second build check: a fill (`Brush.Accent`, `Brush.Ai`, `Brush.Danger.Fill` and their hover / pressed colours) is never used as the colour of words or icons | `theme-role` in `windows/build/xaml_check.py` |
+| 9 | The Mac's fourteen colours, so the shared pages match the app around them; its **Update to…** button and the links on the "Sending…" bar have colours that can be read in both appearances | `macOS/Magpie.Mac/App.axaml`, `Magpie.Mac.Tests/ThemeColourTests.cs` |
 
 Where step 1 differs from the canvas, and why:
 
 | # | Canvas | Built | Why |
 |---|---|---|---|
-| 1 | Faintest text `#8B93A1` (light) | `#666E7E` | `#8B93A1` on white has a contrast of 3.1; dates and counts need 4.5 |
+| 1 | Faintest text `#8B93A1` (light) | `#626A79` | `#8B93A1` on white has a contrast of 3.1; dates and counts need 4.5, also on the grey desk and on a selected row |
 | 2 | One dark accent `#8EA2FF` | `#4760D8` for filled buttons, `#9DAEFF` for links and words | White words on `#8EA2FF` cannot be read (2.4); the app already has one colour for fills and one for words |
 | 3 | Warn `#B7791F`, ok `#2F7D4F` (light) | `#8A5A0C`, `#256B42` | As words on their own soft backgrounds they were below 4.5 |
 | 4 | AI not mentioned | Violet `#6B3FBF` / `#7448D0` | The old AI purple `#4B3F86` is too close to the new indigo |
 | 5 | Bulk bar and Undo strip not mentioned | Dark in both themes | They were dark only because they shared the title bar's colours; kept as they were |
 | 6 | "Later the Mac" | The Mac's colours follow now | The page of an open email is shared code; a Mac with a teal sidebar around an indigo page would look broken |
+| 7 | One red | `Brush.Danger` for red words, `Brush.Danger.Fill` for the red button | In Dark, a red light enough to read as words is too light to carry white words (3.2) |
+| 8 | One link colour | `Brush.Accent.Text.Hover` for a link under the pointer | The fill's hover colour as words was 3.0 to 3.9 in Dark |
 
 Not changed in step 1: the colours of accounts, tags and calendars (the user's own; a new account still gets teal as
 its first colour), the coloured icons (`Icons.cs`), sender initials, the text colours offered in the compose toolbar,
-the app icon, every size, font, radius and position.
+the app icon, every size, font, radius and position. One grey of `Icons.cs` did change: the count of a folder with
+nothing new (`Icons.Dim`) now follows the theme's greys, because it could not be read on the grey sidebar (2.2).
 
 Connections (CN1):
 
@@ -699,8 +703,18 @@ Connections (CN1):
 | Mac | Yes (colours only) | `App.axaml` and the shared pages. Nobody has run the Mac app yet |
 | Colours the user chose (accounts, tags, calendars), coloured icons, initials | No | They are the user's data or the "Colourful look", not the app's own colours |
 
-Tests: `common/tests/Magpie.Core.Tests/Release2800Tests.cs` (15: the pages' colours and their contrast);
-`Release120Tests` follows the new page colours; the `theme-contrast` check covers 67 pairs in each theme file.
+Tests: `common/tests/Magpie.Core.Tests/Release2800Tests.cs` (22 cases: the pages' colours and their contrast);
+`Release120Tests` follows the new page colours; `macOS/Magpie.Mac.Tests/ThemeColourTests.cs` (16 cases: the Mac's
+colours); the `theme-contrast` check covers 87 pairs in each theme file, and `theme-role` every XAML file and the
+code that sets a text colour by name.
+
+Review of step 1 (25 Dec 2026, before the PR was marked ready): nine reviewers read the change and checked each
+other's findings. Fixed in the same PR: 17 AI headings and icons that used the dark-theme fill as their text colour
+(2.4 to 2.9), the link colour under the pointer, white words on the red button in Dark, the faintest grey on the desk
+and on a selected row, the hint in the empty compose editor, the count of a quiet folder, the small words on the
+yellow "current version" card, the dot on the Update button in Light, the Mac's update button and toast links, and
+five page colours that had been left behind (secure message window, Word preview, delete-date chips, sign-in page).
+Known and left: the colours the user chose and the coloured icons are outside both checks.
 Not verified: nobody has seen the new colours in the running app (cloud session, no screen). The Windows smoke test
 runs the windows in light and dark on CI, but it keeps pictures only when it fails, and it has no picture of the main
 window. Expect one round of small corrections once Krishna has tried the test version.

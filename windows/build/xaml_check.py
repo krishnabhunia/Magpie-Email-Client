@@ -804,36 +804,46 @@ class Checker:
 
     # ── check f: theme contrast (design UX1, 28.0.0) ──
     # (words, surface, least contrast). 4.5 is the least for words (WCAG AA); the pairs marked 7 are the main reading
-    # text. 4.0 is allowed for the faintest text (dates, counts) on the tinted surfaces, and 3.0 for white on the red button.
+    # text. 3.0 is only for a mark that is not words (the dot on the Update button). No pair of words is allowed less
+    # than 4.5: where the faintest grey cannot reach it on a surface, that place uses Text.Secondary instead.
     THEME_PAIRS = [
         ("Text.Primary", "Card.Background", 7), ("Text.Body", "Card.Background", 7), ("Text.Secondary", "Card.Background", 4.5),
         ("Text.Tertiary", "Card.Background", 4.5), ("Text.Primary", "Window.Background", 7), ("Text.Secondary", "Window.Background", 4.5),
-        ("Text.Tertiary", "Window.Background", 4.0), ("Text.Primary", "Row.Selected", 7), ("Text.Secondary", "Row.Selected", 4.5),
-        ("Text.Tertiary", "Row.Selected", 4.0), ("Text.Secondary", "Row.Hover", 4.5), ("Text.Secondary", "Sidebar.Background", 4.5),
-        ("Text.Tertiary", "Sidebar.Background", 4.0), ("Text.Secondary", "Header.Background", 4.5),
+        ("Text.Tertiary", "Window.Background", 4.5), ("Text.Primary", "Row.Selected", 7), ("Text.Secondary", "Row.Selected", 4.5),
+        ("Text.Tertiary", "Row.Selected", 4.5), ("Text.Secondary", "Row.Hover", 4.5), ("Text.Tertiary", "Row.Hover", 4.5),
+        ("Text.Secondary", "Sidebar.Background", 4.5), ("Text.Tertiary", "Sidebar.Background", 4.5),
+        ("Text.Secondary", "Nav.Hover", 4.5), ("Text.Secondary", "Nav.Selected", 4.5), ("Text.Tertiary", "Nav.Selected", 4.5),
+        ("Text.Secondary", "Header.Background", 4.5), ("Text.Tertiary", "Header.Background", 4.5),
         ("Text.OnAccent", "Accent", 4.5), ("Text.OnAccent", "Accent.Hover", 4.5), ("Text.OnAccent", "Accent.Pressed", 4.5),
         ("Accent.Text", "Card.Background", 4.5), ("Accent.Text", "Accent.Subtle", 4.5), ("Accent.Text", "Row.Selected", 4.5),
         ("Accent.Text", "Window.Background", 4.5), ("Accent.Text", "Accent.Tint", 4.5),
+        ("Accent.Text.Hover", "Card.Background", 4.5), ("Accent.Text.Hover", "Accent.Subtle", 4.5), ("Accent.Text.Hover", "Row.Selected", 4.5),
+        ("Accent.Text.Hover", "Window.Background", 4.5), ("Accent.Text.Hover", "Accent.Tint", 4.5), ("Accent.Text.Hover", "Warning.Subtle", 4.5),
         ("Text.OnAccent", "Ai", 4.5), ("Text.OnAccent", "Ai.Hover", 4.5), ("Text.OnAccent", "Ai.Pressed", 4.5),
         ("Ai.Text", "Ai.Subtle", 4.5), ("Ai.Text", "Ai.Badge", 4.5), ("Ai.Text", "Card.Background", 4.5), ("Ai.Text", "Ai.Tint", 4.5),
-        ("Danger", "Card.Background", 4.5), ("Danger", "Danger.Subtle", 4.5), ("Text.OnAccent", "Danger", 3.0),
+        ("Ai.Text", "Window.Background", 4.5), ("Ai.Text", "Sidebar.Background", 4.5), ("Ai.Text", "Control.Hover", 4.5),
+        ("Danger", "Card.Background", 4.5), ("Danger", "Danger.Subtle", 4.5), ("Danger", "Window.Background", 4.5),
+        ("Danger", "Row.Selected", 4.5), ("Danger", "Row.Hover", 4.5),
+        ("Text.OnAccent", "Danger.Fill", 4.5), ("Text.OnAccent", "Danger.Hover", 4.5), ("Text.OnAccent", "Danger.Pressed", 4.5),
         ("Success", "Card.Background", 4.5), ("Success", "Success.Subtle", 4.5), ("Warning", "Card.Background", 4.5), ("Warning", "Warning.Subtle", 4.5),
         ("Text.Body", "Info.Subtle", 7), ("Text.Body", "Warning.Subtle", 7), ("Text.Body", "Success.Subtle", 7), ("Text.Body", "Danger.Subtle", 7),
         ("Nav.Text", "Sidebar.Background", 7), ("Nav.Text", "Nav.Selected", 7), ("Nav.Text", "Nav.Hover", 7), ("Nav.Icon", "Sidebar.Background", 4.5),
         ("TitleBar.Text", "TitleBar.Background", 7), ("TitleBar.Muted", "TitleBar.Background", 4.5), ("TitleBar.Text", "TitleBar.Hover", 7),
-        ("TitleBar.Text", "Warning.Subtle", 7), ("Update.Text", "TitleBar.Background", 4.5),
+        ("TitleBar.Text", "Warning.Subtle", 7), ("Update.Text", "TitleBar.Background", 4.5), ("Update.Dot", "TitleBar.Background", 3.0),
         ("Update.Available.Text", "Update.Available.Background", 4.5), ("Update.Ready.Text", "Update.Ready.Background", 4.5),
         ("Update.Error.Text", "Update.Error.Background", 4.5), ("Badge.Local.Text", "Badge.Local.Background", 4.5),
         ("Text.Secondary", "Badge.Background", 4.5), ("Text.Primary", "Control.Background", 7), ("Text.Primary", "Control.Hover", 7),
         ("Text.Primary", "Control.Pressed", 7), ("Tooltip.Text", "Tooltip.Background", 7), ("Text.Body", "Code.Background", 7),
         ("Version.Current.TagText", "Version.Current.Tag", 4.5), ("Text.Primary", "Version.Current.Background", 7),
+        ("Text.Body", "Version.Current.Background", 7),
         ("Inverse.Text", "Inverse.Background", 7), ("Inverse.Muted", "Inverse.Background", 4.5), ("Inverse.Link", "Inverse.Background", 4.5),
         ("Inverse.Text", "Inverse.Button", 7), ("Inverse.Text", "Inverse.Button.Hover", 4.5),
     ]
 
     @staticmethod
     def luminance(colour: str) -> float | None:
-        m = re.fullmatch(r"#(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})", colour or "")
+        """Relative luminance (WCAG) of a solid #RRGGBB or #FFRRGGBB colour; None for anything else."""
+        m = re.fullmatch(r"#(?:[Ff]{2})?([0-9A-Fa-f]{6})", colour or "")
         if not m:
             return None
         def channel(h):
@@ -856,12 +866,73 @@ class Checker:
                     continue
                 la, lb = self.luminance(a.attr("Color")), self.luminance(b.attr("Color"))
                 if la is None or lb is None:
+                    # Never pass in silence: a named colour, #RGB or a see-through colour cannot be measured here.
+                    node, key = (a, words) if la is None else (b, surface)
+                    self.report("theme-contrast", path, node.line,
+                                f"'Brush.{key}' ({node.attr('Color')}) is not a solid #RRGGBB colour, so its contrast with "
+                                f"'Brush.{surface if la is None else words}' cannot be checked")
                     continue
                 ratio = (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
                 if ratio < least:
                     self.report("theme-contrast", path, a.line,
                                 f"'Brush.{words}' ({a.attr('Color')}) on 'Brush.{surface}' ({b.attr('Color')}) has contrast "
                                 f"{ratio:.2f}; the least for this pair is {least}")
+
+    # ── check f2: a fill is not a colour for words (design UX1; found by the review of step 1) ──
+    # These keys are fills that carry white words. As the colour OF words or icons they are too dark in the dark theme
+    # (Brush.Ai on a dark pane: 2.7 to 1), and the contrast pairs above cannot see such a use. Words and icons take the
+    # key named on the right.
+    FILL_ONLY = {
+        "Brush.Accent": "Brush.Accent.Text", "Brush.Accent.Hover": "Brush.Accent.Text.Hover", "Brush.Accent.Pressed": "Brush.Accent.Text",
+        "Brush.Ai": "Brush.Ai.Text", "Brush.Ai.Hover": "Brush.Ai.Text", "Brush.Ai.Pressed": "Brush.Ai.Text",
+        "Brush.Danger.Fill": "Brush.Danger", "Brush.Danger.Hover": "Brush.Danger", "Brush.Danger.Pressed": "Brush.Danger",
+    }
+    BAR_TYPES = ("Slider", "ProgressBar")   # they draw their filled part with Foreground
+    RX_BRUSH_REF = re.compile(r"\{\s*(?:DynamicResource|StaticResource)\s+(Brush\.[A-Za-z0-9.]+)\s*\}")
+    RX_CODE_WORDS = re.compile(r"\b(?:Foreground|Stroke)Property\s*,\s*\"(Brush\.[A-Za-z0-9.]+)\"")
+
+    @staticmethod
+    def is_word_prop(name: str | None) -> bool:
+        return bool(name) and name.rsplit(".", 1)[-1] in ("Foreground", "Stroke")
+
+    def draws_a_bar(self, n: Node) -> bool:
+        if n.local in self.BAR_TYPES:
+            return True
+        for a in n.ancestors():
+            if a.local in ("Style", "ControlTemplate"):
+                target = (a.attr("TargetType") or "").replace("{x:Type", "").strip(" {}")
+                if target.rsplit(":", 1)[-1] in self.BAR_TYPES:
+                    return True
+        return False
+
+    def check_theme_roles(self, path, root: Node):
+        for n in root.iter():
+            if not n.is_wpf:
+                continue
+            if n.local == "Setter":
+                uses = [(n.attr("Property"), n.attr("Value") or "")] if self.is_word_prop(n.attr("Property")) else []
+            else:
+                uses = [(a, v) for (u, a), v in n.attrs.items() if not u and self.is_word_prop(a)]
+            for prop, value in uses:
+                m = self.RX_BRUSH_REF.fullmatch(value.strip())
+                if m and m.group(1) in self.FILL_ONLY and not self.draws_a_bar(n):
+                    self.report("theme-role", path, n.line,
+                                f"{prop} uses '{m.group(1)}', a fill that carries white words: as the colour of words or icons "
+                                f"it cannot be read in the dark theme. Use '{self.FILL_ONLY[m.group(1)]}'")
+
+    def check_theme_roles_in_code(self):
+        for root, dirs, files in os.walk(self.app_dir):
+            dirs[:] = [d for d in dirs if d not in ("bin", "obj")]
+            for f in files:
+                if not f.endswith(".cs"):
+                    continue
+                fp = os.path.join(root, f)
+                for i, line in enumerate(self.read_cs(fp).splitlines(), 1):
+                    for m in self.RX_CODE_WORDS.finditer(line):
+                        if m.group(1) in self.FILL_ONLY:
+                            self.report("theme-role", fp, i,
+                                        f"'{m.group(1)}' is a fill that carries white words: as the colour of words or icons it "
+                                        f"cannot be read in the dark theme. Use '{self.FILL_ONLY[m.group(1)]}'")
 
     # ── check g + h: attributes and event handlers ──
     def read_cs(self, p):
@@ -966,8 +1037,10 @@ class Checker:
             self.check_based_on(p, t)
             self.check_resources(p, t)
             self.check_attributes(p, t)
+            self.check_theme_roles(p, t)
         self.check_theme_parity()
         self.check_theme_contrast()
+        self.check_theme_roles_in_code()
         # de-duplicate, stable order
         seen = set()
         out = []

@@ -17,8 +17,10 @@
           <SolidColorBrush x:Key="Magpie.Accent" Color="#3350C4" />
           <SolidColorBrush x:Key="Magpie.AccentSoft" Color="#E7ECFB" />
           <SolidColorBrush x:Key="Magpie.Update" Color="#256B42" />
+          <SolidColorBrush x:Key="Magpie.UpdateText" Color="#FFFFFF" />
           <SolidColorBrush x:Key="Magpie.Toast" Color="#1F242E" />
           <SolidColorBrush x:Key="Magpie.ToastText" Color="#F1F3F7" />
+          <SolidColorBrush x:Key="Magpie.ToastLink" Color="#A9B8FF" />
           <SolidColorBrush x:Key="Magpie.Error" Color="#B3261E" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
@@ -31,9 +33,11 @@
           <SolidColorBrush x:Key="Magpie.Accent" Color="#9DAEFF" />
           <SolidColorBrush x:Key="Magpie.AccentSoft" Color="#262C45" />
           <SolidColorBrush x:Key="Magpie.Update" Color="#6FCF97" />
+          <SolidColorBrush x:Key="Magpie.UpdateText" Color="#06290F" />
           <SolidColorBrush x:Key="Magpie.Toast" Color="#E9EBF0" />
           <SolidColorBrush x:Key="Magpie.ToastText" Color="#1B1F27" />
-          <SolidColorBrush x:Key="Magpie.Error" Color="#E5685E" />
+          <SolidColorBrush x:Key="Magpie.ToastLink" Color="#3350C4" />
+          <SolidColorBrush x:Key="Magpie.Error" Color="#EA7268" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -70,20 +74,30 @@
     </Style>
     <Style Selector="Button.update">
       <Setter Property="Background" Value="{DynamicResource Magpie.Update}" />
-      <Setter Property="Foreground" Value="White" />
+      <!-- In Dark the button is a light green, so its words are dark there: never plain white -->
+      <Setter Property="Foreground" Value="{DynamicResource Magpie.UpdateText}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Padding" Value="12,4" />
       <Setter Property="CornerRadius" Value="12" />
     </Style>
     <Style Selector="Button.update:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Magpie.Accent}" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Foreground" Value="{DynamicResource Magpie.UpdateText}" />
     </Style>
     <Style Selector="Button.link">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource Magpie.Accent}" />
       <Setter Property="Padding" Value="4,2" />
       <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- A link on the toast. The toast is dark in Light and light in Dark, the other way round from the panes, so the
+         link colour of the panes cannot be read on it (as Brush.Inverse.Link on Windows) -->
+    <Style Selector="Button.link.onToast">
+      <Setter Property="Foreground" Value="{DynamicResource Magpie.ToastLink}" />
+    </Style>
+    <Style Selector="Button.link.onToast:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Magpie.ToastText}" />
     </Style>
   </Application.Styles>
 </Application>

@@ -15,12 +15,12 @@ html,body{margin:0;padding:0;background:#fff;height:100%}
 body{font:14px/1.5 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#2A303B}
 #ed{min-height:100%;padding:10px 14px;outline:none;box-sizing:border-box;word-wrap:break-word;overflow-wrap:anywhere}
 #ed p{margin:0 0 .4em}
-#ed:empty:before{content:attr(data-ph);color:#9AA0A6}
+#ed:empty:before{content:attr(data-ph);color:#626A79}
 img{max-width:100%}
 a{color:#3350C4}
 html.dark,html.dark body{background:#1E2128}
 html.dark body{color:#D8DCE4}
-html.dark #ed:empty:before{color:#6F7780}
+html.dark #ed:empty:before{color:#8A93A2}
 html.dark a{color:#9DAEFF}
 </style></head>
 <body><div id="ed" contenteditable="true" spellcheck="true" data-ph="Write your signature… (name, role, phone, a logo)"></div>

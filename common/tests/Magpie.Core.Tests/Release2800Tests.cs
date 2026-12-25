@@ -144,16 +144,16 @@ public sealed class Release2800Tests
     [InlineData("#A3AAB6", "#1E2128", 4.5)]
     [InlineData("#3350C4", "#FFFFFF", 4.5)]    // a link
     [InlineData("#9DAEFF", "#1E2128", 4.5)]
+    [InlineData("#626A79", "#FFFFFF", 4.5)]    // the hint in an empty message ("Write your message…")
+    [InlineData("#8A93A2", "#1E2128", 4.5)]
     public void Every_word_in_the_compose_editor_can_be_read(string words, string surface, double least)
     {
         Assert.Contains(words, EditorPage.Html);
         Assert.True(Contrast(words, surface) >= least);
     }
 
-    [Fact]
-    public void The_preview_of_a_Word_file_stands_on_the_pane_colour_in_the_dark()
+    private static string WordPage(bool dark)
     {
-        // The preview window of an attachment is one more page that cannot read the theme files.
         using var file = new MemoryStream();
         using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
         {
@@ -161,10 +161,52 @@ public sealed class Release2800Tests
             part.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p></w:body></w:document>");
         }
         file.Position = 0;
-        var page = OfficeDocumentPreview.ReadDocument(file, "note.docx").HtmlForTheme(dark: true);
+        return OfficeDocumentPreview.ReadDocument(file, "note.docx").HtmlForTheme(dark);
+    }
+
+    [Fact]
+    public void The_preview_of_a_Word_file_stands_on_the_pane_colour_in_the_dark()
+    {
+        // The preview window of an attachment is one more page that cannot read the theme files.
+        var page = WordPage(dark: true);
         Assert.Contains(".dark body{background:" + HtmlRenderer.PageColour(true).ToLowerInvariant(), page);
         Assert.DoesNotContain("#181c20", page, StringComparison.OrdinalIgnoreCase);
         var words = Regex.Match(page, @"\.dark body\{background:#[0-9a-f]{6};color:(#[0-9a-f]{6})").Groups[1].Value;
         Assert.True(Contrast(words, HtmlRenderer.PageColour(true)) >= 7, "the text of the file on the dark page");
+    }
+
+    [Fact]
+    public void The_preview_of_a_Word_file_writes_with_the_body_colour_of_the_app_in_the_light()
+    {
+        var page = WordPage(dark: false);
+        Assert.Contains("color:#2a303b;background:#fff", page);
+        Assert.DoesNotContain("#23282e", page, StringComparison.OrdinalIgnoreCase);   // the body text of the old look
+    }
+
+    // ───────────── found by the review of step 1 ─────────────
+
+    [Fact]
+    public void The_chips_for_a_delete_date_stand_on_the_soft_red_and_amber_of_the_theme()
+    {
+        // The list shows the same chips with the theme's own colours; an open email must not keep the old ones.
+        var light = Page(false);
+        Assert.Contains("--ddsoonbg:#FCEBEA", light);
+        Assert.Contains("--ddweeksbg:#FDF3DF", light);
+        Assert.DoesNotContain("#FBE9E7", light, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("#FDF1DC", light, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("--ddsoonbg:rgba(234,114,104,.16)", Page(true));
+    }
+
+    [Theory]
+    [InlineData(false, "#B3261E")]
+    [InlineData(true, "#EA7268")]
+    public void Red_words_on_the_page_of_an_email_can_be_read(bool dark, string red)
+    {
+        var failed = new RenderMessage { Row = Msg(1, "").Row, LoadError = "The server did not answer.", Expanded = true };
+        var page = HtmlRenderer.BuildConversation("S", new[] { failed }, allowRemote: false, DateTimeOffset.Now, dark: dark).Html;
+        // The line "Couldn't download this message" is the page's one use of red words.
+        Assert.Contains("color:" + red, page);
+        if (dark) Assert.DoesNotContain("color:#E5685E", page, StringComparison.OrdinalIgnoreCase);   // too faint on a selected row
+        Assert.True(Contrast(red, HtmlRenderer.PageColour(dark)) >= 4.5, "red words on the page");
     }
 }

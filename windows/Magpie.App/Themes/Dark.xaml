@@ -18,7 +18,7 @@
     <SolidColorBrush x:Key="Brush.Text.Primary" Color="#E9EBF0" />
     <SolidColorBrush x:Key="Brush.Text.Body" Color="#D8DCE4" />
     <SolidColorBrush x:Key="Brush.Text.Secondary" Color="#A3AAB6" />
-    <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="#8891A0" />
+    <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="#8A93A2" />
     <SolidColorBrush x:Key="Brush.Text.OnAccent" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Text.Disabled" Color="#5D6472" />
 
@@ -29,6 +29,8 @@
     <SolidColorBrush x:Key="Brush.Accent.Border" Color="#3C4A82" />
     <SolidColorBrush x:Key="Brush.Accent.Tint" Color="#1F2333" />
     <SolidColorBrush x:Key="Brush.Accent.Text" Color="#9DAEFF" />
+    <!-- 28.0.0: a link under the pointer. Never use the fills Brush.Accent.Hover / .Pressed for words -->
+    <SolidColorBrush x:Key="Brush.Accent.Text.Hover" Color="#B7C4FF" />
 
     <SolidColorBrush x:Key="Brush.Ai" Color="#7448D0" />
     <SolidColorBrush x:Key="Brush.Ai.Hover" Color="#8055DB" />
@@ -41,9 +43,11 @@
 
     <SolidColorBrush x:Key="Brush.Toggle.Off" Color="#4A5160" />
 
-    <SolidColorBrush x:Key="Brush.Danger" Color="#E5685E" />
-    <SolidColorBrush x:Key="Brush.Danger.Hover" Color="#CC574E" />
-    <SolidColorBrush x:Key="Brush.Danger.Pressed" Color="#AB4840" />
+    <!-- Brush.Danger is for red words and marks (too light for white words); Brush.Danger.Fill (with .Hover / .Pressed) is the red button -->
+    <SolidColorBrush x:Key="Brush.Danger" Color="#EA7268" />
+    <SolidColorBrush x:Key="Brush.Danger.Fill" Color="#B93F36" />
+    <SolidColorBrush x:Key="Brush.Danger.Hover" Color="#C2453B" />
+    <SolidColorBrush x:Key="Brush.Danger.Pressed" Color="#A0362E" />
     <SolidColorBrush x:Key="Brush.Danger.Subtle" Color="#3A2222" />
 
     <SolidColorBrush x:Key="Brush.Success" Color="#6FCF97" />

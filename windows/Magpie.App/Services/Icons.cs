@@ -121,7 +121,9 @@ public static class Icons
 
     /// <summary>Plain text colours used next to icons (counts, hover card), in the current theme.</summary>
     public static SolidColorBrush Neutral => Brush(Dark ? "#C9CFD6" : "#3B4453");
-    public static SolidColorBrush Dim => Brush(Dark ? "#6F7780" : "#9AA2B1");
+    /// <summary>The count of a folder with nothing new. 28.0.0: the theme's Text.Tertiary (dark) and Text.Secondary (light), so it
+    /// reads on the sidebar and on the sidebar's hover grey (it was 2.2 to 1 in the light theme).</summary>
+    public static SolidColorBrush Dim => Brush(Dark ? "#8A93A2" : "#5A6270");
     public static SolidColorBrush Ink => Brush(Dark ? "#E8E6E1" : "#23293A");
 
     /// <summary>

@@ -1170,7 +1170,7 @@
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Draft, Mode=TwoWay}" />
                                             <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
-                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
                                                 <TextBlock Text="Write draft from prompt" FontWeight="Medium" FontSize="13.5" />
@@ -1191,7 +1191,7 @@
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Rewrite, Mode=TwoWay}" />
                                             <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
-                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
                                                 <TextBlock Text="Rewrite selection" FontWeight="Medium" FontSize="13.5" />
@@ -1213,7 +1213,7 @@
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Replies, Mode=TwoWay}" />
                                             <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
-                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
                                                 <TextBlock Text="Suggested replies" FontWeight="Medium" FontSize="13.5" />

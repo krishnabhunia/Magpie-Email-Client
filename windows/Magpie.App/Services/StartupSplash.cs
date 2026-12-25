@@ -297,10 +297,11 @@ internal sealed class SplashWindow : Window
 
     private sealed record Palette(Color Bg, Color Text, Color Muted, Color Line, Color Accent, Color Soft, Color Danger, Color OnAccent, Color Strip, Color Cream, Color StripMuted);
 
-    // Design UX1 Clear desk (28.0.0): the colours of Themes/Light.xaml and Dark.xaml, written out here because this
-    // window is shown before the app's resources exist.
+    // Design UX1 Clear desk (28.0.0): this window's own short list, taken from the design and from Themes/Light.xaml and
+    // Dark.xaml, written out here because the window is shown before the app's resources exist. Not every value has a
+    // twin in the theme files.
     private static readonly Palette Light = new(C("#EEF0F4"), C("#1B1F27"), C("#5A6270"), C("#D3D8E2"), C("#3B5BDB"), C("#E7ECFB"), C("#B3261E"), C("#FFFFFF"), C("#1F242E"), C("#F1F3F7"), C("#A3AAB6"));
-    private static readonly Palette Dark = new(C("#1E2128"), C("#E9EBF0"), C("#A3AAB6"), C("#353B47"), C("#8EA2FF"), C("#262C45"), C("#E5685E"), C("#10142B"), C("#15171C"), C("#E9EBF0"), C("#A3AAB6"));
+    private static readonly Palette Dark = new(C("#1E2128"), C("#E9EBF0"), C("#A3AAB6"), C("#353B47"), C("#8EA2FF"), C("#262C45"), C("#EA7268"), C("#10142B"), C("#15171C"), C("#E9EBF0"), C("#A3AAB6"));
 
     public SplashWindow(StartupSplash owner, bool dark)
     {

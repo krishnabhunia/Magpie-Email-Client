@@ -123,7 +123,7 @@
     </Style>
 
     <!-- ═══════════════ Buttons ═══════════════ -->
-    <!-- Indigo: anything that calls a model -->
+    <!-- Violet (Brush.Ai fills, Brush.Ai.Text words): anything that calls a model -->
     <Style x:Key="Button.Ai" TargetType="ButtonBase" BasedOn="{StaticResource Button.Base}">
         <Setter Property="Background" Value="{DynamicResource Brush.Ai}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Ai}" />
@@ -145,7 +145,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Light indigo chip (rewrite actions, suggested replies) -->
+    <!-- Light violet chip (rewrite actions, suggested replies) -->
     <Style x:Key="Button.AiChip" TargetType="ButtonBase" BasedOn="{StaticResource Button.Base}">
         <Setter Property="Background" Value="{DynamicResource Brush.Ai.Subtle}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Ai.Border}" />
@@ -164,7 +164,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- AW1: selectable AI chip (answers, tones) — filled indigo when its AiChoice.IsSelected -->
+    <!-- AW1: selectable AI chip (answers, tones) — filled violet when its AiChoice.IsSelected -->
     <Style x:Key="Button.AiChoice" TargetType="Button" BasedOn="{StaticResource Button.AiChip}">
         <Setter Property="Background" Value="{DynamicResource Brush.Card.Background}" />
         <Setter Property="Padding" Value="11,4" />
@@ -411,7 +411,7 @@
         <Setter Property="FontSize" Value="15" />
     </Style>
 
-    <!-- A text button on the dark title bar (compose Focus / Studio); Tag="active" marks the mode that is on -->
+    <!-- A text button on the title bar (compose Focus / Studio); Tag="active" marks the mode that is on -->
     <Style x:Key="Button.TitleBarText" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.TitleBar.Muted}" />
@@ -443,7 +443,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Title bar buttons on the dark bar -->
+    <!-- Title bar buttons (the bar has the desk's colour: light in Light) -->
     <Style x:Key="Button.TitleBar" TargetType="Button">
         <Setter Property="Width" Value="44" />
         <Setter Property="Height" Value="32" />

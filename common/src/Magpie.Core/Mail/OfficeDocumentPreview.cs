@@ -496,7 +496,7 @@ public static class OfficeDocumentPreview
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Magpie read-only Office preview</title><style>
-        *{box-sizing:border-box}body{margin:0;padding:24px;font:15px/1.6 'Segoe UI',system-ui,sans-serif;color:#23282e;background:#fff}
+        *{box-sizing:border-box}body{margin:0;padding:24px;font:15px/1.6 'Segoe UI',system-ui,sans-serif;color:#2a303b;background:#fff}
         header{border-bottom:1px solid #dce2e7;margin-bottom:24px;padding-bottom:12px}header h1{font-size:22px;overflow-wrap:anywhere}
         h1,h2,h3,h4,h5,h6{line-height:1.3}h2{font-size:20px;margin-top:28px}h3{font-size:18px}p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
         .notice{font-size:12px;color:#596976}.table-wrap{overflow:auto;max-width:100%;margin:12px 0 20px}table{border-collapse:collapse;min-width:40%}

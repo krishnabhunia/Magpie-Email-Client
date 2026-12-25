@@ -19,7 +19,7 @@
     <SolidColorBrush x:Key="Brush.Text.Primary" Color="#1B1F27" />
     <SolidColorBrush x:Key="Brush.Text.Body" Color="#2A303B" />
     <SolidColorBrush x:Key="Brush.Text.Secondary" Color="#5A6270" />
-    <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="#666E7E" />
+    <SolidColorBrush x:Key="Brush.Text.Tertiary" Color="#626A79" />
     <SolidColorBrush x:Key="Brush.Text.OnAccent" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Text.Disabled" Color="#9AA1AD" />
 
@@ -31,6 +31,8 @@
     <SolidColorBrush x:Key="Brush.Accent.Tint" Color="#F6F8FF" />
     <!-- 1.2.0: accent used as text/icon colour (links, counts); the dark theme needs a lighter one than the button fill -->
     <SolidColorBrush x:Key="Brush.Accent.Text" Color="#3350C4" />
+    <!-- 28.0.0: a link under the pointer. Never use the fills Brush.Accent.Hover / .Pressed for words -->
+    <SolidColorBrush x:Key="Brush.Accent.Text.Hover" Color="#2A44AD" />
 
     <SolidColorBrush x:Key="Brush.Ai" Color="#6B3FBF" />
     <SolidColorBrush x:Key="Brush.Ai.Hover" Color="#5C34A8" />
@@ -43,7 +45,9 @@
 
     <SolidColorBrush x:Key="Brush.Toggle.Off" Color="#C5CAD5" />
 
+    <!-- Brush.Danger is for red words and marks; Brush.Danger.Fill (with .Hover / .Pressed) is the red button under white words -->
     <SolidColorBrush x:Key="Brush.Danger" Color="#B3261E" />
+    <SolidColorBrush x:Key="Brush.Danger.Fill" Color="#B3261E" />
     <SolidColorBrush x:Key="Brush.Danger.Hover" Color="#96201A" />
     <SolidColorBrush x:Key="Brush.Danger.Pressed" Color="#7A1A15" />
     <SolidColorBrush x:Key="Brush.Danger.Subtle" Color="#FCEBEA" />
@@ -64,7 +68,7 @@
     <SolidColorBrush x:Key="Brush.Update.Error.Background" Color="#D99A22" />
     <SolidColorBrush x:Key="Brush.Update.Error.Text" Color="#2A1B00" />
     <SolidColorBrush x:Key="Brush.Update.Fill" Color="#9922C55E" />
-    <SolidColorBrush x:Key="Brush.Update.Dot" Color="#16A34A" />
+    <SolidColorBrush x:Key="Brush.Update.Dot" Color="#15803D" />
     <SolidColorBrush x:Key="Brush.Badge.Local.Background" Color="#FCEBD2" />
     <SolidColorBrush x:Key="Brush.Badge.Local.Text" Color="#8A4A00" />
 

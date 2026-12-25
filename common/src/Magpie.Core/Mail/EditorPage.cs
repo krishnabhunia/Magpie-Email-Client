@@ -29,7 +29,7 @@ body{font:14px/1.6 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#2A303B
 #ed:focus{box-shadow:inset 0 0 0 2px #6C84E4}
 #ed p{margin:0 0 .6em}
 #ed pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#F1F3F5;border:1px solid #DCE2E7;border-radius:5px;padding:8px 10px;font:13px/1.5 Consolas,monospace}
-#ed:empty:before{content:attr(data-ph);color:#9AA0A6}
+#ed:empty:before{content:attr(data-ph);color:#626A79}
 #ed.magpie-plain-text{white-space:pre-wrap;font-family:Consolas,monospace}
 blockquote{margin:0 0 0 .8ex;border-left:2px solid #DFE3EA;padding-left:1ex;color:#5A6270}
 .magpie-quote{color:#5A6270}
@@ -39,7 +39,7 @@ a{color:#3350C4}
 html.dark,html.dark body{background:#1E2128}
 html.dark body{color:#D8DCE4}
 html.dark #ed:focus{box-shadow:inset 0 0 0 2px #9DAEFF}
-html.dark #ed:empty:before{color:#6F7780}
+html.dark #ed:empty:before{color:#8A93A2}
 html.dark blockquote{border-left-color:#353B47;color:#A3AAB6}
 html.dark .magpie-signature{color:#A3AAB6}
 html.dark #ed pre{background:#232B32;border-color:#39434B;color:#E0E4E8}

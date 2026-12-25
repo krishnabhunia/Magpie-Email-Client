@@ -13,9 +13,9 @@
 - **The title bar is light in the light theme.** It has the desk's colour where the black bar was, and stays dark in the dark theme. The bar of the compose window follows it. The bar with the actions for ticked emails and the Undo strip stay dark in both themes, so they stand out from the list above them.
 - **AI has its own violet.** Buttons, labels and cards that use AI were a purple close to the new indigo; they are now violet, so mail actions and AI still look different at a glance.
 - **Every part of Magpie has the new colours:** an open email (links, the Details card, initials), the compose editor, the signature editor, the Office file preview and the start-up screen. The colours inside an email itself are not touched.
-- **Easier to read.** Every text colour was checked against the background it stands on, in light and in dark: the main text has a contrast of at least 7 to 1 and every other word at least 4.5 to 1. The faintest grey, used for dates and counts, is darker than it was.
+- **Easier to read.** The text colours are checked against the backgrounds they stand on, in light and in dark, each time Magpie is built: the main text has a contrast of at least 7 to 1 and other words at least 4.5 to 1. The faintest grey, used for dates and counts, is darker than it was, and so is the count of a folder with nothing new. The red button, a link under the pointer and the headings of the AI cards each have a colour of their own that can be read in the dark theme. The colours you chose yourself and the coloured icons are not part of this check.
 - **Not changed in this step:** the colours you gave your accounts, tags and calendars, the coloured icons and sender initials, the fonts, sizes and spacing, and where things are. The next steps of the new look bring the new fonts and sizes, the floating panes, the search box in the title bar and the motion.
-- **Mac:** the same colours.
+- **Mac:** the same colours. In the dark appearance the words of the **Update to…** button are dark on its light green, and **Undo** and **Send now** on the "Sending…" bar have a colour that can be read on it.
 
 ## 27.1.0 (25 Dec 2026)
 <!-- closes: #130 -->
