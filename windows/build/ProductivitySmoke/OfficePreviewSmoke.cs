@@ -15,6 +15,15 @@ namespace ProductivitySmoke;
 
 internal static partial class Program
 {
+    /// <summary>The colour of a reading pane in this theme, written the way a browser reports it. The preview of a file
+    /// stands on the same colour as the page of an email (<see cref="HtmlRenderer.PageColour"/>), so a new palette cannot
+    /// leave the preview behind.</summary>
+    private static string PaneColour(bool dark)
+    {
+        var hex = HtmlRenderer.PageColour(dark).TrimStart('#');
+        return $"rgb({Convert.ToInt32(hex[..2], 16)}, {Convert.ToInt32(hex[2..4], 16)}, {Convert.ToInt32(hex[4..6], 16)})";
+    }
+
     private static async Task CheckOfficePreviewAsync(string root)
     {
         // Dedicated profile: the production window is exercised without using a real user's WebView data.
@@ -118,7 +127,7 @@ internal static partial class Program
                         && await Script("document.querySelector('table').textContent.includes('125')") == "true",
                         "Structured Office preview renders headings and tables in " + (dark ? "dark" : "light"));
                     Assert(JsonSerializer.Deserialize<string>(await Script("getComputedStyle(document.body).backgroundColor"))
-                        == (dark ? "rgb(24, 28, 32)" : "rgb(255, 255, 255)"), "Structured Office preview follows the app theme");
+                        == PaneColour(dark), "Structured Office preview follows the app theme");
                     var initialNavigations = documentNavigations;
                     window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
                     await Script("document.title");
@@ -131,7 +140,7 @@ internal static partial class Program
                         await WaitForDocumentAsync();
                         Assert(core.Source == OfficePreviewWindow.DocumentUri
                             && JsonSerializer.Deserialize<string>(await Script("getComputedStyle(document.body).backgroundColor"))
-                                == (nextDark ? "rgb(24, 28, 32)" : "rgb(255, 255, 255)"),
+                                == PaneColour(nextDark),
                             "Changing theme reloads the same guarded local document with fresh response contents");
                     }
                     Assert(!core.Settings.IsScriptEnabled && !core.Settings.IsWebMessageEnabled && !core.Settings.AreHostObjectsAllowed,

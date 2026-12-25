@@ -149,4 +149,22 @@ public sealed class Release2800Tests
         Assert.Contains(words, EditorPage.Html);
         Assert.True(Contrast(words, surface) >= least);
     }
+
+    [Fact]
+    public void The_preview_of_a_Word_file_stands_on_the_pane_colour_in_the_dark()
+    {
+        // The preview window of an attachment is one more page that cannot read the theme files.
+        using var file = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(file, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var part = new StreamWriter(zip.CreateEntry("word/document.xml").Open());
+            part.Write("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p></w:body></w:document>");
+        }
+        file.Position = 0;
+        var page = OfficeDocumentPreview.ReadDocument(file, "note.docx").HtmlForTheme(dark: true);
+        Assert.Contains(".dark body{background:" + HtmlRenderer.PageColour(true).ToLowerInvariant(), page);
+        Assert.DoesNotContain("#181c20", page, StringComparison.OrdinalIgnoreCase);
+        var words = Regex.Match(page, @"\.dark body\{background:#[0-9a-f]{6};color:(#[0-9a-f]{6})").Groups[1].Value;
+        Assert.True(Contrast(words, HtmlRenderer.PageColour(true)) >= 7, "the text of the file on the dark page");
+    }
 }
