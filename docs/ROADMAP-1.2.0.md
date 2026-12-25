@@ -74,7 +74,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 87 | AI writing: tone, formality and culture & etiquette options (+ remember per contact) | [AW1 / screens 01, 03](designs/AW1-ai-writing.html) | Requested + design shown + approved 30 Oct 2026 · Built in 13.0.0 (Windows) — not yet tried on Windows with a real provider | [#115](https://github.com/krishnabhunia/Magpie-email-client/issues/115) |
 | 88 | Separate Windows, macOS and Android CI pipelines, with release assembly independent of every platform build | (CI, Krishna 2 Nov 2026) | Approved 2 Nov 2026 — implementation in a separate PR, exact-revision artifacts and CI verification pending | [#120](https://github.com/krishnabhunia/Magpie-email-client/issues/120) |
 | 89 | Start-up screen (splash) while Magpie opens | [SP1](designs/SP1-splash.html) · [screens](https://claude.ai/artifact/4hchUo1ZADWhMG15bJXwVr) | Requested + designs shown + approved 3 Nov 2026 — **B** (Start-up steps) · Built in 14.0.0 (Windows, PR #123) — not yet tried on Windows; Mac later · Issue #124 was opened the same day for a second look ("Signature Magpie": navy / indigo gradient, glow, a progress bar — PR #125); Krishna merged PR #123 and closed PR #125, so #124 is this item and closes with it (comparison in the section below) | [#124](https://github.com/krishnabhunia/Magpie-Email-Client/issues/124) |
-| 90 | Version picker look: confirm screen (From → To + steps), beta-skips-stable note, Updates / Version history tabs, On this PC marks | VP1 (version picker mock-ups, Evict + Magpie) | Approved 30 Oct 2026 · Built in 14.1.0 (PR #131) · **Reverted** at Krishna's request, 5 Nov 2026 (only PR #131's changes; the version manager, beta tags and release notes from other PRs stay) — still in the queue | [#130](https://github.com/krishnabhunia/Magpie-email-client/issues/130) |
+| 90 | Version picker look: confirm screen (From → To + steps), beta-skips-a-release note, "On this PC" marks | [VP1 revision 2](designs/VP1-r2-version-picker.html) · [canvas](https://claude.ai/artifact/YBNNkzwQd8ZS2imrV2Ef2c) (first: VP1, version picker mock-ups, Evict + Magpie) | Approved 30 Oct 2026 · Built in 14.1.0 (PR #131) · **Reverted** at Krishna's request, 5 Nov 2026 (only PR #131's changes; the version manager, beta tags and release notes from other PRs stay) · Revision 2 shown + approved 25 Dec 2026 (**A + A**; the two tabs do not come back) · **Built in 27.1.0** | [#130](https://github.com/krishnabhunia/Magpie-email-client/issues/130) |
 | 91 | Complete compose experience (60 approved features): combine Balanced (A), Focus (B) and Studio (C) | [CW2 hybrid design](designs/CW2-compose-hybrid.md) | Approved 5 Nov 2026. Built on Windows in 15.0.0–16.1.0 (PRs #136, #145, #147). Claude's parallel CW1 build (PR #137, [CW1 design](designs/CW1-compose.html)) was dropped in favour of it (Krishna, 9 Nov 2026: "main wins, port the gaps"); PR #137 now adds only the CW1 pieces main lacked — Settings → General → Writing emails and the per-account Replies go to. Windows not yet tried. | [#132](https://github.com/krishnabhunia/Magpie-email-client/issues/132) |
 | 92 | Attach cloud files with recipient access review | CW2 phase 3 | Approved as part of the 60-feature scope; requires provider permissions and separate end-to-end checks. | [#133](https://github.com/krishnabhunia/Magpie-email-client/issues/133) |
 | 93 | S/MIME and PGP signing/encryption | CW2 phase 3 | Approved as a capability goal; keys, recipient support and security validation require their own design and tests. | [#134](https://github.com/krishnabhunia/Magpie-email-client/issues/134) |
@@ -106,6 +106,47 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 119 | Magpie for Mac: what is still Windows only (plan PX1, part C "Mac parity") | PX1 (plan), part C — no design yet | Approved as part of plan PX1 on 10 Oct 2026 · Not started. Split off from #74 on 25 Dec 2026, when #74's own list was found done. The issue lists what Windows has and the Mac does not (17 lines, from `macOS/README.md` and `CLAUDE.md`); each line needs its own design with the connections table (CN1) first. The Mac exact-version manager is not part of it (deferred by Krishna, 1 Nov 2026) | [#197](https://github.com/krishnabhunia/Magpie-Email-Client/issues/197) |
 
 Anything Krishna mentions in conversation is added here automatically (his standing rule); it leaves only when he explicitly rejects it. Every open item also has a GitHub issue (title prefix `[Q<n>]`, labels `1.2.0` / `approved` / `waiting-on-krishna` / `parked`); a new queue item gets an issue too, and the issue is closed when the item ships.
+
+## #90 VP1 revision 2 — "On this PC" and the confirm screen (shown and approved 25 Dec 2026: **A + A**)
+
+Krishna, 25 Dec 2026: *"Lets take first 5 issues … and resolve one - by - one in separate PRs"* → #130 was one of them → revision 2 shown on a canvas → *"Approve VP1 design"*.
+The first build of VP1 (14.1.0, PR #131) was reverted on 5 Nov 2026. Why is not written down anywhere; the guess is its two tabs (Updates / Version history), which the one list of UD2 revision 4 (26.2.0) replaced. Revision 2 keeps that one list and adds only what it still lacked.
+
+| Choice | Shown | Approved |
+|---|---|---|
+| 1 · Where "On this PC" stands | A a mark at the end of the line, beside the date · B a third tag · C a line under the version | **A** — every line keeps its two tags |
+| 2 · When the confirm screen shows | A where a question is asked today (a beta, every downgrade) · B before every change | **A** — a release update still installs without a question |
+
+| # | Behaviour | Where |
+|---|---|---|
+| 1 | The mark: a small PC with a tick and the plain words **On this PC** between the tags and the date; no outline and no fill, so it is not a tag. Pointing at it: "A copy of v… is saved on this PC. Magpie checks it against the published file first; it downloads only if the copy no longer matches." A screen reader hears it after the two tags | `VersionHistoryWindow.OnThisPcMark`, `VersionPicker.OnThisPc` / `OnThisPcTip` / `Spoken`, icon `onthispc` |
+| 2 | Which lines: a version whose application file is in this profile's version backups for this installation type (the recovery copy saved before every version change), and that this copy can install. The current version's own line never has it. The mark goes when the copy is deleted | `KeptVersions.Versions`, `VersionPicker.ShowsMark` |
+| 3 | A marked version needs no download: the saved copy is put where the checked download looks first, and is used only while it matches the release's published SHA-256; otherwise the release is downloaded over it. The recovery copy itself is never changed | `KeptVersions.Find` / `Seed`, `UpdateService.DownloadAsync`, `UpdateClient.DownloadCheckedAsync` |
+| 4 | The confirm screen replaces the Yes / No box, and shows exactly where that box showed: a beta and every downgrade | `VersionPicker.Asks` (= `VersionWindows.Question` has words), `Services/VersionConfirmWindow.cs` |
+| 5 | Title "Magpie · Downgrade" / "Magpie · Update"; heading "Downgrade Magpie to v…?" / "Install test version v…?" | `VersionPicker.Title` / `Heading` |
+| 6 | From → To cards: From = the current version, light yellow like its line, tags Current + Release / Beta, its date; To = the chosen version, accent outline, tags New / Old + Release / Beta, its date and " · On this PC" | `VersionPicker.FromTags` / `ToTags` / `CardLine` |
+| 7 | Amber note. Downgrade: "**You are going back to an older version.** Features added after v… will be missing until you update again. Settings made only in newer versions may not carry back." Beta that passes a newer release this copy could install: "**This skips the latest release, v….** A test version can have faults. You can go back to a release from this window at any time." Beta with no release between: the same note without its first sentence | `VersionPicker.Note` / `SkippedRelease` |
+| 8 | "What will happen", five numbered steps in the order they run: check it works with your mail, settings and installation → use the saved copy (checked) or download and check → save a recovery copy of the current version → close, install exactly that version, start again → a downgrade stays on its version and automatic checks pause until "Resume updates"; an update keeps the Auto update choice | `VersionPicker.Steps` |
+| 9 | Buttons: **Pick a different version** at the left (the list opens again with the same line selected and the catalogue it already loaded), the main button (Update to v… / Downgrade to v…) and **Cancel** at the right, in the list window's order. The keyboard starts on Cancel and Enter does not install, like the box it replaces | `VersionConfirmWindow`, `UpdateService.SelectAndInstallVersionAsync` |
+| 10 | Does not come back: the two tabs. Not changed: the list, its tags, filters and "What's changed"; pinning and the automatic checks (the rule of 18.2.1) | — |
+
+One line differs from the canvas: when Magpie is pinned by an earlier downgrade and the chosen version is newer, step 5 reads "The pause from your earlier downgrade ends: automatic checks start again", because that is what happens (`VersionPin.PrepareForward`); "Your Auto update choice stays as it is" would not be true there.
+
+Connections (CN1):
+
+| Place | Reached? | How |
+|---|---|---|
+| Settings → Updates → **Update or downgrade…** | Yes | Opens the window with the mark; the confirm screen follows the main button |
+| Title-bar **Update to vx.y.z** button | Yes | The same window and screen |
+| Right-click on the title-bar button (small update panel) | No | It still opens the small panel; its own buttons are unchanged |
+| Email you are writing (New message, Reply, Reply all, Forward, drafts) | Indirectly | As before, compose windows are closed after you confirm (`CloseComposeWindowsAsync`), each saving its draft; a window that cannot close stops the change |
+| The email window, right-click on an email, the bar of ticked emails | No | A version change has nothing to do with one email |
+| Ctrl+K | No | There is no update command there today, and none was added |
+| Settings | No new setting | Nothing to switch: the screen follows the rule that already decides when Magpie asks |
+| Mac | No | The Mac exact-version manager is deferred (1 Nov 2026); the Mac keeps its own updater |
+
+Tests: `common/tests/Magpie.Core.Tests/Release2710Tests.cs` (24); the Windows smoke test opens the list with the mark and the confirm screen three ways (`windows/build/ProductivitySmoke/Program.VersionManager.cs`).
+Not verified: nobody has seen the mark or the confirm screen on a real Windows PC (cloud session, no screen); a real downgrade from a saved copy was not run by hand.
 
 ## #74 PX1 — Mac, repo layout, one workflow: checked against `main` (25 Dec 2026)
 

@@ -115,7 +115,11 @@ public static class VersionWindows
     public const string DowngradeWarning =
         "Downgrading always asks first. A backup of your mail, drafts and settings is saved, and automatic checks pause until you resume them.";
 
-    /// <summary>The question before anything is changed. A release update goes straight in; a beta and every downgrade ask.</summary>
+    /// <summary>
+    /// The question before anything is changed. A release update goes straight in; a beta and every downgrade ask.
+    /// Since 27.1.0 the Windows app shows the confirm screen of <see cref="VersionPicker"/> in place of a box with
+    /// these words; this is still the rule for when Magpie asks (null = no question).
+    /// </summary>
     public static string? Question(AppVersion current, VersionChoice chosen, bool older)
     {
         var target = chosen.Release.Version;
@@ -131,7 +135,7 @@ public static class VersionWindows
         return null;
     }
 
-    /// <summary>The title of that question's box.</summary>
+    /// <summary>The title of that question: of the box, and now of the confirm screen.</summary>
     public static string QuestionTitle(bool older) => older ? "Magpie · Downgrade" : "Magpie · Update";
 
     /// <summary>The words of one line, as a screen reader says them: "New · v21.0.1 · Release · Latest".</summary>

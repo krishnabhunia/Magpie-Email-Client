@@ -7,6 +7,17 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 27.1.0 (25 Dec 2026)
+<!-- closes: #130 -->
+### Changed
+- **Update or downgrade: a clear screen before a downgrade or a test version.** Where Magpie asked a short Yes / No question, it now shows **From → To**: the version you have and the version you chose, each with its two tags and its date. Nothing is checked, downloaded or installed until you press the main button (Windows).
+- **An amber note says what you give up.** Going back to an older version: features added after it will be missing until you update again, and settings made only in newer versions may not carry back. A test version that passes a newer release names the release it skips.
+- **"What will happen" lists the steps in the order they run:** check that the version works with your mail, settings and installation; get the file and check it against the published one; save a recovery copy of your current version with your mail, drafts, settings and sign-ins; close Magpie, install exactly that version and start it again; and what becomes of automatic checks afterwards. After a downgrade they pause until you choose **Resume updates**; after an update your Auto update choice stays as it is.
+- **Pick a different version** takes you back to the list with the same line selected, without asking GitHub again. **Cancel** changes nothing, and pressing Enter does not install.
+- **"On this PC" marks the versions Magpie already has a copy of.** Before every version change Magpie saves a recovery copy of the version you leave. A version with such a copy now says **On this PC** at the end of its line, beside the date; every line keeps its two tags. Such a version needs no download: Magpie checks the saved copy against the published file first and downloads only if the copy no longer matches. Point at the mark to read this.
+- **A release update still installs without a question**, as before. The two tabs of an earlier try (Updates / Version history) are not back: it stays one list.
+- The Mac keeps its own updater and has none of this yet.
+
 ## 27.0.0 (13 Dec 2026)
 <!-- closes: #189 #190 #191 -->
 ### New
