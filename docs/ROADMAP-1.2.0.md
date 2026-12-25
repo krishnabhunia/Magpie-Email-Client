@@ -60,7 +60,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 71 | Sign in once on a new PC and every account comes along, added at the same time (like Spark desktop) | SY1 (HTML, below) | Approved 30 Oct 2026 — **A** (hidden "Magpie Sync" folder in the home mailbox) + **SA1** (sign-in apps built into each release) · Built (12.0.0, Windows) — not yet tried on Windows; Mac / Android later | [#85](https://github.com/krishnabhunia/Magpie-email-client/issues/85) |
 | 72 | Fix 7.0.0 startup crash from search button styles | Patch regression | Fixed in PR #89; full main-window construction checks pass; device verification pending | [#88](https://github.com/krishnabhunia/Magpie-email-client/issues/88) |
 | 73 | Show update button only for a newer GitHub release; label Update to vx.y.z | Requested 9 Oct 2026 | Implemented with native state and binding checks; device verification pending | [#90](https://github.com/krishnabhunia/Magpie-email-client/issues/90) |
-| 69 | Add account: sign in with Google first (Continue with Google / Microsoft / Other) | GS1 (HTML) | Design shown 9 Oct 2026 — waiting for approval | [#92](https://github.com/krishnabhunia/Magpie-email-client/issues/92) |
+| 69 | Add account: sign in with Google first (Continue with Google / Microsoft / Other) | GS1 (HTML) · [canvas](https://claude.ai/artifact/GkUnpbfGEvJzsYDNRYDLvd) | Design shown 9 Oct 2026, never approved · **Covered by SI1–SI4 (#116–#118), built in 27.0.0** · checked against `main` on 26 Dec 2026: three small parts of GS1 are not there (see "#69 GS1" below) | [#92](https://github.com/krishnabhunia/Magpie-email-client/issues/92) |
 | 74 | Magpie for macOS + repo layout + one Windows/macOS/Android workflow (GitHub Skills rules) | PX1 (plan) | Approved 10 Oct 2026 · **Done** (checked against `main` on 25 Dec 2026, table below the queue) — part A (layout, one workflow, Magpie_x.y.z.zip, update check at every start) in 7.2.0 (PR #94); part B (Magpie for Mac first version: Avalonia 12 / .NET 10, WKWebView reader + editor, accounts, compose, self-update from the .dmg) in 8.0.0 (PR #95) — not yet tried on a Mac; part C (Mac parity) was never started and is its own item now, #119 | [#93](https://github.com/krishnabhunia/Magpie-email-client/issues/93) |
 | 75 | AI model drop-down filled by the provider: new Claude (and OpenAI / Ollama) models appear by themselves, "New" pill, built-in fallback, key above model | AM1 | Approved 22 Oct 2026 — built in PR #99 (8.1.0) | [#98](https://github.com/krishnabhunia/Magpie-email-client/issues/98) |
 | 76 | New look for Magpie for Windows: type scale, colour tokens, spacing, motion, Light + Dark + Match Windows themes (directions UX1 Clear desk / UX2 Reading room / UX3 Command center) | UX1–UX3 | Design shown 24 Oct 2026 — awaiting approval | [#101](https://github.com/krishnabhunia/Magpie-email-client/issues/101) |
@@ -106,6 +106,26 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 119 | Magpie for Mac: what is still Windows only (plan PX1, part C "Mac parity") | PX1 (plan), part C — no design yet | Approved as part of plan PX1 on 10 Oct 2026 · Not started. Split off from #74 on 25 Dec 2026, when #74's own list was found done. The issue lists what Windows has and the Mac does not (17 lines, from `macOS/README.md` and `CLAUDE.md`); each line needs its own design with the connections table (CN1) first. The Mac exact-version manager is not part of it (deferred by Krishna, 1 Nov 2026) | [#197](https://github.com/krishnabhunia/Magpie-Email-Client/issues/197) |
 
 Anything Krishna mentions in conversation is added here automatically (his standing rule); it leaves only when he explicitly rejects it. Every open item also has a GitHub issue (title prefix `[Q<n>]`, labels `1.2.0` / `approved` / `waiting-on-krishna` / `parked`); a new queue item gets an issue too, and the issue is closed when the item ships.
+
+## #69 GS1 — Add account, Google first: checked against `main` (26 Dec 2026)
+
+Issue #92 (queue #69, design GS1) was shown on 9 Oct 2026 and never approved. On 13 Dec 2026 Krishna asked for the
+same thing again in his own words (*"a page where I can first directly login emails like login via Gmail, outlook etc …"*); that became designs SI1–SI4
+(queue #116–#118), approved and built in 27.0.0. What #92 asks for, and what `main` does:
+
+| # | #92 asks for | On `main` (SI1–SI4, 27.0.0) | There? |
+|---|---|---|---|
+| 1 | Add account starts with Continue with Google / Continue with Microsoft / Other email | First page: **Sign in with Google**, **Sign in with Microsoft**, then Yahoo Mail, iCloud Mail, Other email (`SignInFirst.Buttons`). The words are "Sign in with", as approved in SI1 | Yes |
+| 2 | Google opens the browser at once and fills the address and the name | One click opens the sign-in page; the address and the name come back filled (`AddAccountSignIn.RunSignInAsync`, `SignInFirst.EmailOf`) | Yes |
+| 3 | Step 2 "Almost done": details and how much to download | The details page after the sign-in: contact number, job title, company, how much to download. It has no "Almost done" heading | Yes |
+| 4 | A card inside Add account, "Set up Google sign-in once", with Import client file | **Not there.** A provider this copy cannot sign in to says "Needs set-up", and the message points to Settings → Accounts → Sign-in apps, where **Import Google client JSON…** is. A released copy can carry its own sign-in apps since 12.0.0 (SA1, `BuiltInSignIn`), and then the card would never show | No |
+| 5 | A plain message when Google refuses because its sign-in is limited to invited addresses | Before the browser opens: "If Google says “Access blocked”, its sign-in is still limited to invited addresses: use an app password instead." After a refusal: "You did not finish on Google's page. Nothing was added." (`SignInFirst.Hints`, `Explain`) | Yes, in other words |
+| 6 | A plain message when a Google sign-in runs out after 7 days | Status bar: "*address*: sign-in expired — mail is not syncing" with **Sign in again**, which goes straight to the browser since 27.0.0. It does **not** say why this comes back every 7 days (Google's limit while a sign-in app is still being tested) | Partly |
+| 7 | The sidebar's "+ Add account" becomes a menu (GS1-c) | **Not there.** The button opens Add account, whose first page now holds the choices that menu would have shown | No |
+
+Read in `common/src/Magpie.Core/Auth/SignInFirst.cs`, `OAuth.cs`, `windows/Magpie.App/ViewModels/AddAccountSignIn.cs`,
+`StatusBarViewModel.cs`, `SettingsViewModel.cs` and `MainWindow.xaml`. The windows themselves were not seen (cloud
+session, no Windows).
 
 ## #90 VP1 revision 2 — "On this PC" and the confirm screen (shown and approved 25 Dec 2026: **A + A**)
 
