@@ -58,7 +58,26 @@ public partial class NavItem : ObservableObject
         CountMain = t.Main;
         CountRest = t.Rest;
         CountBold = kind == CountKind.UnreadAndTotal && !t.Dim;
-        CountBrush = kind != CountKind.UnreadAndTotal ? Icons.Neutral : t.Dim ? Icons.Dim : Icons.Accent(IconKey);
+        _tone = (kind, t.Dim);
+        CountBrush = ToneBrush(kind, t.Dim);
+    }
+
+    /// <summary>What decided the colour of the number, kept so that it can be worked out again in the other theme.</summary>
+    private (CountKind Kind, bool Dim)? _tone;
+    private System.Windows.Media.Brush ToneBrush(CountKind kind, bool dim)
+        => kind != CountKind.UnreadAndTotal ? Icons.Neutral : dim ? Icons.Dim : Icons.Accent(IconKey);
+
+    /// <summary>Shows the numbers of the row this one replaces until the new ones are counted. The colour is worked
+    /// out again and not copied: after a change of theme the old row's colour is the other theme's, and the digits
+    /// on the folded sidebar's badge (<c>Brush.RailBadge.Text</c>) could not be read on it.</summary>
+    public void KeepCounts(NavItem old)
+    {
+        Count = old.Count;
+        CountMain = old.CountMain;
+        CountRest = old.CountRest;
+        CountBold = old.CountBold;
+        _tone = old._tone;
+        CountBrush = _tone is { } t ? ToneBrush(t.Kind, t.Dim) : old.CountBrush;
     }
     [ObservableProperty] private bool _isExpanded;
     [ObservableProperty] private bool _isVisible = true;
@@ -645,14 +664,7 @@ public partial class MainViewModel : ObservableObject
 
         var all = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).ToList();
         foreach (var n in all)
-            if (oldCounts.TryGetValue(n.Key, out var o))
-            {
-                n.Count = o.Count;
-                n.CountMain = o.CountMain;
-                n.CountRest = o.CountRest;
-                n.CountBrush = o.CountBrush;
-                n.CountBold = o.CountBold;
-            }
+            if (oldCounts.TryGetValue(n.Key, out var o)) n.KeepCounts(o);
         foreach (var node in AccountNodes)
             if (oldAccountUnread.TryGetValue(node.Account.Id, out var u)) node.UnreadText = u;
         var restore = all.FirstOrDefault(n => n.Key == keep) ?? Smart[0];

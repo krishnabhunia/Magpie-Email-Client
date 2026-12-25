@@ -857,6 +857,14 @@ class Checker:
         h = m.group(1)
         return 0.2126 * channel(h[0:2]) + 0.7152 * channel(h[2:4]) + 0.0722 * channel(h[4:6])
 
+    @staticmethod
+    def is_solid(n: Node) -> bool:
+        """A brush without Opacity, or with one of 1 or more. A value that is not a number is not solid."""
+        try:
+            return float((n.attr("Opacity") or "1").strip()) >= 1.0   # nan compares False, so it is reported
+        except ValueError:
+            return False
+
     def check_theme_contrast(self):
         for name in ("Light.xaml", "Dark.xaml"):
             path = os.path.join(self.app_dir, "Themes", name)
@@ -869,7 +877,7 @@ class Checker:
                     missing = words if a is None else surface
                     self.report("theme-contrast", path, 1, f"key 'Brush.{missing}' is missing, so its contrast cannot be checked")
                     continue
-                faded = [(n, k) for n, k in ((a, words), (b, surface)) if (n.attr("Opacity") or "1").strip() not in ("1", "1.0")]
+                faded = [(n, k) for n, k in ((a, words), (b, surface)) if not self.is_solid(n)]
                 if faded:
                     node, key = faded[0]
                     self.report("theme-contrast", path, node.line,
@@ -901,7 +909,11 @@ class Checker:
     }
     BAR_TYPES = ("Slider", "ProgressBar")   # they draw their filled part with Foreground
     RX_BRUSH_REF = re.compile(r"\{\s*(?:DynamicResource|StaticResource)\s+(Brush\.[A-Za-z0-9.]+)\s*\}")
-    RX_CODE_WORDS = re.compile(r"\b(\w+)\.(?:Foreground|Stroke)Property\s*,\s*\"(Brush\.[A-Za-z0-9.]+)\"")
+    # In code: `[Owner.]ForegroundProperty, <value>` and `Foreground = <value>` (Stroke too). The owner is optional:
+    # inside a control the code writes a bare `ForegroundProperty`.
+    RX_CODE_WORDS = re.compile(r"(?:\b(\w+)\.)?\b(?:Foreground|Stroke)(?:Property\s*,|\s*=(?![=>]))")
+    RX_CODE_KEY = re.compile(r"\"(Brush\.[A-Za-z0-9.]+)\"")
+    RX_CODE_NEW = re.compile(r"\bnew\s+(?:\w+\.)*(\w+)\s*[({]")
 
     @staticmethod
     def is_word_prop(name: str | None) -> bool:
@@ -944,6 +956,31 @@ class Checker:
                                 f"{prop} uses '{m.group(1)}', a fill that carries white words: as the colour of words or icons "
                                 f"it cannot be read in the dark theme. Use '{self.FILL_ONLY[m.group(1)]}'")
 
+    @staticmethod
+    def code_value(line: str, start: int) -> str:
+        """The value written after `ForegroundProperty,` or `Foreground =`: up to the end of that argument or
+        statement on the same line. `a ? "K1" : "K2"` is one value; the next argument or property is not part of it."""
+        depth, i, quoted = 0, start, False
+        while i < len(line):
+            c = line[i]
+            if quoted:
+                if c == "\\":
+                    i += 1
+                elif c == '"':
+                    quoted = False
+            elif c == '"':
+                quoted = True
+            elif c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+                if depth < 0:
+                    break
+            elif c == ";" or (c == "," and depth == 0):
+                break
+            i += 1
+        return line[start:i]
+
     def check_theme_roles_in_code(self):
         for root, dirs, files in os.walk(self.app_dir):
             dirs[:] = [d for d in dirs if d not in ("bin", "obj")]
@@ -953,11 +990,16 @@ class Checker:
                 fp = os.path.join(root, f)
                 for i, line in enumerate(self.read_cs(fp).splitlines(), 1):
                     for m in self.RX_CODE_WORDS.finditer(line):
-                        # ProgressBar.ForegroundProperty / Slider.ForegroundProperty is the filled part of a bar
-                        if m.group(2) in self.FILL_ONLY and m.group(1) not in self.BAR_TYPES:
-                            self.report("theme-role", fp, i,
-                                        f"'{m.group(2)}' is a fill that carries white words: as the colour of words or icons it "
-                                        f"cannot be read in the dark theme. Use '{self.FILL_ONLY[m.group(2)]}'")
+                        # ProgressBar.ForegroundProperty / Slider.ForegroundProperty, and Foreground = … in
+                        # `new ProgressBar { … }`, is the filled part of a bar
+                        made = self.RX_CODE_NEW.findall(line[:m.start()])
+                        if m.group(1) in self.BAR_TYPES or (made and made[-1] in self.BAR_TYPES):
+                            continue
+                        for key in self.RX_CODE_KEY.findall(self.code_value(line, m.end())):
+                            if key in self.FILL_ONLY:
+                                self.report("theme-role", fp, i,
+                                            f"'{key}' is a fill that carries white words: as the colour of words or icons it "
+                                            f"cannot be read in the dark theme. Use '{self.FILL_ONLY[key]}'")
 
     # ── check g + h: attributes and event handlers ──
     def read_cs(self, p):

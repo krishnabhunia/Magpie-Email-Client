@@ -685,8 +685,9 @@ Where step 1 differs from the canvas, and why:
 
 Not changed in step 1: the colours of accounts, tags and calendars (the user's own; a new account still gets teal as
 its first colour), the coloured icons (`Icons.cs`), the sender initials in the list, the text colours offered in the compose toolbar,
-the app icon, every size, font, radius and position. One grey of `Icons.cs` did change: the count of a folder with
-nothing new (`Icons.Dim`) now follows the theme's greys, because it could not be read on the grey sidebar (2.2).
+the app icon, every size, font, radius and position. Two greys of `Icons.cs` did change: the count of a folder with
+nothing new (`Icons.Dim`) now follows the theme's greys, because it could not be read on the grey sidebar (2.2), and
+`Icons.Ink` is the theme's main text colour in Dark.
 
 Connections (CN1):
 
@@ -706,7 +707,7 @@ Connections (CN1):
 Tests: `common/tests/Magpie.Core.Tests/Release2800Tests.cs` (25 cases: the pages' colours and their contrast);
 `Release120Tests` follows the new page colours; `macOS/Magpie.Mac.Tests/ThemeColourTests.cs` (17 cases: the Mac's
 colours); the `theme-contrast` check covers 93 pairs in each theme file, and `theme-role` every XAML file and the
-code that sets a text colour by name.
+code that names a key on the line where it sets a text colour.
 
 Review of step 1 (25 Dec 2026, before the PR was marked ready): nine reviewers read the change and checked each
 other's findings. Fixed in the same PR: 17 AI headings and icons that used the dark-theme fill as their text colour
@@ -722,6 +723,11 @@ update downloads (4.2), the "Bcc" mark of the person list (3.7 on a selected row
 of the folded sidebar in Dark (white on a pale badge, 1.2 to 1.6; `Brush.RailBadge.Text`), and links in the Message
 security window in Dark (the browser's blue, 1.7). The checks grew with it: `theme-role` reads the app's own
 controls and exempts only a bar's own Foreground; `theme-contrast` reports a brush with an Opacity.
+A third group of six read that last commit. It found one fault in it, fixed in the same PR: `theme-role` had stopped
+seeing `ForegroundProperty` written without a class name in front (12 lines of the app write it so). The check now
+also reads a key chosen with `? :` and `Foreground = …`, and an Opacity as a number. And the numbers of the sidebar
+take the new theme's colour at once when the theme changes (`NavItem.KeepCounts`): until the new count arrived, the
+digits of the folded sidebar's badge stood on the other theme's badge colour (1.0 to 2.7).
 Known and left (none made worse by step 1; suggested as a separate task): the LinkedIn and Facebook links in
 Settings → About keep their brand blues (2.8 and 3.8 in Dark); the status bar's words in the Colourful look use the
 icon set's green and amber (4.2 in Light); two Mac dialogs write a problem line in a fixed orange or red (2.3 and 4.0
