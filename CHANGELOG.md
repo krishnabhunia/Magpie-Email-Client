@@ -7,6 +7,16 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 28.0.0 (26 Dec 2026)
+### New
+- **A new look, first part: the colours ("Clear desk").** Magpie's teal and cream give way to one indigo on a soft grey desk. The list and the open email are white panes; the sidebar, the title bar and the status bar have the desk's grey. The dark theme gets the same family: blue-grey panes on a darker desk, with a lighter indigo for links.
+- **The title bar is light in the light theme.** It has the desk's colour where the black bar was, and stays dark in the dark theme. The bar of the compose window follows it. The bar with the actions for ticked emails and the Undo strip stay dark in both themes, so they stand out from the list above them.
+- **AI has its own violet.** Buttons, labels and cards that use AI were a purple close to the new indigo; they are now violet, so mail actions and AI still look different at a glance.
+- **Every part of Magpie has the new colours:** an open email (links, the Details card, initials), the compose editor, the signature editor, the Office file preview and the start-up screen. The colours inside an email itself are not touched.
+- **Easier to read.** Every text colour was checked against the background it stands on, in light and in dark: the main text has a contrast of at least 7 to 1 and every other word at least 4.5 to 1. The faintest grey, used for dates and counts, is darker than it was.
+- **Not changed in this step:** the colours you gave your accounts, tags and calendars, the coloured icons and sender initials, the fonts, sizes and spacing, and where things are. The next steps of the new look bring the new fonts and sizes, the floating panes, the search box in the title bar and the motion.
+- **Mac:** the same colours.
+
 ## 27.1.0 (25 Dec 2026)
 <!-- closes: #130 -->
 ### Changed

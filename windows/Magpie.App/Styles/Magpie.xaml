@@ -9,7 +9,7 @@
     <!-- Four-point sparkle used on every AI control (14×14 box) -->
     <PathGeometry x:Key="Geo.Sparkle" Figures="M7,1.4 L8.5,5.1 L12.2,6.6 L8.5,8.1 L7,12.6 L5.5,8.1 L1.8,6.6 L5.5,5.1 Z" />
 
-    <!-- AI "Quick setup" preset button: outlined, filled teal when its IsSelected is true -->
+    <!-- AI "Quick setup" preset button: outlined, filled with the accent colour when its IsSelected is true -->
     <Style x:Key="Button.Preset" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
         <Setter Property="MinHeight" Value="58" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
@@ -187,7 +187,7 @@
         <Setter Property="FontSize" Value="12" />
     </Style>
 
-    <!-- Quick reply chip (design B6): teal outline; AI chips stay indigo -->
+    <!-- Quick reply chip (design B6): accent outline; AI chips keep the AI colour -->
     <Style x:Key="Button.QuickChip" TargetType="ButtonBase" BasedOn="{StaticResource Button.Base}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Border}" />
@@ -252,8 +252,8 @@
         <Setter Property="Height" Value="26" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="Margin" Value="0,0,6,0" />
-        <Setter Property="Background" Value="#22404C" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Inverse.Button}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Inverse.Text}" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
@@ -266,7 +266,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#2F5566" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Inverse.Button.Hover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -550,13 +550,13 @@
     </Style>
 
     <!-- ═══════════════ Small labels ═══════════════ -->
-    <Style x:Key="Tag.Teal" TargetType="Border">
+    <Style x:Key="Tag.Accent" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brush.Accent.Subtle}" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style x:Key="Tag.Indigo" TargetType="Border" BasedOn="{StaticResource Tag.Teal}">
+    <Style x:Key="Tag.Ai" TargetType="Border" BasedOn="{StaticResource Tag.Accent}">
         <Setter Property="Background" Value="{DynamicResource Brush.Ai.Badge}" />
     </Style>
 

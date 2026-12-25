@@ -802,6 +802,67 @@ class Checker:
         for k in sorted(set(dk) - set(lk)):
             self.report("theme-parity", dark, dk[k].node.line, f"key '{display_key(k)}' is missing from Themes/Light.xaml")
 
+    # ── check f: theme contrast (design UX1, 28.0.0) ──
+    # (words, surface, least contrast). 4.5 is the least for words (WCAG AA); the pairs marked 7 are the main reading
+    # text. 4.0 is allowed for the faintest text (dates, counts) on the tinted surfaces, and 3.0 for white on the red button.
+    THEME_PAIRS = [
+        ("Text.Primary", "Card.Background", 7), ("Text.Body", "Card.Background", 7), ("Text.Secondary", "Card.Background", 4.5),
+        ("Text.Tertiary", "Card.Background", 4.5), ("Text.Primary", "Window.Background", 7), ("Text.Secondary", "Window.Background", 4.5),
+        ("Text.Tertiary", "Window.Background", 4.0), ("Text.Primary", "Row.Selected", 7), ("Text.Secondary", "Row.Selected", 4.5),
+        ("Text.Tertiary", "Row.Selected", 4.0), ("Text.Secondary", "Row.Hover", 4.5), ("Text.Secondary", "Sidebar.Background", 4.5),
+        ("Text.Tertiary", "Sidebar.Background", 4.0), ("Text.Secondary", "Header.Background", 4.5),
+        ("Text.OnAccent", "Accent", 4.5), ("Text.OnAccent", "Accent.Hover", 4.5), ("Text.OnAccent", "Accent.Pressed", 4.5),
+        ("Accent.Text", "Card.Background", 4.5), ("Accent.Text", "Accent.Subtle", 4.5), ("Accent.Text", "Row.Selected", 4.5),
+        ("Accent.Text", "Window.Background", 4.5), ("Accent.Text", "Accent.Tint", 4.5),
+        ("Text.OnAccent", "Ai", 4.5), ("Text.OnAccent", "Ai.Hover", 4.5), ("Text.OnAccent", "Ai.Pressed", 4.5),
+        ("Ai.Text", "Ai.Subtle", 4.5), ("Ai.Text", "Ai.Badge", 4.5), ("Ai.Text", "Card.Background", 4.5), ("Ai.Text", "Ai.Tint", 4.5),
+        ("Danger", "Card.Background", 4.5), ("Danger", "Danger.Subtle", 4.5), ("Text.OnAccent", "Danger", 3.0),
+        ("Success", "Card.Background", 4.5), ("Success", "Success.Subtle", 4.5), ("Warning", "Card.Background", 4.5), ("Warning", "Warning.Subtle", 4.5),
+        ("Text.Body", "Info.Subtle", 7), ("Text.Body", "Warning.Subtle", 7), ("Text.Body", "Success.Subtle", 7), ("Text.Body", "Danger.Subtle", 7),
+        ("Nav.Text", "Sidebar.Background", 7), ("Nav.Text", "Nav.Selected", 7), ("Nav.Text", "Nav.Hover", 7), ("Nav.Icon", "Sidebar.Background", 4.5),
+        ("TitleBar.Text", "TitleBar.Background", 7), ("TitleBar.Muted", "TitleBar.Background", 4.5), ("TitleBar.Text", "TitleBar.Hover", 7),
+        ("TitleBar.Text", "Warning.Subtle", 7), ("Update.Text", "TitleBar.Background", 4.5),
+        ("Update.Available.Text", "Update.Available.Background", 4.5), ("Update.Ready.Text", "Update.Ready.Background", 4.5),
+        ("Update.Error.Text", "Update.Error.Background", 4.5), ("Badge.Local.Text", "Badge.Local.Background", 4.5),
+        ("Text.Secondary", "Badge.Background", 4.5), ("Text.Primary", "Control.Background", 7), ("Text.Primary", "Control.Hover", 7),
+        ("Text.Primary", "Control.Pressed", 7), ("Tooltip.Text", "Tooltip.Background", 7), ("Text.Body", "Code.Background", 7),
+        ("Version.Current.TagText", "Version.Current.Tag", 4.5), ("Text.Primary", "Version.Current.Background", 7),
+        ("Inverse.Text", "Inverse.Background", 7), ("Inverse.Muted", "Inverse.Background", 4.5), ("Inverse.Link", "Inverse.Background", 4.5),
+        ("Inverse.Text", "Inverse.Button", 7), ("Inverse.Text", "Inverse.Button.Hover", 4.5),
+    ]
+
+    @staticmethod
+    def luminance(colour: str) -> float | None:
+        m = re.fullmatch(r"#(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})", colour or "")
+        if not m:
+            return None
+        def channel(h):
+            v = int(h, 16) / 255
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        h = m.group(1)
+        return 0.2126 * channel(h[0:2]) + 0.7152 * channel(h[2:4]) + 0.0722 * channel(h[4:6])
+
+    def check_theme_contrast(self):
+        for name in ("Light.xaml", "Dark.xaml"):
+            path = os.path.join(self.app_dir, "Themes", name)
+            if path not in self.trees:
+                continue
+            brushes = {display_key(d.key): d.node for d in self.defs.get(path, []) if d.scope is self.trees[path]}
+            for words, surface, least in self.THEME_PAIRS:
+                a, b = brushes.get("Brush." + words), brushes.get("Brush." + surface)
+                if a is None or b is None:
+                    missing = words if a is None else surface
+                    self.report("theme-contrast", path, 1, f"key 'Brush.{missing}' is missing, so its contrast cannot be checked")
+                    continue
+                la, lb = self.luminance(a.attr("Color")), self.luminance(b.attr("Color"))
+                if la is None or lb is None:
+                    continue
+                ratio = (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+                if ratio < least:
+                    self.report("theme-contrast", path, a.line,
+                                f"'Brush.{words}' ({a.attr('Color')}) on 'Brush.{surface}' ({b.attr('Color')}) has contrast "
+                                f"{ratio:.2f}; the least for this pair is {least}")
+
     # ── check g + h: attributes and event handlers ──
     def read_cs(self, p):
         if p not in self.cs_cache:
@@ -906,6 +967,7 @@ class Checker:
             self.check_resources(p, t)
             self.check_attributes(p, t)
         self.check_theme_parity()
+        self.check_theme_contrast()
         # de-duplicate, stable order
         seen = set()
         out = []

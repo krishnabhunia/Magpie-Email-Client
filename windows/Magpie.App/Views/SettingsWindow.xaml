@@ -1062,10 +1062,10 @@
                                                 <DataTemplate DataType="{x:Type vm:AiModelItem}">
                                                     <DockPanel MinWidth="360">
                                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                                            <Border Style="{StaticResource Tag.Indigo}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
+                                                            <Border Style="{StaticResource Tag.Ai}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock Text="New" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                                             </Border>
-                                                            <Border Style="{StaticResource Tag.Teal}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsRecommended, Converter={StaticResource BoolToVis}}">
+                                                            <Border Style="{StaticResource Tag.Accent}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsRecommended, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock Text="Recommended" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" />
                                                             </Border>
                                                             <Border Background="{DynamicResource Brush.Success.Subtle}" CornerRadius="4" Padding="7,1" Margin="4,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsInUse, Converter={StaticResource BoolToVis}}">
@@ -1148,7 +1148,7 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Summarise, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Teal}" Margin="0,0,14,0">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Accent}" Margin="0,0,14,0">
                                                 <TextBlock Text="Option B" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
@@ -1169,7 +1169,7 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Draft, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Indigo}" Margin="0,0,14,0">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
                                                 <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
@@ -1190,7 +1190,7 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Rewrite, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Indigo}" Margin="0,0,14,0">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
                                                 <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
@@ -1212,7 +1212,7 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Replies, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Indigo}" Margin="0,0,14,0">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
                                                 <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
@@ -1646,7 +1646,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Border Width="30" Height="20" CornerRadius="4" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" ClipToBounds="True">
                                                 <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                                                    <Border Background="#F7F6F2" CornerRadius="3,0,0,3" /><Border Grid.Column="1" Background="#111417" CornerRadius="0,3,3,0" /></Grid>
+                                                    <Border Background="#EEF0F4" CornerRadius="3,0,0,3" /><Border Grid.Column="1" Background="#15171C" CornerRadius="0,3,3,0" /></Grid>
                                             </Border>
                                             <TextBlock Text="Match Windows" VerticalAlignment="Center" />
                                         </StackPanel>
@@ -1654,14 +1654,14 @@
                                     <RadioButton GroupName="Theme" Margin="0,0,26,0" Command="{Binding SetThemeCommand}" CommandParameter="Light"
                                                  IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Light}">
                                         <StackPanel Orientation="Horizontal">
-                                            <Border Width="30" Height="20" CornerRadius="4" Background="#F7F6F2" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
+                                            <Border Width="30" Height="20" CornerRadius="4" Background="#EEF0F4" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
                                             <TextBlock Text="Light" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton GroupName="Theme" Command="{Binding SetThemeCommand}" CommandParameter="Dark"
                                                  IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Dark}">
                                         <StackPanel Orientation="Horizontal">
-                                            <Border Width="30" Height="20" CornerRadius="4" Background="#111417" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
+                                            <Border Width="30" Height="20" CornerRadius="4" Background="#15171C" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
                                             <TextBlock Text="Dark" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </RadioButton>

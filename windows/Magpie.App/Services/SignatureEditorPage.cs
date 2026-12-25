@@ -12,16 +12,16 @@ public static class SignatureEditorPage
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:">
 <style>
 html,body{margin:0;padding:0;background:#fff;height:100%}
-body{font:14px/1.5 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#23282E}
+body{font:14px/1.5 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#2A303B}
 #ed{min-height:100%;padding:10px 14px;outline:none;box-sizing:border-box;word-wrap:break-word;overflow-wrap:anywhere}
 #ed p{margin:0 0 .4em}
 #ed:empty:before{content:attr(data-ph);color:#9AA0A6}
 img{max-width:100%}
-a{color:#14606E}
-html.dark,html.dark body{background:#1E2328}
-html.dark body{color:#D9D6D0}
+a{color:#3350C4}
+html.dark,html.dark body{background:#1E2128}
+html.dark body{color:#D8DCE4}
 html.dark #ed:empty:before{color:#6F7780}
-html.dark a{color:#6CC3CF}
+html.dark a{color:#9DAEFF}
 </style></head>
 <body><div id="ed" contenteditable="true" spellcheck="true" data-ph="Write your signature… (name, role, phone, a logo)"></div>
 <script>

@@ -63,7 +63,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 69 | Add account: sign in with Google first (Continue with Google / Microsoft / Other) | GS1 (HTML) | Design shown 9 Oct 2026 — waiting for approval | [#92](https://github.com/krishnabhunia/Magpie-email-client/issues/92) |
 | 74 | Magpie for macOS + repo layout + one Windows/macOS/Android workflow (GitHub Skills rules) | PX1 (plan) | Approved 10 Oct 2026 · **Done** (checked against `main` on 25 Dec 2026, table below the queue) — part A (layout, one workflow, Magpie_x.y.z.zip, update check at every start) in 7.2.0 (PR #94); part B (Magpie for Mac first version: Avalonia 12 / .NET 10, WKWebView reader + editor, accounts, compose, self-update from the .dmg) in 8.0.0 (PR #95) — not yet tried on a Mac; part C (Mac parity) was never started and is its own item now, #119 | [#93](https://github.com/krishnabhunia/Magpie-email-client/issues/93) |
 | 75 | AI model drop-down filled by the provider: new Claude (and OpenAI / Ollama) models appear by themselves, "New" pill, built-in fallback, key above model | AM1 | Approved 22 Oct 2026 — built in PR #99 (8.1.0) | [#98](https://github.com/krishnabhunia/Magpie-email-client/issues/98) |
-| 76 | New look for Magpie for Windows: type scale, colour tokens, spacing, motion, Light + Dark + Match Windows themes (directions UX1 Clear desk / UX2 Reading room / UX3 Command center) | UX1–UX3 | Design shown 24 Oct 2026 — awaiting approval | [#101](https://github.com/krishnabhunia/Magpie-email-client/issues/101) |
+| 76 | New look for Magpie for Windows: type scale, colour tokens, spacing, motion, Light + Dark + Match Windows themes (directions UX1 Clear desk / UX2 Reading room / UX3 Command center) | UX1–UX3 · [canvas](https://claude.ai/artifact/MVBZtDyaVc2KZGgg1GHqax) · step 1: [the colours](designs/UX1-step1-colours.html) | Design shown 24 Oct 2026 · **UX1 Clear desk chosen 25 Dec 2026** · built in five steps, each its own PR: step 1 (colours) in 28.0.0; steps 2–5 not started (see "#76 UX1" below) | [#101](https://github.com/krishnabhunia/Magpie-email-client/issues/101) |
 | 80 | Individual font family and text-size settings for all Magpie-owned Windows text roles <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-typography --> | [FR1-r1 / screen 01](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#103](https://github.com/krishnabhunia/Magpie-email-client/issues/103) |
 | 81 | Generate an AI draft after clicking Reply or Reply All <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-click --> | [FR1-r1 / screen 03](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#104](https://github.com/krishnabhunia/Magpie-email-client/issues/104) |
 | 82 | AI reply switches and customisable tone, purpose and writing defaults <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-preferences --> | [FR1-r1 / screen 02](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#105](https://github.com/krishnabhunia/Magpie-email-client/issues/105) |
@@ -634,3 +634,73 @@ apart from treating them as parents; Windows: `NavItem.IsContainer`, the group r
 (`AccountNode.LabelsOpen` in `SidebarState`), the context-menu items with Magpie's menu templates. Tests in the
 release's `Release<ver>Tests.cs`.
 
+## #76 UX1 — New look: Clear desk (shown 24 Oct 2026, chosen 25 Dec 2026)
+
+Krishna, 25 Dec 2026: *"UX1 Clear desk"* (asked which of UX1 / UX2 / UX3). The two parts borrowed from the other
+directions in the canvas's recommendation (day headings from UX2, key hints from UX3) are **not** part of it.
+
+Canvas: https://claude.ai/artifact/MVBZtDyaVc2KZGgg1GHqax (made against 8.1.0). The design in one line: a Windows 11
+feel: three floating panes on a soft desk, one indigo accent used sparingly, big bold subjects, colour-coded initials,
+row actions that slide in, one search box in the middle of the title bar that also takes commands.
+
+The app has grown since the design (27.1.0 has the theme switch, Ctrl+K, row actions, the icon rail, Calendar,
+Contacts and a font setting for every kind of text), so it is built in five steps, each a PR with a test version:
+
+| Step | What | Version | State |
+|---|---|---|---|
+| 1 | **The colours**: indigo on a soft grey desk, white panes, a light title bar in the light theme, the dark family | 28.0.0 | Built (this section) |
+| 2 | **Type**: the design's font (Manrope, OFL) and type scale: sender bold, subject 13, preview grey, reader title 20 extra-bold | — | Not started. Doubt: Manrope is wider than IBM Plex Sans, so labels may clip; needs pictures of the app |
+| 3 | **Floating panes**: radius 12, soft shadow, 10 px gaps between sidebar, list and reader | — | Not started |
+| 4 | **Title bar**: the search box in the middle that also takes commands | — | Not started |
+| 5 | **Motion and rail**: pane fade 120 ms, actions slide in, new mail drops in, toasts rise, all off with "Reduce motion"; rail order | — | Not started |
+
+### Step 1: the colours (28.0.0)
+
+Drawing made from the colour list: [`docs/designs/UX1-step1-colours.html`](designs/UX1-step1-colours.html) (a drawing, not a picture of the app).
+
+| # | What | Where |
+|---|---|---|
+| 1 | The design's colours on the app's own colour names, light and dark (79 names, the same in both files) | `windows/Magpie.App/Themes/Light.xaml`, `Dark.xaml` |
+| 2 | Title bar: the desk's colour (light in Light, dark in Dark); the compose window's bar follows | `Brush.TitleBar.*`, `Brush.Update.*` |
+| 3 | The bar of ticked emails and the Undo strip stay dark in both themes; they had borrowed the title bar's colours and now have their own seven | `Brush.Inverse.*`, `MainWindow.xaml`, `Button.Bulk` |
+| 4 | AI moves from a purple next to indigo to violet, so "mail action" and "uses AI" stay apart | `Brush.Ai.*` |
+| 5 | The pages Magpie draws: an open email, the waiting pages, the compose editor, the signature editor, the Office preview, and the page behind them while they load | `HtmlRenderer` (`PageColour`, `InkColour`), `EditorPage`, `SignatureEditorPage`, `OfficeDocumentPreview`, `ThemeManager.WebBackground` |
+| 6 | The start-up screen (its own colour list, because it shows before the app's colours exist) | `Services/StartupSplash.cs` |
+| 7 | A build check: each pair of words and surface must be easy to read (7 for the main text, 4.5 for other words) | `theme-contrast` in `windows/build/xaml_check.py` |
+| 8 | The Mac's twelve colours, so the shared pages match the app around them | `macOS/Magpie.Mac/App.axaml` |
+
+Where step 1 differs from the canvas, and why:
+
+| # | Canvas | Built | Why |
+|---|---|---|---|
+| 1 | Faintest text `#8B93A1` (light) | `#666E7E` | `#8B93A1` on white has a contrast of 3.1; dates and counts need 4.5 |
+| 2 | One dark accent `#8EA2FF` | `#4760D8` for filled buttons, `#9DAEFF` for links and words | White words on `#8EA2FF` cannot be read (2.4); the app already has one colour for fills and one for words |
+| 3 | Warn `#B7791F`, ok `#2F7D4F` (light) | `#8A5A0C`, `#256B42` | As words on their own soft backgrounds they were below 4.5 |
+| 4 | AI not mentioned | Violet `#6B3FBF` / `#7448D0` | The old AI purple `#4B3F86` is too close to the new indigo |
+| 5 | Bulk bar and Undo strip not mentioned | Dark in both themes | They were dark only because they shared the title bar's colours; kept as they were |
+| 6 | "Later the Mac" | The Mac's colours follow now | The page of an open email is shared code; a Mac with a teal sidebar around an indigo page would look broken |
+
+Not changed in step 1: the colours of accounts, tags and calendars (the user's own; a new account still gets teal as
+its first colour), the coloured icons (`Icons.cs`), sender initials, the text colours offered in the compose toolbar,
+the app icon, every size, font, radius and position.
+
+Connections (CN1):
+
+| Place | Reached? | How |
+|---|---|---|
+| Main window (sidebar, list, reader, status bar, title bar) | Yes | Every colour comes from the two theme files |
+| New message, Reply, Reply all, Forward, drafts | Yes | The compose window's own title bar, its buttons and the editor page (links, quoted text, the dark page) |
+| The email window | Yes | The same reader head and the same page; the page behind it while it loads (`ThemeManager.WebBackground`) |
+| Right-click menus | Yes | Menus use the theme's colours (Magpie's menu templates) |
+| The bar of ticked emails | Yes | Its own dark colours (`Brush.Inverse.*`); the Undo strip too |
+| Ctrl+K | Yes | The command window uses the theme's colours; no new command |
+| Settings | Yes, no new setting | The whole window follows; the two small pictures under Theme show the new desk colours. Light / Dark / Match Windows work as before |
+| Start-up screen, signature editor, headers window, Info window, update windows | Yes | Theme colours, or the splash's own list |
+| Mac | Yes (colours only) | `App.axaml` and the shared pages. Nobody has run the Mac app yet |
+| Colours the user chose (accounts, tags, calendars), coloured icons, initials | No | They are the user's data or the "Colourful look", not the app's own colours |
+
+Tests: `common/tests/Magpie.Core.Tests/Release2800Tests.cs` (15: the pages' colours and their contrast);
+`Release120Tests` follows the new page colours; the `theme-contrast` check covers 67 pairs in each theme file.
+Not verified: nobody has seen the new colours in the running app (cloud session, no screen). The Windows smoke test
+runs the windows in light and dark on CI, but it keeps pictures only when it fails, and it has no picture of the main
+window. Expect one round of small corrections once Krishna has tried the test version.

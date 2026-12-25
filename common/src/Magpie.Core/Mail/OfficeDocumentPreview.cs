@@ -502,7 +502,7 @@ public static class OfficeDocumentPreview
         .notice{font-size:12px;color:#596976}.table-wrap{overflow:auto;max-width:100%;margin:12px 0 20px}table{border-collapse:collapse;min-width:40%}
         td,th{border:1px solid #b8c0c8;padding:6px 10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;max-width:600px}th{background:#edf3f6;text-align:left}
         .sheet th{position:sticky;top:0}.sheet td{min-width:100px}.slide{padding:0 20px 20px;border:1px solid #c8d2d9;border-radius:8px;margin:20px 0}
-        .center{text-align:center}.right{text-align:right}.left{text-align:left}.dark body{background:#181c20;color:#d9d6d0}.dark th{background:#29343e}
+        .center{text-align:center}.right{text-align:right}.left{text-align:left}.dark body{background:#1e2128;color:#d8dce4}.dark th{background:#29343e}
         .dark td,.dark th,.dark header,.dark .slide{border-color:#4a5964}.dark .notice{color:#b4c2cc}
         </style></head><body>
         """;
