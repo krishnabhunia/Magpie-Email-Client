@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MM1 — Mail merge from a list · Magpie design</title>
+<meta name="claude:search" content="Design canvas MM1 for Magpie Mail, shown 26 Dec 2026: mail merge, one email for each person in a list, sent one by one with a hard limit for the day. The reader picks one option card for each of six questions (build now or later, where it starts, where the people come from, the limits, a list over the limit, the copies in Sent) and copies the picks line at the end. One page with small drawn mock-ups of Magpie's windows and tables of behaviour, connections, things left out and doubts, in light and dark.">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#F7F6F2; --card:#FFFFFF; --card-b:#DCD8CF; --hover:#FAF9F6;
+  --text:#14181C; --body:#23282E; --muted:#5A6068;
+  --accent:#14606E; --accent-sub:#DFE9E9; --accent-b:#9FC3C8; --accent-t:#14606E; --on-accent:#FFFFFF;
+  --danger:#B3261E; --danger-sub:#FBE9E7; --ok:#1B6B2E; --ok-sub:#E3F1E6; --warn:#8A5300; --warn-sub:#FDF1DC;
+  --tb:#14181C; --tb-t:#F1EFE9; --tb-m:#B9B6AE;
+  --side:#EDEBE5; --side-b:#DCD8CF; --ctl:#FFFFFF; --ctl-b:#C9C4B9; --ctl-h:#F2F0EB; --sel:#E1ECEC;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --card:#1E2328; --card-b:#2C3238; --hover:#252B31;
+    --text:#E8E6E1; --body:#D9D6D0; --muted:#9AA1A8;
+    --accent:#1F7F8C; --accent-sub:#1B2A2E; --accent-b:#2F5A61; --accent-t:#6CC3CF; --on-accent:#FFFFFF;
+    --danger:#E0645A; --danger-sub:#3A2220; --ok:#5CC27A; --ok-sub:#1C3324; --warn:#E0A04A; --warn-sub:#3A2E1A;
+    --tb:#0B0D0F; --tb-t:#E8E6E1; --tb-m:#9AA1A8;
+    --side:#15191D; --side-b:#22272C; --ctl:#1E2328; --ctl-b:#3A4148; --ctl-h:#262C32; --sel:#1B2A2E;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font:15px/1.5 'Segoe UI',system-ui,-apple-system,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 64px}
+h1,h2,h3{color:var(--text);margin:0;line-height:1.25}
+h1{font-size:26px;font-weight:650}
+h2{font-size:20px;font-weight:650;margin:0 0 6px}
+h3{font-size:16px;font-weight:650;margin:22px 0 8px}
+p{margin:0 0 10px}
+a{color:var(--accent-t)}
+section{margin-top:34px}
+.lead{color:var(--muted);max-width:78ch}
+.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
+
+/* header */
+.top{border:1px solid var(--card-b);border-radius:12px;background:var(--card);overflow:hidden}
+.top-bar{background:var(--tb);color:var(--tb-t);padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}
+.top-bar b{font-weight:650}
+.tag{display:inline-block;border:1px solid var(--tb-m);border-radius:999px;padding:1px 9px;color:var(--tb-t);font-size:12.5px;white-space:nowrap}
+.top-in{padding:16px 16px 14px}
+.top-in p{margin:8px 0 0}
+.status{display:inline-block;margin-top:12px;background:var(--warn-sub);border:1px solid var(--warn);color:var(--text);border-radius:8px;padding:6px 10px;font-weight:600}
+
+/* tables */
+.tscroll{overflow-x:auto;border:1px solid var(--card-b);border-radius:10px;background:var(--card);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--card-b)}
+tr:last-child td{border-bottom:0}
+th{background:var(--side);color:var(--text);font-weight:650;white-space:nowrap}
+th:first-child,td:first-child{width:3.4em;white-space:nowrap;color:var(--muted)}
+td b{color:var(--text)}
+.say{color:var(--text)}
+.yes,.no,.part{display:inline-block;border-radius:999px;padding:0 9px;font-weight:600;font-size:13px;color:var(--text);border:1px solid;white-space:nowrap}
+.yes{background:var(--ok-sub);border-color:var(--ok)}
+.no{background:var(--side);border-color:var(--ctl-b)}
+.part{background:var(--warn-sub);border-color:var(--warn)}
+
+/* question blocks */
+.qn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:8px;background:var(--tb);color:var(--tb-t);border:1px solid var(--ctl-b);font-size:15px;font-weight:650;margin-right:8px;vertical-align:1px;padding:0 6px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.opt{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;text-align:left;margin:0;
+  background:var(--card);border:1px solid var(--card-b);border-radius:12px;padding:13px 13px 14px;cursor:pointer;
+  display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}
+.opt:hover{background:var(--hover)}
+.opt:focus-visible{outline:3px solid var(--accent-t);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--accent-sub)}
+.oh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ol{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ctl-b);background:var(--ctl);color:var(--text);font-weight:700;font-size:14px;flex:none}
+.opt[aria-pressed="true"] .ol{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ot{font-weight:650;font-size:15.5px;color:var(--text);flex:1 1 auto;min-width:0}
+.rec{display:inline-block;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:650;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.pk{display:none;align-items:center;gap:4px;font-size:12.5px;font-weight:650;color:var(--accent-t);white-space:nowrap}
+.opt[aria-pressed="true"] .pk{display:inline-flex}
+.bls{display:block}
+.bl{display:block;position:relative;padding-left:14px;font-size:13.5px;line-height:1.45;margin-top:3px}
+.bl::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+
+/* mock-ups (spans inside buttons, so every piece sets its own display) */
+.mock{display:block;border:1px solid var(--card-b);border-radius:8px;background:var(--bg);overflow:hidden;font-size:12px;line-height:1.4;color:var(--body);overflow-wrap:anywhere}
+.m-tb{display:flex;align-items:center;gap:6px;background:var(--tb);color:var(--tb-t);padding:5px 9px;font-size:12px}
+.m-b{display:block;padding:8px}
+.m-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.m-line:first-child{margin-top:0}
+.m-lab{color:var(--muted);flex:none}
+.m-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ctl-b);background:var(--ctl);color:var(--text);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.m-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.m-btn.off{background:var(--ctl-h);border-style:dashed;color:var(--muted)}
+.m-btn.on{background:var(--sel);border-color:var(--accent);color:var(--text);font-weight:600}
+.m-menu{display:block;border:1px solid var(--ctl-b);background:var(--card);border-radius:7px;padding:4px;margin-top:6px}
+.m-mi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 8px;border-radius:4px;color:var(--text)}
+.m-mi .k{color:var(--muted);flex:none}
+.m-mi.new{background:var(--accent-sub);color:var(--accent-t);font-weight:650;outline:1px solid var(--accent-b)}
+.m-mh{display:block;padding:5px 8px 1px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.m-sep{display:block;height:1px;background:var(--card-b);margin:4px 2px}
+.m-rows{display:block;border:1px solid var(--card-b);border-radius:6px;overflow:hidden;background:var(--card);margin-top:6px}
+.m-rows:first-child{margin-top:0}
+.m-row{display:flex;gap:8px;align-items:baseline;padding:4px 8px;border-top:1px solid var(--card-b)}
+.m-row:first-child{border-top:0}
+.m-row .w{flex:1 1 auto;min-width:0}
+.m-row .t{flex:none;color:var(--muted)}
+.m-row b{color:var(--text);font-weight:600}
+.m-row.sel{background:var(--sel)}
+.m-field{display:block;border:1px solid var(--ctl-b);background:var(--ctl);border-radius:5px;padding:3px 7px;min-width:0;flex:1 1 120px;color:var(--text)}
+.m-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:0 8px;background:var(--accent-sub);color:var(--accent-t);border:1px solid var(--accent-b);white-space:nowrap}
+.m-chip.plain{background:var(--side);border-color:var(--ctl-b);color:var(--text)}
+.m-chip.good{background:var(--ok-sub);border-color:var(--ok);color:var(--text)}
+.m-chip.bad{background:var(--danger-sub);border-color:var(--danger);color:var(--text)}
+.m-chip.amber{background:var(--warn-sub);border-color:var(--warn);color:var(--text)}
+.m-note{display:block;border-radius:6px;padding:6px 8px;border:1px solid;color:var(--text);margin-top:6px}
+.m-note:first-child{margin-top:0}
+.m-note.warn{background:var(--warn-sub);border-color:var(--warn)}
+.m-note.info{background:var(--accent-sub);border-color:var(--accent-b)}
+.m-fld{background:var(--accent-sub);color:var(--accent-t);border-radius:3px;padding:0 3px;font-weight:600}
+.m-mut{color:var(--muted)}
+.m-big{display:block;font-size:13px;color:var(--text);font-weight:600;margin-top:4px}
+.m-big:first-child{margin-top:0}
+.m-steps{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+.m-step{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ctl-b);border-radius:999px;padding:0 8px;background:var(--ctl);color:var(--text);white-space:nowrap}
+.m-step.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.m-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--card-b);border-radius:6px;overflow:hidden;background:var(--card);margin-top:6px}
+.m-grid.wide{grid-template-columns:minmax(0,.8fr) minmax(0,2fr) minmax(0,.9fr)}
+.m-c{display:block;padding:2px 6px;border-top:1px solid var(--card-b);min-width:0}
+.m-c.h{background:var(--side);color:var(--text);font-weight:600;border-top:0}
+.meter{display:block;height:9px;border-radius:5px;background:var(--side-b);border:1px solid var(--ctl-b);margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.w20{width:20%}.w60{width:60%}.w80{width:80%}.w23{width:23%}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted);margin-right:2px}
+.dot.g{background:var(--ok)}.dot.r{background:var(--danger)}.dot.a{background:var(--warn)}.dot.b{background:var(--accent-t)}
+.m-split{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.m-split>*{flex:1 1 170px;min-width:0;margin-top:0}
+.m-mail{display:block;border:1px solid var(--card-b);border-radius:6px;background:var(--card);padding:6px 8px}
+.m-mail>span{display:block}
+.m-mail .sub{color:var(--text);font-weight:600;margin:2px 0}
+
+/* step boards */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.board{border:1px solid var(--card-b);border-radius:12px;background:var(--card);padding:12px;min-width:0}
+.board h3{margin:0 0 8px;font-size:15px}
+.board p{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+
+/* picks */
+.picks{border:2px solid var(--accent);border-radius:12px;background:var(--card);padding:16px}
+#picksOut{margin:10px 0;padding:10px 12px;border:1px solid var(--ctl-b);border-radius:8px;background:var(--bg);color:var(--text);
+  font:600 17px/1.4 'Segoe UI',system-ui,-apple-system,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.btn{appearance:none;-webkit-appearance:none;font:inherit;font-weight:650;background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:8px;padding:7px 14px;cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--accent-t);outline-offset:2px}
+#copyMsg{margin-left:10px;color:var(--text);font-weight:600}
+.pickwords{margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+.pickwords li{padding:3px 0;border-top:1px solid var(--card-b)}
+.pickwords li:first-child{border-top:0}
+.sprite{position:absolute}
+.gap{margin-top:10px}
+.gap6{margin-top:6px}
+.foot{margin-top:26px;color:var(--muted);font-size:13.5px}
+
+@media (max-width:860px){
+  .opts,.grid2{grid-template-columns:minmax(0,1fr)}
+  h1{font-size:22px}
+  h2{font-size:18px}
+  .wrap{padding:12px 12px 56px}
+  #copyMsg{display:block;margin:8px 0 0}
+}
+</style>
+</head>
+<body>
+
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-caret" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/></symbol>
+  <symbol id="i-people" viewBox="0 0 16 16"><circle cx="6" cy="5.8" r="2.2"/><path d="M2 13c.4-2.2 2-3.3 4-3.3s3.6 1.1 4 3.3"/><circle cx="11.6" cy="5.4" r="1.7"/><path d="M11.2 9.3c1.6.1 2.6 1.1 2.9 2.8"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 16 16"><rect x="3.5" y="3" width="9" height="11" rx="1.5"/><rect x="6" y="1.8" width="4" height="2.4" rx=".8"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 16 16"><rect x="1.8" y="5" width="10" height="7.5" rx="1.2"/><path d="M2.3 5.8l4.5 3.3 4.5-3.3"/><path d="M4.5 3h9.2v7"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.6v3.1M8 11.6v.2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.3v3.8M8 4.9v.2"/></symbol>
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2.5 2.5h5l6 6-5 5-6-6z"/><circle cx="5.3" cy="5.3" r=".8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.4 1.6"/></symbol>
+</svg>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="top-bar">
+    <b>Magpie Mail · design</b>
+    <span class="tag">MM1</span>
+    <span class="tag">26 Dec 2026</span>
+    <span class="tag">Queue Q65</span>
+    <span class="tag">Issue #74</span>
+  </div>
+  <div class="top-in">
+    <h1>Mail merge — one email for each person in a list</h1>
+    <p>You write one message and give Magpie a list of people. Each person gets their own email with their own name and details — sent one by one, slowly, with a hard limit for the day.</p>
+    <span class="status">Design shown 26 Dec 2026 — waiting for your answer. Nothing is built.</span>
+  </div>
+</header>
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <p class="lead">Six questions. Tap a card under each one; the recommended card is already picked. Your answer is the line at the <a href="#picks">end of the page</a>.</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Build it now at all?</b> The issue calls it a “later idea”.</td><td>A build it next · B approve the design, build later · C not for Magpie</td><td><b>B</b></td></tr>
+        <tr><td>2</td><td><b>Where does it start?</b></td><td>A its own window from New message ▾ · B a bar inside New message · C a normal draft, then Send ▾</td><td><b>A</b></td></tr>
+        <tr><td>3</td><td><b>Where do the people come from?</b></td><td>A a CSV file · B a file or copied cells · C a file, copied cells or a group</td><td><b>C</b></td></tr>
+        <tr><td>4</td><td><b>How many, and how fast?</b></td><td>A 200 · 100 a day · every 15 seconds — B 500 · 300 (150) a day · every 6 seconds — C 1,000 · 400 to 1,000 a day · every 3 seconds</td><td><b>B</b></td></tr>
+        <tr><td>5</td><td><b>A list bigger than the day's number</b></td><td>A don't start · B send what fits, then wait for Continue · C continue by itself</td><td><b>B</b> (A and C become settings)</td></tr>
+        <tr><td>6</td><td><b>The copies in Sent</b></td><td>A as they are · B one line for the whole mail merge · C a tag on each</td><td><b>A</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────────── Question 1 ───────────── -->
+<section aria-labelledby="q1h">
+  <h2 id="q1h"><span class="qn">1</span>Build it now at all?</h2>
+  <p class="lead">Issue #74 says: “Later idea: one message to many recipients with per-row fields, sent one by one.” Whatever you pick here, questions 2 to 6 settle what it will be.</p>
+  <div class="opts" role="group" aria-labelledby="q1h" data-q="1">
+
+    <button type="button" class="opt" aria-pressed="false" data-o="A" data-t="build it next">
+      <span class="oh"><span class="ol">A</span><span class="ot">Build it next</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Magpie</span>
+        <span class="m-b">
+          <span class="m-line"><span class="m-btn pri">New message</span><span class="m-btn on"><svg class="ic"><use href="#i-caret"/></svg></span></span>
+          <span class="m-menu">
+            <span class="m-mi"><span>New message</span><span class="k">Ctrl+N</span></span>
+            <span class="m-mh">Pinned groups</span>
+            <span class="m-mi"><span>Class 5B parents</span><span class="k">24</span></span>
+            <span class="m-sep"></span>
+            <span class="m-mi"><span>New group…</span></span>
+            <span class="m-mi"><span>Manage groups…</span></span>
+            <span class="m-sep"></span>
+            <span class="m-mi new"><span><svg class="ic"><use href="#i-merge"/></svg> Mail merge…</span><span>new</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Windows first; the Mac later</span>
+        <span class="bl">About the size of Send with Magpie (23.0.0)</span>
+        <span class="bl">Pick it if you have a real mailing to send</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="true" data-o="B" data-t="approve the design, build it later">
+      <span class="oh"><span class="ol">B</span><span class="ot">Approve the design, build it later</span><span class="rec">Recommended</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">The queue</span>
+        <span class="m-b">
+          <span class="m-rows">
+            <span class="m-row"><span class="w"><b>Q65</b> · Mail merge</span><span class="m-chip good">Design approved</span></span>
+            <span class="m-row"><span class="w m-mut">Waits its turn in the queue</span><span class="t"><svg class="ic"><use href="#i-clock"/></svg></span></span>
+            <span class="m-row"><span class="w m-mut">Issue #74 stays open</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">The picks below are settled now</span>
+        <span class="bl">No build time goes into a “later idea”</span>
+        <span class="bl">Nothing else in the queue waits for it</span>
+        <span class="bl">It is the one feature that can get a mail account blocked</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="C" data-t="not for Magpie">
+      <span class="oh"><span class="ol">C</span><span class="ot">Not for Magpie</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">The queue</span>
+        <span class="m-b">
+          <span class="m-rows">
+            <span class="m-row"><span class="w"><b>Q65</b> · Mail merge</span><span class="m-chip bad">Rejected</span></span>
+            <span class="m-row"><span class="w m-mut">Out of the queue</span></span>
+            <span class="m-row"><span class="w m-mut">Issue #74 closed</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Magpie stays a personal mail app</span>
+        <span class="bl">No way to misuse it</span>
+        <span class="bl">Fifty personal emails need another tool</span>
+      </span>
+    </button>
+
+  </div>
+</section>
+
+<!-- ───────────── Question 2 ───────────── -->
+<section aria-labelledby="q2h">
+  <h2 id="q2h"><span class="qn">2</span>Where does it start?</h2>
+  <p class="lead">Today the ▾ next to New message lists your groups. The New message window is already Magpie's biggest window.</p>
+  <div class="opts" role="group" aria-labelledby="q2h" data-q="2">
+
+    <button type="button" class="opt" aria-pressed="true" data-o="A" data-t="its own window, from New message ▾">
+      <span class="oh"><span class="ol">A</span><span class="ot">Its own window, from New message ▾</span><span class="rec">Recommended</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Mail merge — Magpie</span>
+        <span class="m-b">
+          <span class="m-steps">
+            <span class="m-step cur">1 People</span><span class="m-step">2 Message</span><span class="m-step">3 Check</span><span class="m-step">4 Send</span>
+          </span>
+          <span class="m-line"><span class="m-lab">From</span><span class="m-field">hello@northwind.example</span></span>
+          <span class="m-line"><span class="m-lab">People from</span><span class="m-btn on">A file</span><span class="m-btn">Copied cells</span><span class="m-btn">A group</span></span>
+          <span class="m-line"><span class="m-btn">Back</span><span class="m-btn pri">Next</span><span class="m-btn">Cancel</span></span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">The New message window does not change</span>
+        <span class="bl">An ordinary email can never go out as a merge by mistake</span>
+        <span class="bl">The Check step cannot be skipped</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="B" data-t="a bar inside the New message window">
+      <span class="oh"><span class="ol">B</span><span class="ot">A bar inside New message</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">New message</span>
+        <span class="m-b">
+          <span class="m-note info"><b>Mail merge</b> · customers.csv · 186 people
+            <span class="m-line"><span class="m-btn">Insert field <svg class="ic"><use href="#i-caret"/></svg></span><span class="m-btn">Preview</span></span>
+          </span>
+          <span class="m-line"><span class="m-lab">To</span><span class="m-field m-mut">Each person in the list</span></span>
+          <span class="m-line"><span class="m-lab">Subject</span><span class="m-field">Your invoice <span class="m-fld">{{Invoice}}</span></span></span>
+          <span class="m-line"><span class="m-btn pri">Send mail merge…</span></span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Every compose tool is there</span>
+        <span class="bl">AI writing, groups, cloud files, signing and Send later each need an “off in a merge” rule</span>
+        <span class="bl">One wrong click sends one email with {{First name}} in it</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="C" data-t="a normal draft, then Send ▾ → Send as mail merge…">
+      <span class="oh"><span class="ol">C</span><span class="ot">A normal draft, then Send ▾</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">New message</span>
+        <span class="m-b">
+          <span class="m-line"><span class="m-lab">To</span><span class="m-field m-mut">(left empty)</span></span>
+          <span class="m-line"><span class="m-lab">Text</span><span class="m-field">Hello <span class="m-fld">{{First name}}</span>, …</span></span>
+          <span class="m-line"><span class="m-btn pri">Send</span><span class="m-btn on"><svg class="ic"><use href="#i-caret"/></svg></span></span>
+          <span class="m-menu">
+            <span class="m-mi"><span>Send later…</span></span>
+            <span class="m-mi new"><span>Send as mail merge…</span><span>new</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">The smallest build</span>
+        <span class="bl">Fields are typed by hand, before the list is known</span>
+        <span class="bl">A mistake shows only at the end</span>
+      </span>
+    </button>
+
+  </div>
+</section>
+
+<!-- ───────────── Question 3 ───────────── -->
+<section aria-labelledby="q3h">
+  <h2 id="q3h"><span class="qn">3</span>Where do the people come from?</h2>
+  <p class="lead">A file is .csv, .tsv or .txt — commas, semicolons or tabs, found by Magpie. Excel files themselves are left out of the first build in every option.</p>
+  <div class="opts" role="group" aria-labelledby="q3h" data-q="3">
+
+    <button type="button" class="opt" aria-pressed="false" data-o="A" data-t="a CSV file only">
+      <span class="oh"><span class="ol">A</span><span class="ot">A CSV file only</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-b">
+          <span class="m-line"><span class="m-lab">People from</span><span class="m-btn"><svg class="ic"><use href="#i-file"/></svg> Choose a file…</span></span>
+          <span class="m-line"><span class="m-chip"><svg class="ic"><use href="#i-file"/></svg> customers.csv</span></span>
+          <span class="m-line"><span class="m-lab">Separated by</span><span class="m-btn">Comma <svg class="ic"><use href="#i-caret"/></svg></span></span>
+          <span class="m-big">186 people in this list.</span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">The smallest build</span>
+        <span class="bl">Excel users first need File → Save As → CSV UTF-8</span>
+        <span class="bl">People in a Magpie group must be typed into a file</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="B" data-t="a file, or copied cells">
+      <span class="oh"><span class="ol">B</span><span class="ot">A file, or copied cells</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-b">
+          <span class="m-line"><span class="m-lab">People from</span><span class="m-btn">A file</span><span class="m-btn on">Copied cells</span></span>
+          <span class="m-line"><span class="m-btn"><svg class="ic"><use href="#i-paste"/></svg> Paste</span></span>
+          <span class="m-grid">
+            <span class="m-c h">First name</span><span class="m-c h">Email</span><span class="m-c h">Invoice</span>
+            <span class="m-c">Anita</span><span class="m-c">anita.rao@…</span><span class="m-c">NW-1042</span>
+            <span class="m-c">Vikram</span><span class="m-c">vikram.shah@…</span><span class="m-c">NW-1043</span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Copy the cells in Excel or Google Sheets, press Paste</span>
+        <span class="bl">No file to save</span>
+        <span class="bl">The same reader does both</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="true" data-o="C" data-t="a file, copied cells, or a group">
+      <span class="oh"><span class="ol">C</span><span class="ot">A file, copied cells, or a group</span><span class="rec">Recommended</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-b">
+          <span class="m-line"><span class="m-lab">People from</span><span class="m-btn">A file</span><span class="m-btn">Copied cells</span><span class="m-btn on"><svg class="ic"><use href="#i-people"/></svg> A group</span></span>
+          <span class="m-menu">
+            <span class="m-mh">Pinned groups</span>
+            <span class="m-mi"><span>Class 5B parents</span><span class="k">24</span></span>
+            <span class="m-mh">Recent</span>
+            <span class="m-mi"><span>Anita Rao, Vikram Shah +3</span><span class="k">5</span></span>
+            <span class="m-mh">Contacts groups</span>
+            <span class="m-mi"><span>Customers</span><span class="k">186</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Nothing to prepare for “each parent gets their own email”</span>
+        <span class="bl">Fields: Name, First name, Last name, Email — plus Company and Job title for saved contacts</span>
+        <span class="bl">A group has no extra columns (no invoice number)</span>
+      </span>
+    </button>
+
+  </div>
+</section>
+
+<!-- ───────────── Question 4 ───────────── -->
+<section aria-labelledby="q4h">
+  <h2 id="q4h"><span class="qn">4</span>How many, and how fast?</h2>
+  <p class="lead">These are hard limits, not advice: Settings can lower the day's number and slow the pace, never raise them. First, what the mail providers say themselves (read 26 Dec 2026; they write that the numbers can change without notice).</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Account</th><th>The provider's own limit</th><th>When it is passed</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Gmail</b> (@gmail.com)</td><td>500 emails in a day</td><td>“You have reached a limit for sending mail”; sending works again within 1 to 24 hours</td></tr>
+        <tr><td>2</td><td><b>Google Workspace</b></td><td>2,000 emails a day for each user — 500 on a trial; 100 people in one email sent the way Magpie sends</td><td>No sending for up to 24 hours; an account that keeps passing limits “might be suspended”</td></tr>
+        <tr><td>3</td><td><b>Outlook.com, Hotmail, Live</b></td><td>Published only for Microsoft 365 subscribers (5,000 recipients a day). “Lower” for everyone else, and a “low sending quota” for new accounts — no number</td><td>Not said</td></tr>
+        <tr><td>4</td><td><b>Microsoft 365</b> (work or school)</td><td>10,000 recipients in 24 hours; 30 emails a minute</td><td>Over 30 a minute the email is refused. Microsoft adds: for bulk email use a service made for it</td></tr>
+        <tr><td>5</td><td><b>iCloud</b></td><td>1,000 emails a day</td><td>Not said</td></tr>
+        <tr><td>6</td><td><b>Yahoo and other mailboxes</b></td><td>Not published</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="lead gap">Gmail and Yahoo also ask large senders (Gmail: more than 5,000 emails a day to Gmail addresses) for a one-click unsubscribe link. That needs a web address that answers by itself — a desktop mail app has none, so Magpie cannot offer it. One more reason to stay small.</p>
+  <div class="opts" role="group" aria-labelledby="q4h" data-q="4">
+
+    <button type="button" class="opt" aria-pressed="false" data-o="A" data-t="careful: 200 people · 100 in 24 hours · one every 15 seconds">
+      <span class="oh"><span class="ol">A</span><span class="ot">Careful</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-b">
+          <span class="m-big">200 people in one mail merge</span>
+          <span class="m-big">100 in 24 hours, for each account</span>
+          <span class="m-big">One email every 15 seconds</span>
+          <span class="m-line m-mut">100 of Gmail's 500 a day</span>
+          <span class="meter"><i class="w20"></i></span>
+          <span class="m-line m-mut"><svg class="ic"><use href="#i-clock"/></svg> 100 emails take 25 minutes</span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">The hardest to misuse</span>
+        <span class="bl">A club of 250 people needs three days</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="true" data-o="B" data-t="middle: 500 people · 300 (or 150) in 24 hours · one every 6 seconds">
+      <span class="oh"><span class="ol">B</span><span class="ot">Middle</span><span class="rec">Recommended</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-b">
+          <span class="m-big">500 people in one mail merge</span>
+          <span class="m-big">300 in 24 hours — 150 for Outlook.com, Yahoo and other mailboxes</span>
+          <span class="m-big">One email every 6 seconds</span>
+          <span class="m-line m-mut">300 of Gmail's 500 a day</span>
+          <span class="meter"><i class="w60"></i></span>
+          <span class="m-line m-mut"><svg class="ic"><use href="#i-clock"/></svg> 100 emails take 10 minutes</span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">200 ordinary emails still fit in the same day on Gmail</span>
+        <span class="bl">10 a minute — a third of Microsoft's 30</span>
+        <span class="bl">300 is for Gmail, Google Workspace and iCloud; a Microsoft 365 work account gets 150 too</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="C" data-t="wide: 1,000 people · 400 to 1,000 in 24 hours · one every 3 seconds">
+      <span class="oh"><span class="ol">C</span><span class="ot">Wide</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-b">
+          <span class="m-big">1,000 people in one mail merge</span>
+          <span class="m-big">400 on Gmail · 1,000 on Google Workspace and Microsoft 365 work · 150 elsewhere</span>
+          <span class="m-big">One email every 3 seconds</span>
+          <span class="m-line m-mut">400 of Gmail's 500 a day</span>
+          <span class="meter"><i class="w80"></i></span>
+          <span class="m-line m-mut"><svg class="ic"><use href="#i-clock"/></svg> 100 emails take 5 minutes</span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Big lists in one day</span>
+        <span class="bl">Magpie cannot tell a Workspace trial (500 a day) from a paid one</span>
+        <span class="bl">A wrong guess blocks your ordinary email for a day</span>
+      </span>
+    </button>
+
+  </div>
+</section>
+
+<!-- ───────────── Question 5 ───────────── -->
+<section aria-labelledby="q5h">
+  <h2 id="q5h"><span class="qn">5</span>The list is bigger than the day's number. Then what?</h2>
+  <p class="lead">Example: 420 people, and the account may send 300 in the next 24 hours. The pick you make is the default; the other two become choices in Settings.</p>
+  <div class="opts" role="group" aria-labelledby="q5h" data-q="5">
+
+    <button type="button" class="opt" aria-pressed="false" data-o="A" data-t="don't start">
+      <span class="oh"><span class="ol">A</span><span class="ot">Don't start</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Mail merge — 4 Send</span>
+        <span class="m-b">
+          <span class="m-note warn"><svg class="ic"><use href="#i-warn"/></svg> 420 emails, but 300 can go in the next 24 hours. Take people out, or split the list.</span>
+          <span class="m-line"><span class="m-btn off">Send 420 emails</span></span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">The simplest; nothing waits</span>
+        <span class="bl">You cut the list by hand</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="true" data-o="B" data-t="send what fits, then wait for my Continue">
+      <span class="oh"><span class="ol">B</span><span class="ot">Send what fits, then wait for me</span><span class="rec">Recommended</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Mail merge — 4 Send</span>
+        <span class="m-b">
+          <span class="m-note info"><svg class="ic"><use href="#i-info"/></svg> 300 can go now. The other 120 wait: they can go from Sun 27 Dec, 10:42, when you press Continue.</span>
+          <span class="m-line"><span class="m-btn pri">Send 300 emails</span></span>
+          <span class="m-rows"><span class="m-row"><span class="w"><b>Waiting</b> — 120 are left</span><span class="m-btn">Continue</span></span></span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Large lists work without cutting files</span>
+        <span class="bl">Nothing leaves later unless you press a button</span>
+        <span class="bl">Continue stays off until the 24 hours are over</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="C" data-t="send what fits, then continue by itself">
+      <span class="oh"><span class="ol">C</span><span class="ot">Continue by itself</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Mail merge — 4 Send</span>
+        <span class="m-b">
+          <span class="m-note info"><svg class="ic"><use href="#i-info"/></svg> 300 go now. The other 120 go by themselves from Sun 27 Dec, 10:42, if Magpie is running.</span>
+          <span class="m-line"><span class="m-btn pri">Send 420 emails</span></span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">The least work</span>
+        <span class="bl">An email written on Saturday can leave on Monday with nobody looking</span>
+        <span class="bl">After a restart Magpie still asks first</span>
+      </span>
+    </button>
+
+  </div>
+</section>
+
+<!-- ───────────── Question 6 ───────────── -->
+<section aria-labelledby="q6h">
+  <h2 id="q6h"><span class="qn">6</span>The copies in Sent: grouped?</h2>
+  <p class="lead">A mail merge to 179 people leaves 179 emails in Sent, one for each person. In every option the report of the mail merge lists them all.</p>
+  <div class="opts" role="group" aria-labelledby="q6h" data-q="6">
+
+    <button type="button" class="opt" aria-pressed="true" data-o="A" data-t="Sent as it is: one email for each person">
+      <span class="oh"><span class="ol">A</span><span class="ot">As they are</span><span class="rec">Recommended</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Sent</span>
+        <span class="m-b">
+          <span class="m-rows">
+            <span class="m-row"><span class="w"><b>To: Anita Rao</b> · Your invoice NW-1042</span><span class="t">10:42</span></span>
+            <span class="m-row"><span class="w"><b>To: Vikram Shah</b> · Your invoice NW-1043</span><span class="t">10:42</span></span>
+            <span class="m-row"><span class="w"><b>To: Meera Nair</b> · Your invoice NW-1044</span><span class="t">10:42</span></span>
+            <span class="m-row"><span class="w m-mut">… and 176 more</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Nothing new in the list</span>
+        <span class="bl">Sent looks the same in Magpie, on the phone and in Gmail on the web</span>
+        <span class="bl">The report opens any one of them</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="B" data-t="one line in Sent for the whole mail merge">
+      <span class="oh"><span class="ol">B</span><span class="ot">One line for the mail merge</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Sent</span>
+        <span class="m-b">
+          <span class="m-rows">
+            <span class="m-row sel"><span class="w"><svg class="ic"><use href="#i-merge"/></svg> <b>Mail merge</b> · December invoices · 179 emails</span><span class="t"><svg class="ic"><use href="#i-right"/></svg></span></span>
+            <span class="m-row"><span class="w"><b>To: Lata Menon</b> · Lunch on Friday?</span><span class="t">09:15</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">A tidy Sent</span>
+        <span class="bl">Only Magpie on this PC shows it that way</span>
+        <span class="bl">The list gets a new kind of line; possible later as a setting</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="C" data-t="a tag on every copy">
+      <span class="oh"><span class="ol">C</span><span class="ot">A tag on every copy</span><span class="pk"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span>
+      <span class="mock">
+        <span class="m-tb">Sent</span>
+        <span class="m-b">
+          <span class="m-rows">
+            <span class="m-row"><span class="w"><b>To: Anita Rao</b> · Your invoice NW-1042 <span class="m-chip"><svg class="ic"><use href="#i-tag"/></svg> December invoices</span></span></span>
+            <span class="m-row"><span class="w"><b>To: Vikram Shah</b> · Your invoice NW-1043 <span class="m-chip"><svg class="ic"><use href="#i-tag"/></svg> December invoices</span></span></span>
+          </span>
+          <span class="m-line m-mut">Sidebar · Tags · December invoices 179</span>
+        </span>
+      </span>
+      <span class="bls">
+        <span class="bl">Uses the tag views Magpie has</span>
+        <span class="bl">A new tag in the sidebar for every mail merge</span>
+        <span class="bl">The tag can go on only when the copy has arrived in Sent</span>
+      </span>
+    </button>
+
+  </div>
+</section>
+
+<!-- ───────────── How it behaves ───────────── -->
+<section aria-labelledby="h-how">
+  <h2 id="h-how">How it behaves</h2>
+  <p class="lead">For the recommended picks (2-A, 3-C, 4-B, 5-B, 6-A). Example: Northwind Travel sends December invoices to 186 customers. These are drawings, not screenshots — nothing is built.</p>
+
+  <div class="grid2">
+    <div class="board">
+      <h3>1 People</h3>
+      <div class="mock">
+        <div class="m-tb">Mail merge — Magpie</div>
+        <div class="m-b">
+          <div class="m-steps"><span class="m-step cur">1 People</span><span class="m-step">2 Message</span><span class="m-step">3 Check</span><span class="m-step">4 Send</span></div>
+          <div class="m-line"><span class="m-lab">From</span><span class="m-field">hello@northwind.example</span></div>
+          <div class="m-line"><span class="m-lab">People from</span><span class="m-btn on">A file</span><span class="m-btn">Copied cells</span><span class="m-btn">A group</span></div>
+          <div class="m-line"><span class="m-chip"><svg class="ic"><use href="#i-file"/></svg> customers.csv</span><span class="m-lab">Separated by</span><span class="m-btn">Comma <svg class="ic"><use href="#i-caret"/></svg></span><span class="m-lab">Read as</span><span class="m-btn">UTF-8 <svg class="ic"><use href="#i-caret"/></svg></span></div>
+          <div class="m-grid wide">
+            <span class="m-c h">First name</span><span class="m-c h">Email</span><span class="m-c h">Invoice</span>
+            <span class="m-c">Anita</span><span class="m-c">anita.rao@example.com</span><span class="m-c">NW-1042</span>
+            <span class="m-c">Vikram</span><span class="m-c">vikram.shah@example.com</span><span class="m-c">NW-1043</span>
+            <span class="m-c">Meera</span><span class="m-c">meera.nair@example.com</span><span class="m-c">NW-1044</span>
+          </div>
+          <div class="m-line"><span class="m-lab">Address column</span><span class="m-btn">Email <svg class="ic"><use href="#i-caret"/></svg></span><span class="m-lab">Name column</span><span class="m-btn">(none) <svg class="ic"><use href="#i-caret"/></svg></span></div>
+          <div class="m-big">186 people in this list.</div>
+          <div class="m-line m-mut">hello@northwind.example can send 300 more by mail merge in the next 24 hours.</div>
+          <div class="m-note warn">Mail merge is for people who expect your email. Emails to people who did not ask for them get mail accounts blocked.</div>
+        </div>
+      </div>
+      <p>The separator and the letters are found by Magpie; both can be changed when names look wrong.</p>
+    </div>
+
+    <div class="board">
+      <h3>2 Message</h3>
+      <div class="mock">
+        <div class="m-tb">Mail merge — Magpie</div>
+        <div class="m-b">
+          <div class="m-steps"><span class="m-step">1 People</span><span class="m-step cur">2 Message</span><span class="m-step">3 Check</span><span class="m-step">4 Send</span></div>
+          <div class="m-line"><span class="m-lab">Subject</span><span class="m-field">Your invoice <span class="m-fld">{{Invoice}}</span> for December</span></div>
+          <div class="m-line"><span class="m-btn"><b>B</b></span><span class="m-btn"><i>I</i></span><span class="m-btn"><u>U</u></span><span class="m-btn">Insert field <svg class="ic"><use href="#i-caret"/></svg></span><span class="m-btn">Start from a template <svg class="ic"><use href="#i-caret"/></svg></span></div>
+          <div class="m-mail gap6">
+            <span>Hello <span class="m-fld">{{First name|there}}</span>,</span>
+            <span>your invoice <span class="m-fld">{{Invoice}}</span> for <span class="m-fld">{{Amount}}</span> is ready. The price list for 2027 is attached.</span>
+            <span class="m-mut">— the account's signature —</span>
+          </div>
+          <div class="m-line"><span class="m-chip plain"><svg class="ic"><use href="#i-check"/></svg> Add my signature</span><span class="m-btn">Attach files…</span></div>
+          <div class="m-line m-mut">Price list 2027.pdf · The same files go to everyone. 2.1 MB × 179 emails = 376 MB to send.</div>
+        </div>
+      </div>
+      <p>A field is a column's name in double braces. <b>{{First name|there}}</b> uses “there” when a person has no first name.</p>
+    </div>
+
+    <div class="board">
+      <h3>3 Check</h3>
+      <div class="mock">
+        <div class="m-tb">Mail merge — Magpie</div>
+        <div class="m-b">
+          <div class="m-steps"><span class="m-step">1 People</span><span class="m-step">2 Message</span><span class="m-step cur">3 Check</span><span class="m-step">4 Send</span></div>
+          <div class="m-line"><span class="m-chip plain">All 186</span><span class="m-chip good">Ready 179</span><span class="m-chip amber">Problems 7</span></div>
+          <div class="m-split">
+            <div class="m-rows">
+              <div class="m-row sel"><span class="w"><span class="dot g"></span><b>Anita Rao</b> · Ready</span></div>
+              <div class="m-row"><span class="w"><span class="dot g"></span><b>Vikram Shah</b> · Ready</span></div>
+              <div class="m-row"><span class="w"><span class="dot r"></span>Line 4 · No address</span></div>
+              <div class="m-row"><span class="w"><span class="dot a"></span><b>V. Shah</b> · Same address as line 2</span></div>
+              <div class="m-row"><span class="w"><span class="dot a"></span>Line 9 · No value for First name</span></div>
+            </div>
+            <div class="m-mail">
+              <span class="m-mut">Email 1 of 186 — exactly as it will be sent</span>
+              <span>To: Anita Rao &lt;anita.rao@example.com&gt;</span>
+              <span class="sub">Your invoice NW-1042 for December</span>
+              <span>Hello Anita, your invoice NW-1042 for Rs 18,400 is ready. The price list for 2027 is attached.</span>
+            </div>
+          </div>
+          <div class="m-line"><span class="m-btn">Send a test to me</span><span class="m-lab">People with a missing value</span><span class="m-btn">Leave them out <svg class="ic"><use href="#i-caret"/></svg></span></div>
+        </div>
+      </div>
+      <p>Every line can be looked at. A mistyped field — <b>{{Frist name}}</b> is no column — keeps Next off.</p>
+    </div>
+
+    <div class="board">
+      <h3>4 Send</h3>
+      <div class="mock">
+        <div class="m-tb">Mail merge — December invoices</div>
+        <div class="m-b">
+          <div class="m-big">41 of 179 sent · 0 failed · about 14 minutes left</div>
+          <div class="meter"><i class="w23"></i></div>
+          <div class="m-rows">
+            <div class="m-row"><span class="w"><span class="dot g"></span><b>Anita Rao</b></span><span class="t">Sent 10:42</span></div>
+            <div class="m-row"><span class="w"><span class="dot g"></span><b>Vikram Shah</b></span><span class="t">Sent 10:42</span></div>
+            <div class="m-row"><span class="w"><span class="dot b"></span><b>Meera Nair</b></span><span class="t">Sending…</span></div>
+            <div class="m-row"><span class="w"><span class="dot"></span><b>Farid Khan</b></span><span class="t">Waiting</span></div>
+            <div class="m-row"><span class="w"><span class="dot r"></span><b>Lata Menon</b> · Failed — The server refused the message</span></div>
+          </div>
+          <div class="m-line"><span class="m-btn">Stop</span><span class="m-btn off">Continue</span><span class="m-mut">Keeps sending when you close this window.</span></div>
+        </div>
+      </div>
+      <p>One email every 6 seconds, each to one person. Nobody sees another person's address.</p>
+    </div>
+  </div>
+
+  <h3>Step by step</h3>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Behaviour</th><th>Exact words on screen</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>The way in: a line under New message ▾, below Manage groups…. Also in Ctrl+K.</td><td class="say"><b>Mail merge…</b> — “One email for each person in a list, each with their own name and details”</td></tr>
+        <tr><td>2</td><td>A window with four steps. Next stays off until a step is ready, and says why.</td><td class="say"><b>1 People · 2 Message · 3 Check · 4 Send</b> — Back · Next · Cancel</td></tr>
+        <tr><td>3</td><td>The file: .csv, .tsv or .txt up to 5 MB, read on this PC. The separator and the letters are found by Magpie and can be changed.</td><td class="say"><b>Separated by</b>: Comma · Semicolon · Tab — <b>Read as</b>: UTF-8 · Windows (Western) · UTF-16 — “Names look wrong? Try another one.”</td></tr>
+        <tr><td>4</td><td>An Excel file is not read in the first build.</td><td class="say">“This is an Excel file. In Excel choose File → Save As → CSV UTF-8, or copy the cells and use Copied cells.”</td></tr>
+        <tr><td>5</td><td>More than 500 people: refused in step 1.</td><td class="say">“This list has 1,240 people. One mail merge takes 500 at most. Split the list, or use a mailing-list service for a list this size.”</td></tr>
+        <tr><td>6</td><td>A value is always put in as plain text. The ten template fields of today ({{first_name}}, {{sender_name}} …) keep working.</td><td class="say"><b>{{First name}}</b> · <b>{{First name|there}}</b> — “If a person has no first name, “there” is used.”</td></tr>
+        <tr><td>7</td><td>Check: each line has a state. Lines without a usable address are always left out; of the same address twice only the first is sent.</td><td class="say"><b>Ready</b> · <b>No address</b> · <b>Not an email address</b> · <b>Same address as line 14</b> · <b>No value for First name</b></td></tr>
+        <tr><td>8</td><td>A mistyped field that is no column keeps Next off.</td><td class="say">“{{Frist name}} is not a column in your list. Go back and correct it.”</td></tr>
+        <tr><td>9</td><td>A test goes to your own address, as an ordinary email. It does not count for the day's number.</td><td class="say"><b>Send a test to me</b> → “Test sent to hello@northwind.example. Look at it in your inbox.”</td></tr>
+        <tr><td>10</td><td>The Send button says the number; then the Undo send seconds count down.</td><td class="say"><b>Send 179 emails</b> → “Starting in 10 seconds…” <b>Cancel</b></td></tr>
+        <tr><td>11</td><td>Sending: one email at a time, then the pause. No Undo row for each email, no recent group is made.</td><td class="say">“41 of 179 sent · 0 failed · about 14 minutes left” — Waiting · Sending… · Sent 10:42 · Failed — (the server's words) · Left out — (the reason)</td></tr>
+        <tr><td>12</td><td>Stop works between two emails. What is sent stays sent.</td><td class="say"><b>Stop</b> → “Stopped. 41 sent, 138 not sent.” <b>Continue</b></td></tr>
+        <tr><td>13</td><td>Closing the window does not stop it. It shows in the status bar and as a card at the top of Scheduled.</td><td class="say">“Keeps sending. You find it under Scheduled and in the status bar.” — “Mail merge: 41 of 179 sent” Stop · Open</td></tr>
+        <tr><td>14</td><td>No connection: the line goes back to Waiting and the run pauses. Nothing is tried again by itself.</td><td class="say">“Paused — Magpie cannot reach the mail server. Press Continue when you are online.”</td></tr>
+        <tr><td>15</td><td>The server refuses one email: that line is Failed, the run goes on. Three refusals in a row: the run pauses.</td><td class="say">“Paused — the mail server refused 3 emails in a row: “…”. Often this means your mail provider's limit for the day is reached. Try Continue later.”</td></tr>
+        <tr><td>16</td><td>Quitting Magpie asks first. After a restart nothing is sent by itself.</td><td class="say">“A mail merge is still sending (41 of 179). If you quit now it stops and waits for you. Quit?” — next start: “Mail merge “December invoices” stopped at 41 of 179 when Magpie closed.” Continue · Open</td></tr>
+        <tr><td>17</td><td>Never twice: before an email leaves, Magpie looks for it in the account's mail on this PC. A line caught by a crash is not sent again by itself.</td><td class="say">“Not sure — Magpie closed while this email was leaving. Look in Sent, then choose Send or Skip.”</td></tr>
+        <tr><td>18</td><td>The end: a report that stays on this PC. Save report… writes a CSV: Line, Email, Name, Result, Time, Reason.</td><td class="say">“Done. 177 sent, 2 failed, 7 left out.” — <b>Try the 2 failed again</b> · <b>Save report…</b> · <b>Close</b></td></tr>
+        <tr><td>19</td><td>What is kept: once a line is sent, only its line number, address, name, result, time and reason. The rest of the list is forgotten.</td><td class="say">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>What Magpie refuses, and says so</h3>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Refused</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>More than 500 people in one mail merge</td><td>Past that size it is a mailing list, and those need an unsubscribe link Magpie cannot give</td></tr>
+        <tr><td>2</td><td>More than the day's number from one account</td><td>The provider would block the account — and with it your ordinary email</td></tr>
+        <tr><td>3</td><td>Faster than one email every 3 seconds</td><td>Microsoft refuses more than 30 a minute; a burst looks like a hijacked account</td></tr>
+        <tr><td>4</td><td>Cc or Bcc; several people in one email</td><td>One person, one email — that is the feature</td></tr>
+        <tr><td>5</td><td>A reply or a forward as a mail merge</td><td>A reply belongs to one conversation; a forward to hundreds is a chain letter</td></tr>
+        <tr><td>6</td><td>A From address that is not the chosen account's own</td><td>No sending in someone else's name</td></tr>
+        <tr><td>7</td><td>Going on after three refusals in a row; sending a line again by itself</td><td>The server has said no; asking again makes it worse</td></tr>
+        <tr><td>8</td><td>A second mail merge while one is sending; a second account for the same list</td><td>No spreading one list over accounts to get past a limit</td></tr>
+        <tr><td>9</td><td>Anything hidden in the email: no open or click tracking, no invisible pictures</td><td>Magpie adds your text, your signature and the headers every email has — nothing else</td></tr>
+        <tr><td>10</td><td>Text written by AI for each person</td><td>Every line of the list would go to the AI provider, and nobody would read 179 different texts before they leave</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Settings it adds (Settings → General → Mail merge)</h3>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Name as shown</th><th>Choices</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Pause between emails</td><td>3 seconds · 6 seconds · 15 seconds · 1 minute</td><td>6 seconds</td></tr>
+        <tr><td>2</td><td>Most emails in 24 hours, for each account</td><td>As many as Magpie allows (300, or 150) · 200 · 100 · 50</td><td>As many as Magpie allows</td></tr>
+        <tr><td>3</td><td>When a list is bigger than that</td><td>Send what fits, then wait for me · Send what fits, then continue by itself · Don't start</td><td>Send what fits, then wait for me</td></tr>
+        <tr><td>4</td><td>The same address twice in a list</td><td>Send only the first · Send every line</td><td>Send only the first</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────────── Connections ───────────── -->
+<section aria-labelledby="h-con">
+  <h2 id="h-con">Connections</h2>
+  <p class="lead">Where mail merge reaches in Magpie, and where it does not (rule CN1).</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>New message</b></td><td><span class="yes">Yes</span></td><td>New message ▾ → <b>Mail merge…</b>. The New message window itself does not change. Start from a template ▾ uses the same templates.</td></tr>
+        <tr><td>2</td><td><b>Reply</b></td><td><span class="no">No</span></td><td>A reply answers one conversation; a mail merge is always a new email. Refused on purpose.</td></tr>
+        <tr><td>3</td><td><b>Reply all</b></td><td><span class="no">No</span></td><td>The same reason. To write to the same people again there is “New email to same people”; a saved group can be the list of a mail merge.</td></tr>
+        <tr><td>4</td><td><b>Forward</b></td><td><span class="no">No</span></td><td>Forwarding one email to many, one by one, is how chain letters work. Copy the text into the Message step instead.</td></tr>
+        <tr><td>5</td><td><b>Drafts</b></td><td><span class="part">Partly</span></td><td>A mail merge that is not started is kept on this PC under Mail merge → Not sent yet — not in Drafts and not on the mail server. A normal draft cannot become a mail merge in the first build.</td></tr>
+        <tr><td>6</td><td><b>The email window</b></td><td><span class="part">Partly</span></td><td>Each sent copy is an ordinary sent email and opens there; the report opens one by double-click. The window gets no new button.</td></tr>
+        <tr><td>7</td><td><b>Right-click on an email</b></td><td><span class="no">No</span></td><td>A mail merge does not start from an email. No new line in the menu.</td></tr>
+        <tr><td>8</td><td><b>The bar of ticked emails</b></td><td><span class="no">No</span></td><td>Ticked emails are emails to act on, not a list of people. Contacts → Groups gets “Mail merge to this group…” on a group's card instead.</td></tr>
+        <tr><td>9</td><td><b>Ctrl+K</b></td><td><span class="yes">Yes</span></td><td>“Mail merge”, “Mail merges and reports”, “Continue mail merge” (only while one waits), “Mail merge settings”.</td></tr>
+        <tr><td>10</td><td><b>Settings</b></td><td><span class="yes">Yes</span></td><td>Settings → General → <b>Mail merge</b>: four choices, each found by the Settings search.</td></tr>
+        <tr><td>11</td><td><b>Mac</b></td><td><span class="no">No</span> (first build)</td><td>The reader, the fields, the limits and the run are shared code, so the Mac can use them later. The Mac has no templates, no Scheduled view, no Contacts page and no Ctrl+K yet, and nobody has run the Mac app.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────────── Left out ───────────── -->
+<section aria-labelledby="h-out">
+  <h2 id="h-out">Left out of the first build</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Left out</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Excel files (.xlsx)</td><td>Copied cells cover it; reading the first sheet can come later</td></tr>
+        <tr><td>2</td><td>A different attachment for each person</td><td>The same files go to everyone</td></tr>
+        <tr><td>3</td><td>Cc or Bcc on every email</td><td>One person, one email</td></tr>
+        <tr><td>4</td><td>Fields inside a link's address</td><td>A column with a whole web address can still be put in the text</td></tr>
+        <tr><td>5</td><td>Starting a mail merge at a later time</td><td>It starts when you press Send</td></tr>
+        <tr><td>6</td><td>Signing or encrypting the emails</td><td>Encryption needs a confirmed key for every person</td></tr>
+        <tr><td>7</td><td>AI writing inside the window</td><td>Write with AI in a normal New message, save it as a template, start from that</td></tr>
+        <tr><td>8</td><td>Links to Drive / OneDrive files shared from Magpie</td><td>Each person would need access to the file</td></tr>
+        <tr><td>9</td><td>Send-as addresses as From</td><td>The account's own address only</td></tr>
+        <tr><td>10</td><td>Reading “address not found” emails into the report</td><td>They arrive in the Inbox like today</td></tr>
+        <tr><td>11</td><td>A “do not send to” list and an unsubscribe line</td><td>Someone who asks to be left out is taken off the list by hand</td></tr>
+        <tr><td>12</td><td>Sent as one line (6-B); a normal draft as the start (2-C)</td><td>Possible later, as settings</td></tr>
+        <tr><td>13</td><td>Counting your ordinary emails against the day's number</td><td>Magpie counts only its own mail-merge emails</td></tr>
+        <tr><td>14</td><td>Read receipts, delivery notifications, “Remind me if nobody replies”, Send &amp; Archive</td><td>Off for mail-merge emails</td></tr>
+        <tr><td>15</td><td>The Mac</td><td>See Connections</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────────── Doubts ───────────── -->
+<section aria-labelledby="h-doubt">
+  <h2 id="h-doubt">Doubts</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Nothing was run.</b> Nobody could run the Windows or the Mac app for this design.</td><td>What Magpie has today is from reading the code. The mock-ups are drawings.</td></tr>
+        <tr><td>2</td><td>The providers' numbers were read on 26 Dec 2026. Google and Microsoft write that they change without notice.</td><td>Check them again when it is built.</td></tr>
+        <tr><td>3</td><td>Magpie cannot see what the account sent elsewhere today (phone, web, another PC).</td><td>The limit is a safety margin, not a promise. The pause after three refusals is the second net.</td></tr>
+        <tr><td>4</td><td>Magpie cannot tell a Google Workspace trial from a paid one, or a new Outlook.com account from an old one.</td><td>That is why the recommended numbers are low for every kind.</td></tr>
+        <tr><td>5</td><td>Outlook.com without a subscription, and Yahoo, publish no number. 150 is a careful guess.</td><td>It may still be too many for a new account.</td></tr>
+        <tr><td>6</td><td>One-click unsubscribe is impossible for a desktop app.</td><td>Magpie is not the tool for newsletters, and the window says so in one line.</td></tr>
+        <tr><td>7</td><td>Whether to add a “bulk” header (it stops most out-of-office answers) is not decided; how spam filters read it is not verified.</td><td>The first build adds none. Say if you want one.</td></tr>
+        <tr><td>8</td><td>How Gmail groups 179 sent emails with one subject into conversations is Gmail's rule; not verified. Magpie follows Gmail's grouping for Gmail accounts.</td><td>Sent may show fewer lines than 179 for a Gmail account. The report always lists every email.</td></tr>
+        <tr><td>9</td><td>The list is copied into Magpie's mail file on this PC, which is not encrypted; version backups can hold the list of an unfinished run.</td><td>Finished lines keep only address, name and result.</td></tr>
+        <tr><td>10</td><td>After a downgrade or a restore, an older state of a run comes back, with lines “waiting” that were sent since.</td><td>The build must pause every unfinished run after a restore and say so.</td></tr>
+        <tr><td>11</td><td>A crash in the very second an email is handed to the server: Magpie cannot know whether it left.</td><td>The line says “Not sure” and is never sent again by itself.</td></tr>
+        <tr><td>12</td><td>Putting the compose editor into a second window may be more work than it looks.</td><td>Fallback: the small editor of the signature window.</td></tr>
+        <tr><td>13</td><td>Reading “Windows (Western)” text needs a part of .NET to be switched on; Magpie's own code does not do that today.</td><td>One line at start-up, or a simpler reading that is always there. No new library, no licence.</td></tr>
+        <tr><td>14</td><td>What leaves this PC: only the emails, each to its own person, through the account's own mail server.</td><td>Not the list, nothing to an AI provider, nothing to GitHub. No costs, no outside permissions.</td></tr>
+        <tr><td>15</td><td>The law on unasked advertising email is the sender's duty. Magpie cannot know whether people agreed.</td><td>The one line in step 1 is all Magpie says about it.</td></tr>
+        <tr><td>16</td><td>The roadmap has no line for queue item 65 (the table goes from 53 to 66). This design does not touch the roadmap.</td><td>The line should be added when this is answered.</td></tr>
+        <tr><td>17</td><td>The name: the issue says “Mass mail”; the screens say “Mail merge”.</td><td>Say if you want another word on screen.</td></tr>
+        <tr><td>18</td><td>Anything that makes the design impossible: nothing found. The nearest risk is a provider that blocks an account in spite of the limits.</td><td>The first real mail merge should be a small one.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────────── Picks ───────────── -->
+<section id="picks" aria-labelledby="h-picks">
+  <div class="picks">
+    <h2 id="h-picks">Your picks</h2>
+    <p>This line follows the cards you picked. Copy it into your answer.</p>
+    <pre id="picksOut" tabindex="0">MM1 approved: 1-B, 2-A, 3-C, 4-B, 5-B, 6-A</pre>
+    <button type="button" class="btn" id="copyBtn">Copy my picks</button>
+    <span id="copyMsg" role="status" aria-live="polite"></span>
+    <ul class="pickwords" id="pickWords"></ul>
+  </div>
+  <p class="foot">The written design with the code references, the build notes and the sources is MM1-mass-mail.md, next to this page in docs/designs.</p>
+</section>
+
+</div>
+
+<script>
+(function () {
+  var KEY = 'magpie-design-mm1';
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.opts'));
+  var out = document.getElementById('picksOut');
+  var words = document.getElementById('pickWords');
+  var msg = document.getElementById('copyMsg');
+  var copy = document.getElementById('copyBtn');
+
+  function pressed(g) { return g.querySelector('.opt[aria-pressed="true"]'); }
+
+  function render() {
+    var parts = [], first = '';
+    while (words.firstChild) words.removeChild(words.firstChild);
+    groups.forEach(function (g) {
+      var b = pressed(g);
+      if (!b) return;
+      var q = g.getAttribute('data-q'), o = b.getAttribute('data-o');
+      if (q === '1') first = o;
+      parts.push(q + '-' + o);
+      var li = document.createElement('li');
+      li.textContent = q + '-' + o + ' — ' + b.getAttribute('data-t');
+      words.appendChild(li);
+    });
+    out.textContent = first === 'C' ? 'MM1 rejected: 1-C' : 'MM1 approved: ' + parts.join(', ');
+    msg.textContent = '';
+  }
+
+  function choose(g, b) {
+    Array.prototype.forEach.call(g.querySelectorAll('.opt'), function (x) {
+      x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+    });
+  }
+
+  function save() {
+    try {
+      var s = {};
+      groups.forEach(function (g) { var b = pressed(g); if (b) s[g.getAttribute('data-q')] = b.getAttribute('data-o'); });
+      window.localStorage.setItem(KEY, JSON.stringify(s));
+    } catch (e) { /* no storage here: the picks still work */ }
+  }
+
+  function restore() {
+    try {
+      var raw = window.localStorage.getItem(KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      groups.forEach(function (g) {
+        var o = s[g.getAttribute('data-q')];
+        if (typeof o !== 'string') return;
+        var b = g.querySelector('.opt[data-o="' + o.replace(/[^A-Z]/g, '') + '"]');
+        if (b) choose(g, b);
+      });
+    } catch (e) { /* keep the recommended cards */ }
+  }
+
+  groups.forEach(function (g) {
+    g.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('.opt') : null;
+      if (!b || !g.contains(b)) return;
+      choose(g, b);
+      save();
+      render();
+    });
+  });
+
+  function selectText() {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(out);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    } catch (e) { /* nothing more to try */ }
+    msg.textContent = 'Selected. Press Ctrl+C to copy.';
+  }
+
+  copy.addEventListener('click', function () {
+    var text = out.textContent;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { msg.textContent = 'Copied.'; }, selectText);
+      } else {
+        selectText();
+      }
+    } catch (e) {
+      selectText();
+    }
+  });
+
+  restore();
+  render();
+})();
+</script>
+</body>
+</html>
