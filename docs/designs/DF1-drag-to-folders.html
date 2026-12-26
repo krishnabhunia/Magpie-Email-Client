@@ -218,7 +218,7 @@ footer{margin-top:34px;color:var(--fg2);font-size:13px}
       <span class="o-li">A plain drag moves. In Gmail the label is put on and the Inbox label comes off.</span>
       <span class="o-li">Ctrl + drag onto a Gmail label adds the label only. The email stays where it is.</span>
       <span class="o-li">Ticked emails drag together.</span>
-      <span class="o-li">Works like File Explorer: drag moves, Ctrl copies.</span>
+      <span class="o-li">Works like File Explorer inside one drive: drag moves, Ctrl + drag copies.</span>
     </span>
     <span class="o-state"><svg><use href="#i-tick"/></svg><span class="on">Picked</span><span class="off">Click to pick</span></span>
   </button>
@@ -407,7 +407,7 @@ footer{margin-top:34px;color:var(--fg2);font-size:13px}
 <table class="conn">
   <thead><tr><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
   <tbody>
-    <tr><td>New message</td><td><span class="yes">Yes (D, E)</span></td><td>Files — and with E folders — dropped on the main window open New message with them attached. An email dragged from the list onto an open New message window is attached as an email file, as it is today.</td></tr>
+    <tr><td>New message</td><td><span class="yes">Yes (D, E)</span></td><td>Files — and with E folders — dropped on the main window open New message with them attached. An email dragged from the list onto an open New message window is attached as an email file, as it should be today (read in the code, not tried).</td></tr>
     <tr><td>Reply</td><td><span class="no">Not reached</span></td><td>A Reply window takes dropped files as today. A drop on the main window never becomes a reply: sending files to the people of the open email by surprise is the risk.</td></tr>
     <tr><td>Reply all</td><td><span class="no">Not reached</span></td><td>Same as Reply.</td></tr>
     <tr><td>Forward</td><td><span class="no">Not reached</span></td><td>Same as Reply. Dropping an email on a Forward window attaches it as a file, as today.</td></tr>
@@ -438,12 +438,13 @@ footer{margin-top:34px;color:var(--fg2);font-size:13px}
 <h2>Doubts</h2>
 <ul class="plain">
   <li><b>Nothing here was run.</b> Real dragging needs a try on your PC: the pointer label, the outline, parts opening by themselves, Ctrl at the drop, the reading pane passing files on.</li>
-  <li><b>Read in code, not tried:</b> in a search started from the Inbox, Archive, Delete and Move work only on the copy in the Inbox. An email that is only in another folder would come back after the wait. The drop will use the folders the list shows.</li>
+  <li><b>Read in code, not tried:</b> in a search started from the Inbox, Archive, Delete and Move work only on the copy in the Inbox. An email that is only in another folder would come back after the wait. The drop will use the folders the list shows, but never Sent, Drafts or Gmail's All Mail. Not settled: an archived Gmail email found by a search is only in All Mail, so a move does not touch it.</li>
   <li><b>Read in code, not tried:</b> "Move to…" out of Trash does not keep an email from the rule that deleted it; only Restore does. DF1 gives every move out of Trash that protection.</li>
   <li><b>Read in code, not tried:</b> a file dropped on the reading pane today is likely opened with its Windows program. With D the page takes the drop; without D it should still be closed.</li>
   <li>Making the email files late (only when asked for) may not work with File Explorer. Fallback: copy at the start, as today.</li>
   <li>The pointer label may not be possible as drawn. Fallback: outline, pointer shape and the bar.</li>
   <li>A label-only change still waiting to be sent would be dropped by an older version after a downgrade.</li>
+  <li><b>From memory, not re-checked:</b> that Gmail adds a label, and makes no second email, when an email is copied into the label's folder. Google's page names another way to add a label. It has to be proved on a real Gmail account before the label-only action is built on it.</li>
   <li>The roadmap has no row for queue item 54; this branch does not edit it.</li>
   <li>Four questions instead of SW1's two. E and F can wait: answer "Q54-a+D" and they stay out.</li>
 </ul>
