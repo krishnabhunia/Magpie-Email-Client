@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP1 — Tracker protection · Magpie Mail design</title>
+<meta name="claude:search" content="Design TP1 for Magpie Mail: tracker protection. Hidden tracking pictures in emails stay blocked on this computer even when an email's other pictures are shown, and a small chip on the email says how many were blocked. The page shows the options to pick: what is blocked by default, how it is shown, where the list of tracking services comes from, and a rule for Spam. Nothing is built yet.">
+<style>
+:root{
+  --window:#F7F6F2; --tb:#14181C; --tb-text:#F1EFE9; --tb-muted:#B9B6AE; --sidebar:#EDEBE5;
+  --card:#FFFFFF; --border:#DCD8CF; --text:#14181C; --body:#23282E; --muted:#5A6068;
+  --accent:#14606E; --accent-subtle:#DFE9E9; --accent-border:#9FC3C8; --accent-text:#14606E; --on-accent:#FFFFFF;
+  --danger:#B3261E; --danger-subtle:#FBE9E7; --success:#1B6B2E; --success-subtle:#E3F1E6;
+  --warning:#8A5300; --warning-subtle:#FDF1DC; --ctl:#FFFFFF; --ctl-border:#C9C4B9; --hover:#F2F0EB;
+  --line:#E4E0D8; --pic-a:#CFE0E2; --pic-b:#E9DFC9;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --window:#111417; --tb:#0B0D0F; --tb-text:#E8E6E1; --tb-muted:#9AA1A8; --sidebar:#15191D;
+    --card:#1E2328; --border:#2C3238; --text:#E8E6E1; --body:#D9D6D0; --muted:#9AA1A8;
+    --accent:#1F7F8C; --accent-subtle:#1B2A2E; --accent-border:#2F5A61; --accent-text:#6CC3CF; --on-accent:#FFFFFF;
+    --danger:#E0645A; --danger-subtle:#3A2220; --success:#5CC27A; --success-subtle:#1C3324;
+    --warning:#E0A04A; --warning-subtle:#3A2E1A; --ctl:#1E2328; --ctl-border:#3A4148; --hover:#262C32;
+    --line:#333A41; --pic-a:#27434A; --pic-b:#3D3524;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--window);color:var(--body);font:15px/1.5 'Segoe UI',system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 56px}
+header.top{background:var(--tb);color:var(--tb-text);padding:22px 0 20px}
+header.top .wrap{padding-bottom:0}
+.id{display:inline-block;font-weight:700;letter-spacing:.04em;border:1px solid var(--tb-muted);border-radius:6px;padding:2px 9px;font-size:13px}
+header.top h1{margin:10px 0 4px;font-size:27px;line-height:1.2;color:var(--tb-text);font-weight:600}
+header.top p{margin:0;color:var(--tb-muted);max-width:760px}
+.meta{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.meta span{font-size:13px;color:var(--tb-text);background:rgba(255,255,255,.09);border-radius:999px;padding:3px 11px}
+h2{font-size:20px;line-height:1.25;color:var(--text);margin:38px 0 6px;font-weight:600}
+h3{font-size:16px;color:var(--text);margin:22px 0 8px;font-weight:600}
+p{margin:6px 0 10px}
+.lead{color:var(--muted);margin:0 0 12px;max-width:820px}
+b,strong{color:var(--text)}
+code{font:13px/1.4 Consolas,'Cascadia Mono',ui-monospace,monospace;background:var(--hover);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+svg.i{width:1em;height:1em;flex:none;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--border);overflow-wrap:normal}
+th{color:var(--text);font-weight:600;background:var(--hover);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child,th:first-child{width:1%;white-space:nowrap;color:var(--muted)}
+td.w{white-space:nowrap}
+table.places td:first-child{color:var(--text);font-weight:600}
+table.places th:first-child{color:var(--text)}
+.yes{color:var(--success);font-weight:600}.no{color:var(--muted);font-weight:600}.part{color:var(--warning);font-weight:600}
+
+.today{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px}
+.fact{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.fact b{display:block;margin-bottom:2px}
+.fact span{color:var(--muted);font-size:14px}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:12px}
+.opt{font:inherit;color:inherit;text-align:left;background:var(--card);border:2px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}
+.opt:hover{border-color:var(--accent-border)}
+.opt:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-subtle)}
+.ohead{display:flex;align-items:flex-start;gap:10px}
+.otext{display:flex;flex-direction:column;min-width:0;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tags>span{margin-top:4px}
+.letter{width:28px;height:28px;border-radius:50%;border:2px solid var(--ctl-border);display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:var(--text);flex:none;background:var(--card)}
+.opt[aria-pressed="true"] .letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.otitle{font-weight:600;color:var(--text);line-height:1.3;padding-top:3px}
+.rec{font-size:12px;font-weight:600;color:var(--success);background:var(--success-subtle);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.sel{display:none;font-size:12px;font-weight:600;color:var(--accent-text);white-space:nowrap}
+.opt[aria-pressed="true"] .sel{display:inline-flex;align-items:center;gap:4px}
+.pts{display:flex;flex-direction:column;gap:5px;font-size:14px}
+.pts>span{display:block;padding-left:15px;position:relative}
+.pts>span::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+
+/* small mock-ups of Magpie */
+.mk{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:12px;line-height:1.35;color:var(--body)}
+.mk-cap{display:block;font-size:11px;font-weight:600;color:var(--muted);background:var(--hover);padding:3px 9px;border-bottom:1px solid var(--border)}
+.mk-cap+.mk-cap,.mk-body+.mk-cap,.mk-toast+.mk-cap{border-top:1px solid var(--border)}
+.mk-bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:var(--warning-subtle);color:var(--text);padding:6px 9px;border-bottom:1px solid var(--border)}
+.mk-bar.info{background:var(--accent-subtle)}
+.lk{color:var(--accent-text);font-weight:600;white-space:nowrap}
+.mk-head{display:flex;align-items:center;gap:4px 7px;padding:8px 8px 4px;flex-wrap:wrap}
+.rt{display:flex;align-items:center;gap:7px;margin-left:auto;white-space:nowrap}
+.av{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.who{flex:0 1 auto;min-width:0;display:flex;flex-direction:column}
+.who b{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who i{font-style:normal;color:var(--muted)}
+.dt{color:var(--muted);white-space:nowrap;margin-left:auto}
+.rt .dt{margin-left:0}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--accent-text);background:var(--accent-subtle);border:1px solid var(--accent-border);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.opt[aria-pressed="true"] .chip{background:var(--card)}
+.chip.amber{color:var(--warning);background:var(--warning-subtle);border-color:var(--warning)}
+.mk-body{display:flex;flex-direction:column;gap:5px;padding:4px 9px 10px}
+.ln{display:block;height:6px;border-radius:3px;background:var(--line);width:100%}
+.ln.s{width:62%}.ln.m{width:84%}
+.pics{display:flex;gap:6px}
+.pic{flex:1;height:38px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:15px;min-width:0}
+.pic.on{background:linear-gradient(135deg,var(--pic-a),var(--pic-b));color:var(--text)}
+.pic.off{border:1.5px dashed var(--ctl-border);color:var(--muted)}
+.note{display:block;font-size:11px;color:var(--muted);padding:0 9px 8px}
+.note.bad{color:var(--danger);font-weight:600}
+.mk-toast{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:2px 9px 9px;padding:6px 9px;border-radius:6px;background:var(--tb);color:var(--tb-text)}
+.mk-toast .lk{color:#6CC3CF}
+.tcard{display:flex;flex-direction:column;gap:4px;margin:2px 9px 10px;padding:8px 9px;border:1px solid var(--border);border-radius:7px;background:var(--card);box-shadow:0 3px 10px rgba(0,0,0,.14)}
+.tcard b{color:var(--text)}
+.trow{display:flex;gap:6px;align-items:flex-start}
+.trow svg{margin-top:.15em;color:var(--accent-text)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.bt{border:1px solid var(--ctl-border);background:var(--ctl);color:var(--text);border-radius:5px;padding:2px 8px;font-weight:600}
+.bt.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.foot{color:var(--muted);font-size:11px;margin-top:2px}
+.dl{display:flex;gap:6px}
+.dl>span:first-child{color:var(--muted);flex:0 0 112px}
+.lst{display:flex;flex-direction:column;margin:0;padding:4px 9px 8px}
+.lst span{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
+.lst span:last-child{border-bottom:0}
+.lst em{font-style:normal;color:var(--muted);font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:11px;text-align:right}
+.side{display:flex;border-bottom:1px solid var(--border)}
+.side span{padding:4px 9px;color:var(--muted)}
+.side span.on{color:var(--text);font-weight:600;background:var(--accent-subtle);border-bottom:2px solid var(--accent)}
+
+/* larger boards */
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:12px 0 16px}
+.board{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;min-width:0}
+.board h4{margin:0 0 8px;font-size:14px;color:var(--text)}
+.board .mk{font-size:13px}
+.board .chip{font-size:12px}
+.set{display:flex;flex-direction:column}
+.srow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow div{min-width:0}
+.srow b{display:block;color:var(--text)}
+.srow small{color:var(--muted);font-size:12px}
+.sw{flex:none;width:34px;height:18px;border-radius:999px;background:var(--ctl-border);position:relative}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card)}
+.sw.on{background:var(--accent)}.sw.on::after{left:18px;background:var(--on-accent)}
+.combo{flex:none;border:1px solid var(--ctl-border);border-radius:5px;padding:2px 8px;background:var(--ctl);color:var(--text);white-space:nowrap;font-size:12px}
+.signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}
+.sign{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.sign b{display:flex;gap:7px;align-items:center;margin-bottom:3px}
+.sign b svg{color:var(--accent-text)}
+.sign span{color:var(--muted);font-size:14px}
+ul.plain{margin:8px 0;padding-left:20px}
+ul.plain li{margin:4px 0}
+.picks{background:var(--card);border:2px solid var(--accent);border-radius:12px;padding:16px;margin-top:12px}
+#picksOut{font:600 17px/1.4 Consolas,'Cascadia Mono',ui-monospace,monospace;color:var(--text);background:var(--hover);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:0 0 10px;white-space:pre-wrap;user-select:all}
+#picksWords{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:14px}
+.copy{font:inherit;font-weight:600;color:var(--on-accent);background:var(--accent);border:0;border-radius:8px;padding:8px 16px;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.copy:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+#picksSaid{margin-left:10px;color:var(--success);font-weight:600}
+footer{margin-top:28px;color:var(--muted);font-size:13px}
+@media (max-width:520px){
+  .wrap{padding:0 14px 44px}
+  header.top h1{font-size:23px}
+  h2{font-size:18px;margin-top:30px}
+  #picksOut{font-size:15px}
+  #picksSaid{display:block;margin:8px 0 0}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-2.9 8.2-7 10-4.1-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.2 10"/></symbol>
+  <symbol id="i-pic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.8-4.6 3.4 3.1 2.6-2.3 4.2 3.8"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 12s3.3-6 9-6c1.6 0 3 .5 4.2 1.1M21 12s-3.3 6-9 6c-1.6 0-3-.5-4.2-1.1"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 8.5v4.7c0 1.4 1 2.4 2.3 2.4 1.5 0 2.6-1.4 2.6-3.6A8.5 8.5 0 1 0 16.6 19"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11.5" height="11.5" rx="2"/><path d="M15.5 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2"/></symbol>
+</svg>
+
+<header class="top"><div class="wrap">
+  <span class="id">TP1</span>
+  <h1>Tracker protection</h1>
+  <p>Hidden pictures that tell a sender you opened their email stay blocked — also when the email's other pictures are shown. Decided on this computer; nothing is looked up on the internet.</p>
+  <div class="meta"><span>26 Dec 2026</span><span>Queue Q68</span><span>Issue #77</span><span>Piece 2 of 8 of the desktop workspace plan</span><span>Nothing is built</span></div>
+</div></header>
+
+<div class="wrap">
+
+<h2>Magpie today</h2>
+<p class="lead">Read in the code of 27.1.0. Nothing was run.</p>
+<div class="today">
+  <div class="fact"><b>Pictures wait until you ask</b><span>"Ask (block by default)" is the setting. Load images shows them for one conversation; Always from this sender for good.</span></div>
+  <div class="fact"><b>Once you ask, trackers load too</b><span>Nothing tells a tracking pixel from a picture. An email whose only internet picture is a pixel still asks you to load it.</span></div>
+  <div class="fact"><b>Magpie itself never fetches them</b><span>Only a web view does: the reader, and the hidden one that makes a PDF. Not on download, not in notifications or hover cards.</span></div>
+  <div class="fact"><b>Replies and forwards pass them on</b><span>The quoted email keeps every internet picture, with your personal code in the address.</span></div>
+</div>
+
+<h2>What you decide</h2>
+<div class="tscroll"><table>
+  <tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr>
+  <tr><td>1</td><td>What is blocked while nothing is changed in Settings?</td><td><b>A</b> Pictures wait; trackers stay blocked after you ask · <b>B</b> Pictures show at once; only trackers are blocked · <b>C</b> As A, and links are cleaned too</td><td class="w"><b>A</b></td></tr>
+  <tr><td>2</td><td>How do you see that something was blocked?</td><td><b>A</b> A chip on the email's own line · <b>B</b> A bar above the email · <b>C</b> Nothing shown</td><td class="w"><b>A</b></td></tr>
+  <tr><td>3</td><td>Where does the list of tracking services come from?</td><td><b>A</b> A short list written for Magpie · <b>B</b> A public list put inside Magpie</td><td class="w"><b>A</b></td></tr>
+  <tr><td>4</td><td>In Spam, should nothing from the internet load by itself? <span style="color:var(--muted)">(Not asked — found while reading the code.)</span></td><td><b>A</b> Yes, with a switch · <b>B</b> No, leave Spam as today</td><td class="w"><b>A</b></td></tr>
+</table></div>
+<p class="lead" style="margin-top:8px">For 1, 2 and 4 the pick is the default and the other options stay as settings. Click a card to change a pick; the line at the bottom follows.</p>
+
+<h2>1. What is blocked while nothing is changed in Settings?</h2>
+<div class="opts" role="group" aria-label="Question 1">
+  <button type="button" class="opt" data-q="1" data-o="A" data-title="Pictures wait; trackers stay blocked after you ask" aria-pressed="true">
+    <span class="ohead"><span class="letter">A</span><span class="otext"><span class="otitle">Pictures wait, and trackers stay blocked after you ask</span><span class="tags"><span class="rec">Recommended</span><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-cap">When the email opens</span>
+      <span class="mk-bar"><span>Pictures from the internet are blocked to protect your privacy (2).</span><span class="lk">Load images</span></span>
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b></span><span class="rt"><span class="chip"><svg class="i"><use href="#i-shield"/></svg>1 tracker blocked</span><span class="dt">26 Dec</span></span></span>
+      <span class="mk-body"><span class="ln"></span><span class="pics"><span class="pic off"><svg class="i"><use href="#i-pic"/></svg></span><span class="pic off"><svg class="i"><use href="#i-pic"/></svg></span></span></span>
+      <span class="mk-cap">After Load images</span>
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b></span><span class="rt"><span class="chip"><svg class="i"><use href="#i-shield"/></svg>1 tracker blocked</span><span class="dt">26 Dec</span></span></span>
+      <span class="mk-body"><span class="ln"></span><span class="pics"><span class="pic on"><svg class="i"><use href="#i-pic"/></svg></span><span class="pic on"><svg class="i"><use href="#i-pic"/></svg></span></span></span>
+    </span>
+    <span class="pts"><span>Today's "Ask (block by default)" stays.</span><span>New: the tracker is not loaded with the pictures.</span><span>Links are left alone (a switch, off).</span></span>
+  </button>
+  <button type="button" class="opt" data-q="1" data-o="B" data-title="Pictures show at once; only trackers are blocked" aria-pressed="false">
+    <span class="ohead"><span class="letter">B</span><span class="otext"><span class="otitle">Pictures show at once, only trackers are blocked</span><span class="tags"><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-cap">When the email opens</span>
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b></span><span class="rt"><span class="chip"><svg class="i"><use href="#i-shield"/></svg>1 tracker blocked</span><span class="dt">26 Dec</span></span></span>
+      <span class="mk-body"><span class="ln"></span><span class="ln m"></span><span class="pics"><span class="pic on"><svg class="i"><use href="#i-pic"/></svg></span><span class="pic on"><svg class="i"><use href="#i-pic"/></svg></span></span><span class="ln s"></span></span>
+      <span class="note">No bar. The sender's server is asked for 2 pictures at once.</span>
+    </span>
+    <span class="pts"><span>Emails look right straight away.</span><span>Less private: an ordinary picture with a code in its address still tells the sender.</span><span>As a setting: "Always load" with "Block trackers" on.</span></span>
+  </button>
+  <button type="button" class="opt" data-q="1" data-o="C" data-title="As A, and tracking additions are taken off links" aria-pressed="false">
+    <span class="ohead"><span class="letter">C</span><span class="otext"><span class="otitle">As A, and tracking additions are taken off links</span><span class="tags"><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-cap">When the email opens</span>
+      <span class="mk-bar"><span>Pictures from the internet are blocked to protect your privacy (2).</span><span class="lk">Load images</span></span>
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b></span><span class="rt"><span class="chip"><svg class="i"><use href="#i-shield"/></svg>1 tracker blocked</span><span class="dt">26 Dec</span></span></span>
+      <span class="mk-body"><span class="ln"></span><span class="ln s"></span></span>
+      <span class="mk-cap">After a click on a link</span>
+      <span class="mk-toast"><span>Opened without 2 tracking additions.</span><span class="lk">Open original link</span></span>
+    </span>
+    <span class="pts"><span>Takes <code>utm_…</code>, <code>fbclid</code> and the like off a link before it opens.</span><span>A site that needs one of them would break for everybody.</span><span>Redirect links of newsletter services cannot be cleaned at all.</span></span>
+  </button>
+</div>
+
+<h2>2. How do you see that something was blocked?</h2>
+<div class="opts" role="group" aria-label="Question 2">
+  <button type="button" class="opt" data-q="2" data-o="A" data-title="A chip on the email's own line" aria-pressed="true">
+    <span class="ohead"><span class="letter">A</span><span class="otext"><span class="otitle">A chip on the email's own line</span><span class="tags"><span class="rec">Recommended</span><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b><i>Your trip to Lisbon</i></span><span class="rt"><span class="chip"><svg class="i"><use href="#i-shield"/></svg>2 trackers blocked</span><span class="dt">26 Dec</span></span></span>
+      <span class="tcard"><b>Blocked in this email</b><span class="trow"><svg class="i"><use href="#i-shield"/></svg><span>Known tracker · Mailwave</span></span><span class="trow"><svg class="i"><use href="#i-off"/></svg><span>Invisible picture · img.northwind.example</span></span><span class="btns"><span class="bt p">Allow once</span><span class="bt">Always allow trackers from Northwind Travel</span></span></span>
+    </span>
+    <span class="pts"><span>Sits on the email it is about; a click opens the card.</span><span>Quiet: no extra bar.</span><span>The same in the main pane, the email window and on the Mac.</span></span>
+  </button>
+  <button type="button" class="opt" data-q="2" data-o="B" data-title="A bar above the email" aria-pressed="false">
+    <span class="ohead"><span class="letter">B</span><span class="otext"><span class="otitle">A bar above the email</span><span class="tags"><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-bar info"><span>2 trackers blocked in this conversation.</span><span class="lk">Show</span><span class="lk">Allow once</span></span>
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b><i>Your trip to Lisbon</i></span><span class="dt">26 Dec</span></span>
+      <span class="mk-body"><span class="ln"></span><span class="ln m"></span><span class="ln s"></span></span>
+    </span>
+    <span class="pts"><span>Hard to miss.</span><span>A second bar on most newsletters; the email moves down.</span><span>Speaks for the conversation, not for one email.</span></span>
+  </button>
+  <button type="button" class="opt" data-q="2" data-o="C" data-title="Nothing shown" aria-pressed="false">
+    <span class="ohead"><span class="letter">C</span><span class="otext"><span class="otitle">Nothing shown</span><span class="tags"><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b><i>Your trip to Lisbon</i></span><span class="rt"><span class="lk">Details</span><span class="dt">26 Dec</span></span></span>
+      <span class="tcard"><span class="dl"><span>From</span><span>Northwind Travel</span></span><span class="dl"><span>To</span><span>Anita Rao</span></span><span class="dl"><span>Trackers blocked</span><span>2 · <span class="lk">Show</span></span></span></span>
+    </span>
+    <span class="pts"><span>No noise at all.</span><span>You never see that it works.</span><span>Letting a sender through is hidden in the Details card.</span></span>
+  </button>
+</div>
+
+<h2>3. Where does the list of tracking services come from?</h2>
+<p class="lead">The service names below are made up for the mock-up.</p>
+<div class="opts" role="group" aria-label="Question 3">
+  <button type="button" class="opt" data-q="3" data-o="A" data-title="A short list written for Magpie" aria-pressed="true">
+    <span class="ohead"><span class="letter">A</span><span class="otext"><span class="otitle">A short list written for Magpie</span><span class="tags"><span class="rec">Recommended</span><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-cap">Inside Magpie · one line per service · grows with releases</span>
+      <span class="lst"><span><b>Mailwave</b><em>open.mailwave.example/o/</em></span><span><b>Postline</b><em>t.postline.example/open</em></span><span><b>Sendgrove</b><em>px.sendgrove.example</em></span></span>
+    </span>
+    <span class="pts"><span>No licence comes with it.</span><span>Small enough to read and test line by line.</span><span>Shorter than a public list; the other two signs catch much of the rest.</span></span>
+  </button>
+  <button type="button" class="opt" data-q="3" data-o="B" data-title="A public list (BSD 3-Clause) inside Magpie" aria-pressed="false">
+    <span class="ohead"><span class="letter">B</span><span class="otext"><span class="otitle">A public list (BSD 3-Clause) inside Magpie</span><span class="tags"><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="mk-cap">Inside Magpie · many more lines · kept up by others</span>
+      <span class="lst"><span><b>Mailwave</b><em>open.mailwave.example/o/</em></span><span><b>Postline</b><em>t.postline.example/open</em></span><span><b>…</b><em>and many more</em></span></span>
+      <span class="mk-cap">Needs a new page: third-party notices</span>
+      <span class="note" style="padding-top:6px">The list's copyright line and licence text ship with Magpie.</span>
+    </span>
+    <span class="pts"><span>Catches more services from day one.</span><span>Magpie has no licence file and no notices file today.</span><span>Browser patterns: converted and re-checked at every update.</span></span>
+  </button>
+</div>
+<p class="lead" style="margin-top:10px">Ruled out: the big web lists. They are GPL, share-alike or for non-commercial use only (see Doubts).</p>
+
+<h2>4. In Spam, should nothing from the internet load by itself?</h2>
+<div class="opts" role="group" aria-label="Question 4">
+  <button type="button" class="opt" data-q="4" data-o="A" data-title="In Spam nothing loads by itself" aria-pressed="true">
+    <span class="ohead"><span class="letter">A</span><span class="otext"><span class="otitle">Yes — in Spam nothing loads by itself</span><span class="tags"><span class="rec">Recommended</span><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="side"><span>Inbox</span><span class="on">Spam</span><span>Trash</span></span>
+      <span class="mk-bar"><span>Pictures from the internet are blocked in Spam (3).</span><span class="lk">Load images</span></span>
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b><i>You have won a holiday</i></span><span class="dt">26 Dec</span></span>
+      <span class="mk-body"><span class="ln"></span><span class="pics"><span class="pic off"><svg class="i"><use href="#i-pic"/></svg></span><span class="pic off"><svg class="i"><use href="#i-pic"/></svg></span><span class="pic off"><svg class="i"><use href="#i-pic"/></svg></span></span></span>
+    </span>
+    <span class="pts"><span>Wins over "Always load" and over both sender lists.</span><span>A From address in Spam can be forged.</span><span>Load images still works for the open conversation. One switch, on.</span></span>
+  </button>
+  <button type="button" class="opt" data-q="4" data-o="B" data-title="Leave Spam as today" aria-pressed="false">
+    <span class="ohead"><span class="letter">B</span><span class="otext"><span class="otitle">No — leave Spam as today</span><span class="tags"><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
+    <span class="mk">
+      <span class="side"><span>Inbox</span><span class="on">Spam</span><span>Trash</span></span>
+      <span class="mk-cap">With "Always load" chosen</span>
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b><i>You have won a holiday</i></span><span class="dt">26 Dec</span></span>
+      <span class="mk-body"><span class="ln"></span><span class="pics"><span class="pic on"><svg class="i"><use href="#i-pic"/></svg></span><span class="pic on"><svg class="i"><use href="#i-pic"/></svg></span><span class="pic on"><svg class="i"><use href="#i-pic"/></svg></span></span></span>
+      <span class="note bad">The spammer's server is asked for 3 pictures.</span>
+    </span>
+    <span class="pts"><span>Nothing new to learn.</span><span>A loaded picture tells a spammer the address is alive.</span><span>Recognised trackers are blocked here too, either way.</span></span>
+  </button>
+</div>
+
+<h2>How it behaves</h2>
+<p class="lead">For the recommended picks. Three signs make a picture from the internet a tracker; one is enough. All three are read from the email itself.</p>
+<div class="signs">
+  <div class="sign"><b><svg class="i"><use href="#i-shield"/></svg>Known tracker</b><span>Its address matches a line of Magpie's list: the service's host and the path it uses for "opened".</span></div>
+  <div class="sign"><b><svg class="i"><use href="#i-off"/></svg>Invisible picture</b><span>Width and height are both 2 or less, or one is 0, or it is hidden by its own style.</span></div>
+  <div class="sign"><b><svg class="i"><use href="#i-at"/></svg>Carries your address</b><span>The picture's address holds one of your email addresses — plain, encoded or hashed.</span></div>
+</div>
+
+<div class="boards">
+  <div class="board"><h4>The chip and its card</h4>
+    <div class="mk">
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b><i>Your trip to Lisbon</i></span><span class="rt"><span class="chip"><svg class="i"><use href="#i-shield"/></svg>3 trackers blocked</span><span class="dt">26 Dec</span></span></span>
+      <span class="tcard"><b>Blocked in this email</b>
+        <span class="trow"><svg class="i"><use href="#i-shield"/></svg><span>Known tracker · Mailwave</span></span>
+        <span class="trow"><svg class="i"><use href="#i-off"/></svg><span>Invisible picture · img.northwind.example</span></span>
+        <span class="trow"><svg class="i"><use href="#i-at"/></svg><span>Carries your address · cdn.northwind.example</span></span>
+        <span class="btns"><span class="bt p">Allow once</span><span class="bt">Always allow trackers from Northwind Travel</span></span>
+        <span class="lk">Tracker protection settings</span>
+        <span class="foot">Decided on this computer. Nothing was looked up on the internet.</span>
+      </span>
+    </div>
+  </div>
+  <div class="board"><h4>After "Allow once"</h4>
+    <div class="mk">
+      <span class="mk-head"><span class="av">NT</span><span class="who"><b>Northwind Travel</b><i>Your trip to Lisbon</i></span><span class="rt"><span class="chip amber"><svg class="i"><use href="#i-shield"/></svg>3 trackers allowed</span><span class="dt">26 Dec</span></span></span>
+      <span class="tcard"><b>Allowed in this email</b>
+        <span class="trow"><svg class="i"><use href="#i-shield"/></svg><span>Known tracker · Mailwave</span></span>
+        <span class="trow"><svg class="i"><use href="#i-off"/></svg><span>Invisible picture · img.northwind.example</span></span>
+        <span class="trow"><svg class="i"><use href="#i-at"/></svg><span>Carries your address · cdn.northwind.example</span></span>
+        <span class="btns"><span class="bt p">Block again</span></span>
+        <span class="foot">Until you open another conversation.</span>
+      </span>
+    </div>
+  </div>
+  <div class="board"><h4>Settings → General, under "Pictures from the internet"</h4>
+    <div class="mk"><div class="set">
+      <div class="srow"><div><b>Block trackers</b><small>Hidden pictures that tell a sender you opened their email stay blocked, also when pictures are shown.</small></div><span class="sw on"></span></div>
+      <div class="srow"><div><b>Show blocked trackers</b></div><span class="combo">On the email (a small chip) ▾</span></div>
+      <div class="srow"><div><b>Take tracking additions off links</b><small>Links that go through a newsletter service first are left as they are.</small></div><span class="sw"></span></div>
+      <div class="srow"><div><b>In Spam, load nothing from the internet</b></div><span class="sw on"></span></div>
+      <div class="srow"><div><b>Senders you have allowed</b><small>Pictures always shown · Trackers allowed</small></div><span class="combo">Manage…</span></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="tscroll"><table>
+  <tr><th>SrNo.</th><th>Behaviour</th><th>Words on screen</th></tr>
+  <tr><td>1</td><td>A tracker's address is left out of the page, so nothing can ask for it.</td><td>—</td></tr>
+  <tr><td>2</td><td>Trackers stay blocked after Load images, for a sender on the "always" list, and with "Always load".</td><td>—</td></tr>
+  <tr><td>3</td><td>The pictures bar counts ordinary pictures only. An email whose only internet picture is a tracker shows no pictures bar.</td><td>"Pictures from the internet are blocked to protect your privacy (2)."</td></tr>
+  <tr><td>4</td><td>The chip counts different addresses. Only the host is shown in the card, never the whole address.</td><td>"1 tracker blocked" · "3 trackers blocked"</td></tr>
+  <tr><td>5</td><td>Allow once: this conversation's trackers and pictures load until another conversation is opened.</td><td>"Allow once" · "3 trackers allowed" · "Block again"</td></tr>
+  <tr><td>6</td><td>Allow one sender for good — a list of its own, apart from "always show pictures".</td><td>"Always allow trackers from Northwind Travel" · "Trackers from Northwind Travel are allowed from now on." · "Undo"</td></tr>
+  <tr><td>7</td><td>Reply, Reply all and Forward leave tracker pictures out of the quoted email.</td><td>—</td></tr>
+  <tr><td>8</td><td>Save as PDF and Save as web page leave them out. An email file (.eml) stays the original.</td><td>—</td></tr>
+  <tr><td>9</td><td>Windows, a second lock: the reader refuses every internet request that is not a picture the page was built to show.</td><td>—</td></tr>
+  <tr><td>10</td><td>Links (switch, off): known additions come off when you click. Unsubscribe is never cleaned. Redirect links are left as they are.</td><td>"Opened without 2 tracking additions." · "Open original link"</td></tr>
+  <tr><td>11</td><td>Manage… lists both sender lists with Remove — the first place to take a sender off the pictures list.</td><td>"Senders you have allowed" · "Pictures always shown" · "Trackers allowed" · "Nobody yet."</td></tr>
+  <tr><td>12</td><td>Works offline. Nothing about an email is stored; nothing leaves this computer; the log gets counts only.</td><td>"Decided on this computer. Nothing was looked up on the internet."</td></tr>
+</table></div>
+
+<h2>Connections</h2>
+<div class="tscroll"><table class="places">
+  <tr class="hd"><th>Place</th><th>Reached?</th><th>How, or why not</th></tr>
+  <tr><td>New message</td><td class="no">No</td><td>Your own writing and signature are not changed. The writing window never loads internet pictures.</td></tr>
+  <tr><td>Reply</td><td class="yes">Yes</td><td>Tracker pictures of the email you answer are left out of the quoted text.</td></tr>
+  <tr><td>Reply all</td><td class="yes">Yes</td><td>The same as Reply.</td></tr>
+  <tr><td>Forward</td><td class="yes">Yes</td><td>The same; the people you forward to do not set off the sender's tracker with your code. An email forwarded as a file is untouched.</td></tr>
+  <tr><td>Drafts</td><td class="no">No</td><td>A draft is kept as written. A reply saved before this keeps the quote it has.</td></tr>
+  <tr><td>The email window</td><td class="yes">Yes</td><td>The same page and chip. "Allow once" belongs to that window.</td></tr>
+  <tr><td>Right-click on an email</td><td class="no">No</td><td>The list does not know about trackers until an email's text is here and shown; the first build stores nothing about emails.</td></tr>
+  <tr><td>The bar of ticked emails</td><td class="no">No</td><td>The same reason; there is nothing to do to many emails at once.</td></tr>
+  <tr><td>Ctrl+K</td><td class="yes">Yes</td><td>"Tracker protection settings" · "Senders you have allowed" · "Show blocked trackers" (for the open email).</td></tr>
+  <tr><td>Settings</td><td class="yes">Yes</td><td>General, under "Pictures from the internet": five rows, found by search.</td></tr>
+  <tr><td>Mac</td><td class="part">Partly</td><td>Blocking, the chip and the card come with the shared page. No Settings rows, no second lock, no link cleaning. Nobody has run the Mac app.</td></tr>
+</table></div>
+
+<h2>Left out of the first build</h2>
+<ul class="plain">
+  <li>A mark in the email list, a search word, and totals such as "N trackers blocked this month" — they need results stored per email.</li>
+  <li>Guessing from a "long code" in a picture's address — it would block ordinary pictures too.</li>
+  <li>Shortening redirect links, or a card that says where a link really goes — not possible without asking the newsletter service.</li>
+  <li>Fetching pictures through a relay — needs a server someone runs and pays for.</li>
+  <li>Getting a newer list from the internet — the list comes with releases.</li>
+  <li>Mac: Settings rows, the second lock, link cleaning.</li>
+</ul>
+
+<h2>Doubts</h2>
+<ul class="plain">
+  <li><b>Today's blocking may have gaps.</b> The text patterns that block pictures were tried on their own: four shapes of picture address did not match (a CSS background with <code>&amp;</code> in its address, one that starts with <code>//</code>, <code>image-set(…)</code>, a picture tag with <code>&gt;</code> inside an earlier attribute). Not run inside Magpie. This design closes them; say if you want them fixed earlier as a bug fix of their own.</li>
+  <li><b>Local protection has a limit.</b> Once any picture from a sender loads, that sender can learn of the open. This stops the usual, recognisable trackers; only keeping pictures off stops all of them.</li>
+  <li><b>Licences, read 26 Dec 2026.</b> EasyList / EasyPrivacy, uBlock Origin's and AdGuard's lists: GPL or share-alike. DuckDuckGo Tracker Radar and Disconnect: non-commercial. Simplify Email Tracker Blocker list: BSD 3-Clause. Magpie has no licence file and no third-party notices file.</li>
+  <li>An invisible picture is not always a tracker; blocking one harms nothing, but the number can be higher than the real trackers.</li>
+  <li>The second lock was not tried — each email sits in its own frame, and Microsoft's documentation names a newer filter call for frames.</li>
+  <li>A picture you can see that carries your address is left out of a forward too. Say if forwards should keep those.</li>
+  <li>Nothing was run: no build tools in this session, and nobody can run the Windows or the Mac app here.</li>
+</ul>
+
+<h2>Your picks</h2>
+<div class="picks">
+  <pre id="picksOut">TP1 approved: 1-A, 2-A, 3-A, 4-A</pre>
+  <ul id="picksWords"></ul>
+  <button type="button" class="copy" id="copyPicks"><svg class="i"><use href="#i-copy"/></svg>Copy my picks</button>
+  <span id="picksSaid" role="status" aria-live="polite"></span>
+</div>
+
+<footer>TP1 · Magpie Mail · design shown 26 Dec 2026 · the written design is docs/designs/TP1-tracker-protection.md</footer>
+</div>
+
+<script>
+(function () {
+  var picks = { 1: 'A', 2: 'A', 3: 'A', 4: 'A' }, KEY = 'magpie-tp1-picks';
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.opt'));
+  var out = document.getElementById('picksOut'), words = document.getElementById('picksWords'), said = document.getElementById('picksSaid');
+  function card(q, o) { return cards.filter(function (c) { return c.dataset.q === String(q) && c.dataset.o === o; })[0]; }
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved) Object.keys(picks).forEach(function (q) { if (typeof saved[q] === 'string' && card(q, saved[q])) picks[q] = saved[q]; });
+  } catch (e) { /* no storage here: start from the recommended picks */ }
+  function line() { return 'TP1 approved: ' + Object.keys(picks).map(function (q) { return q + '-' + picks[q]; }).join(', '); }
+  function paint() {
+    cards.forEach(function (c) { c.setAttribute('aria-pressed', picks[c.dataset.q] === c.dataset.o ? 'true' : 'false'); });
+    out.textContent = line();
+    words.textContent = '';
+    Object.keys(picks).forEach(function (q) {
+      var li = document.createElement('li');
+      li.textContent = q + '-' + picks[q] + ' — ' + card(q, picks[q]).dataset.title;
+      words.appendChild(li);
+    });
+  }
+  cards.forEach(function (c) {
+    c.addEventListener('click', function () {
+      picks[c.dataset.q] = c.dataset.o; said.textContent = ''; paint();
+      try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) { /* not kept */ }
+    });
+  });
+  document.getElementById('copyPicks').addEventListener('click', function () {
+    var text = line();
+    function select() {
+      try { var r = document.createRange(); r.selectNodeContents(out); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) { /* nothing to select with */ }
+      said.textContent = 'Selected. Press Ctrl+C to copy.';
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { said.textContent = 'Copied.'; }, select);
+      else select();
+    } catch (e) { select(); }
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
