@@ -2,7 +2,7 @@
 
 **Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.** This is the Q57 part of design SW1 of 3 Nov 2026, checked again against `main` (27.1.0) on 26 Dec 2026.
 
-Canvas: `docs/designs/PT1-print.html` — the same design as option cards with pictures.
+Canvas: [open the canvas](https://claude.ai/artifact/WqomZSDe3PcLpancoyLj7j) (yours alone until you share it) · the same page as a file: `docs/designs/PT1-print.html` — the same design as option cards with pictures.
 
 ## 1. What you need to decide
 
@@ -15,7 +15,7 @@ SW1's options a, b, c keep their letters and their meaning: an answer written fo
 | 2 | **Place** — *new since SW1.* Where does **Print…** sit? | **A** in ⋯ above an email and in the right-click menu, with a toolbar button you can switch on · **B** a Print button on the toolbar from the start · **C** a line inside Save ▾ | **A** — closest to SW1's "More menu", and B is one tick away |
 | 3 | **Window** — *new since SW1.* Which print window opens? | **A** the one with a preview of the pages · **B** Windows' own print window | **A** — you see the pages before paper is used |
 
-Your standing pattern since 6 Dec 2026 is used: the option you pick is what Magpie does from the start, the other options are settings (question 1: one setting with three choices; question 2: the tick that Settings → Toolbar & buttons already has; question 3: one setting with two choices). Option place-C is the one exception: it would not be built.
+The pattern of the option boards built after your "Build" of 6 Dec 2026 is used (the words of `docs/ROADMAP-1.2.0.md`, not a rule you wrote down): the option you pick is what Magpie does from the start, the other options are settings (question 1: one setting with three choices; question 2: the tick that Settings → Toolbar & buttons already has; question 3: one setting with two choices). Option place-C is the one exception: it would not be built.
 
 Your picks, in SW1's form: `PT1 approved: Q57-a, place-A, window-A`
 
