@@ -60,6 +60,7 @@ tr:last-child td{border-bottom:0}
 th{background:var(--head);color:var(--fg);font-weight:600;white-space:nowrap}
 td.n,th.n{width:1%;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fg2)}
 td b{color:var(--fg)}
+.dec td b{white-space:nowrap}
 .yes{color:var(--ok);font-weight:600;white-space:nowrap}
 .no{color:var(--fg2);font-weight:600;white-space:nowrap}
 
@@ -155,6 +156,7 @@ td b{color:var(--fg)}
 .status{font-size:13px;color:var(--ok);min-height:1.4em}
 ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 @media (max-width:520px){h1{font-size:23px}h2{font-size:18px}body{padding-top:20px}}
+@media (max-width:640px){table{min-width:0;font-size:13px}th,td{padding:7px 7px}th{white-space:normal}}
 @media (prefers-reduced-motion:no-preference){.opt{transition:border-color .15s,box-shadow .15s,background-color .15s}}
 </style>
 </head>
@@ -170,7 +172,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
 
 <section>
   <div class="ihead"><h2>What you decide</h2></div>
-  <div class="tscroll"><table>
+  <div class="tscroll"><table class="dec">
     <tr><th class="n">SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr>
     <tr><td class="n">1</td><td>Do you have a mailbox on an organisation's own Exchange server to try with? Which version, and is IMAP turned on there?</td><td><b>1-A</b> Yes, IMAP is on · <b>1-B</b> Yes, but IMAP is off or not known · <b>1-C</b> No mailbox</td><td>A fact, not a choice. The page starts on 1-C, the safe guess.</td></tr>
     <tr><td class="n">2</td><td>Which way for Exchange?</td><td><b>2-A</b> The Exchange way in, no EWS (small) · <b>2-B</b> EWS for mail (very large) · <b>2-C</b> Leave it parked</td><td><b>2-A</b></td></tr>
@@ -234,7 +236,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
 <!-- ================= Question 2 ================= -->
 <section id="s2">
   <div class="ihead"><span class="qid">Question 2</span><h2>Which way for Exchange?</h2></div>
-  <p class="now"><b>Today:</b> an Exchange mailbox that allows IMAP can be added through <b>Other email</b>. Magpie's two guesses, <code>imap.&lt;domain&gt;</code> on 993 and <code>smtp.&lt;domain&gt;</code> on 465, usually do not fit an Exchange server, and no screen says the word Exchange.</p>
+  <p class="now"><b>Today:</b> an Exchange mailbox that allows IMAP can be added through <b>Other email</b>. Magpie's two guesses, <code>imap.&lt;domain&gt;</code> on 993 and <code>smtp.&lt;domain&gt;</code> on 465, are not Exchange's usual ones (Microsoft's example name is <code>mail.&lt;domain&gt;</code>, and Exchange sends on 587), and no screen says the word Exchange.</p>
   <div class="opts">
     <button type="button" class="opt" data-q="q2" data-opt="A" aria-pressed="true">
       <span class="ot"><span class="oh"><span class="letter">2-A</span><span class="otitle">The Exchange way in, no EWS</span></span><span class="rec">Recommended</span></span>
@@ -302,7 +304,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
   <h3>What 2-B would take</h3>
   <div class="tscroll"><table>
     <tr><th class="n">SrNo.</th><th>Part</th><th>What it takes</th></tr>
-    <tr><td class="n">1</td><td>The seam</td><td>An interface for "a mail server" in the middle of Core. About 30 members of the sync class are used from outside it, and 13 files reach the connection code directly. A rebuild with no change a user can see.</td></tr>
+    <tr><td class="n">1</td><td>The seam</td><td>An interface for "a mail server" in the middle of Core. About 30 members of the sync class are used from outside it, and 13 files name the connection code: seven work with a server through it, the other six only use its error words. A rebuild with no change a user can see.</td></tr>
     <tr><td class="n">2</td><td>The EWS engine</td><td>A twin of the 1,720-line sync class: folders, new and changed emails, the text of an email, flags, move, delete, drafts, the copy in Sent, mail arriving by itself. None of the IMAP code carries over.</td></tr>
     <tr><td class="n">3</td><td>The store</td><td>An EWS email is known by a piece of text that changes when the email is moved, not by a number. Schema 11 becomes 12, with a step for every mail database there is.</td></tr>
     <tr><td class="n">4</td><td>Signing in</td><td>Three ways, depending on the organisation: its Windows user name and password, a plain password, or a Microsoft sign-in page that its administrator must allow for Magpie.</td></tr>
@@ -384,7 +386,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
     <tr><td class="n">3</td><td>A line of help stands above the form.</td><td>Mail at Microsoft 365 or Outlook.com? Go back and use Sign in with Microsoft. This page is for a server your organisation runs itself. It works when IMAP is turned on there.</td></tr>
     <tr><td class="n">4</td><td><b>Server settings</b> is open at once and filled. First the lists Magpie uses today; if they find nothing: <code>mail.&lt;domain&gt;</code> with 993 SSL/TLS to read and 587 STARTTLS to send.</td><td>These are Exchange's usual settings, as a first guess. Outlook on the web shows the right ones: Settings → Options → Mail → Accounts → POP and IMAP.</td></tr>
     <tr><td class="n">5</td><td>The user name box says what else it may be.</td><td>Your email address, or DOMAIN\name</td></tr>
-    <tr><td class="n">6</td><td>The button and the check are as today.</td><td>Check and continue → Checking the incoming and outgoing servers…</td></tr>
+    <tr><td class="n">6</td><td>The button and the check are as today.</td><td>Windows: Check and continue. Mac: Add account. Then on both: Checking the incoming and outgoing servers…</td></tr>
     <tr><td class="n">7</td><td>The incoming check fails: today's line stays, and four things to check follow.</td><td>With an Exchange server, check these:<br>1. IMAP may be turned off. It is off until an administrator turns it on. Ask your IT admin for IMAP access to your mailbox.<br>2. The server name and the ports. Outlook on the web shows them: Settings → Options → Mail → Accounts → POP and IMAP.<br>3. The user name. Some servers want DOMAIN\name, not the email address.<br>4. If you normally sign in on a Microsoft page, often with a code from your phone, a password typed here cannot work. Go back and try Sign in with Microsoft.</td></tr>
     <tr><td class="n">8</td><td>The outgoing check fails: today's line stays, and one line follows.</td><td>Exchange usually sends on port 587 with STARTTLS. Outlook on the web shows the outgoing server on the same page as the incoming one.</td></tr>
     <tr><td class="n">9</td><td>This PC is offline.</td><td>Only today's line. The Exchange help is left out, because "check your connection" is the true answer.</td></tr>
@@ -392,7 +394,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
     <tr><td class="n">11</td><td>The form's <b>Account type</b> list gets a fifth entry, for the two other ways to start Add account.</td><td>Exchange server at work (IMAP / SMTP)</td></tr>
     <tr><td class="n">12</td><td>Sign in again, several accounts, a removed account: as today. Magpie does not remember how an account was added.</td><td>—</td></tr>
     <tr><td class="n">13</td><td>Ctrl+K: the command <b>Add account</b> is found by "exchange".</td><td>Sign in with Google or Microsoft, or add Yahoo, iCloud, an Exchange server or any other mailbox.</td></tr>
-    <tr><td class="n">14</td><td>What leaves this PC: the same as with Other email today. The part of the address after @ goes to the Thunderbird settings list and to the domain's own settings page. The address and the password go only to the server named in the form. No password is sent to a guessed web address.</td><td>—</td></tr>
+    <tr><td class="n">14</td><td>What leaves this PC: the same as with Other email today. The part of the address after @ goes to the Thunderbird settings list. The whole address goes to the domain's own settings page, as today. The password goes only to the server named in the form. No password is sent to a guessed web address.</td><td>—</td></tr>
   </table></div>
 </section>
 
@@ -411,7 +413,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
     <tr><td class="n">8</td><td>The bar of ticked emails</td><td class="no">No</td><td>No new button.</td></tr>
     <tr><td class="n">9</td><td>Ctrl+K</td><td class="yes">Yes</td><td>The command Add account is found by "exchange" and names it.</td></tr>
     <tr><td class="n">10</td><td>Settings</td><td class="yes">Yes, lightly</td><td>No new setting. The search in Settings finds "exchange" on the row Add account starts with; all three of its choices reach the Exchange way in.</td></tr>
-    <tr><td class="n">11</td><td>Mac</td><td class="yes">Yes</td><td>The same sixth line, the same form, the same words. Nobody has run the Mac app yet.</td></tr>
+    <tr><td class="n">11</td><td>Mac</td><td class="yes">Yes</td><td>The same sixth line and the same new words. The Mac's form keeps its own labels and its button Add account; the hint in the user name box is new there. Nobody has run the Mac app yet.</td></tr>
   </table></div>
   <p class="plain">With 2-B every one of these eleven would be reached, and that is the cost: each would have to work a second time, through EWS.</p>
 </section>
