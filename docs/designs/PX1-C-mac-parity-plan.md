@@ -41,14 +41,14 @@ A line of the issue that is really several things is split (7a, 7b …). "Core" 
 | SrNo. | Feature on Windows | On the Mac today, with the file I saw | Core already does | Size | Depends on |
 |---|---|---|---|---|---|
 | 1 | Calendar | No screen. No calendar code in the Mac app. The engine starts the calendar on the Mac all the same (`MailEngine.Start` → `Calendar.Start`), and the Google sign-in already asks for the calendar (`Auth/OAuth.cs`) | Sign-in, sync, storage, layout: `Calendar/GoogleCalendar.cs`, `CalendarService.cs`, `CalendarLayout.cs`, `Storage/MailStore.Calendar.cs` | Large. A page and an event window (Windows: `CalendarViewModel.cs` 384 lines, `CalendarView.xaml` 383, `EventWindow` 311) | A way to show a reminder (line 3) |
-| 2 | Rules, auto-delete, Gatekeeper | No screen. The engine runs all three on the Mac (`MailEngine.RunRules`, `RunGatekeeper`, `RunDueDeletes` in `TimersAsync`), but nothing can be set up there: `AppSettings.Rules` starts empty and `GatekeeperSettings.Enabled` is off | `Mail/Rules.cs`, `Mail/AutoDelete.cs`, `MailEngine.ApplyDeleteFrom` / `PastSummary` / `GateSenders` / `AllowSender` / `BlockSender` | Large. Three medium parts: Settings → Rules, the "Delete emails from…" dialog, the Gatekeeper window (Windows: `SettingsRules.cs` 484, `AutoDeleteDialog` 266, `GatekeeperWindow` 131) | Settings with more than five tabs · a right-click menu · line 13 |
-| 3 | Snooze, set aside, reminders, tags | No screen: no menu line, no view. `MainViewModel.SidebarKind` is `AllInboxes`, `Account`, `Folder` only. The engine wakes snoozed emails and checks reminders on the Mac (`TimersAsync`), but the Mac app listens to neither `SnoozeWoke` nor `ReminderDue` | `MailEngine.Snooze` / `Unsnooze` / `SetAside` / `RemindMe` / `SetTags`, `ListQuery.Snoozed` / `SetAside` / `Tag`, `TimePresets` (the Mac uses it for Send later) | Medium. Menu lines, a "Pick date & time…" dialog, views in the sidebar, a note when something comes back | Sidebar views and a fuller right-click menu (not among the 17) |
+| 2 | Rules, auto-delete, Gatekeeper | No screen. The engine runs all three on the Mac (`MailEngine.RunGatekeeper` and `RunRules` when mail arrives, `RunDueDeletes` in `TimersAsync`), but nothing can be set up there: `AppSettings.Rules` starts empty and `GatekeeperSettings.Enabled` is off | `Mail/Rules.cs`, `Mail/AutoDelete.cs`, `MailEngine.ApplyDeleteFrom` / `PastSummary` / `GateSenders` / `AllowSender` / `BlockSender` | Large. Three medium parts: Settings → Rules, the "Delete emails from…" dialog, the Gatekeeper window (Windows: `SettingsRules.cs` 484, `AutoDeleteDialog` 266, `GatekeeperWindow` 131) | Settings with more than five tabs · a right-click menu · line 13 |
+| 3 | Snooze, set aside, reminders, tags | No screen: no menu line, no view. `SidebarKind` (`ViewModels/Items.cs`) is `AllInboxes`, `Account`, `Folder` only. The engine wakes snoozed emails and checks reminders on the Mac (`TimersAsync`), but the Mac app listens to neither `SnoozeWoke` nor `ReminderDue` | `MailEngine.Snooze` / `Unsnooze` / `SetAside` / `RemindMe` / `SetTags`, `ListQuery.Snoozed` / `SetAside` / `Tag`, `TimePresets` (the Mac uses it for Send later) | Medium. Menu lines, a "Pick date & time…" dialog, views in the sidebar, a note when something comes back | Sidebar views and a fuller right-click menu (not among the 17) |
 | 4 | AI (summary, AI writing) | No screen. `AiSettings.Enabled` is off by default; no AI code in the Mac app | All of `Ai/` (providers, model list, request shape, prompts), `Settings/AiReplySettings.cs`; the key would sit in the Keychain (`Security/KeychainProtector.cs`) | Large. Settings → AI features and AI writing, the consent box, the summary card, the panel under the editor (Windows: `SettingsAi.cs` 473, `ComposeAiReplies.cs` 734, `AiReplyDraftView.xaml` 204) | Settings with more than five tabs |
 | 5 | Hover cards | Half there, and silent. The reader page is Core's, so pointing at an address or a file already asks the Mac for a card (`Mail/HtmlRenderer.cs` page script, `hmAsk` posts `hmopen`). `ReaderViewModel.OnPageMessage` does not answer: it knows `link`, `reply`, `replyall`, `forward`, `att`, `retry` only. The address shows as a plain tooltip (`addressTips` is left on). No subject card, no card on a list row or folder | `Mail/HoverMenus.cs` (which lines a card shows), the card's drawing in the page script | Medium. A Mac twin of `Services/ReaderHover.cs` (396 lines); the subject, row and folder cards are new Avalonia flyouts | The lines of a card come with their features: lines 9, 7b, 1, 2 |
 | 6a | Settings backup | Half there. The Mac applies a waiting restore at start (`App.axaml.cs` → `SettingsBackup.ApplyPending`), but has no screen to save a backup or to choose one to restore | `Settings/SettingsBackup.cs` (`Collect`, `Lock`, `Unlock`, `Describe`, `StagePending`) | Medium. Two dialogs and a password box (Windows: `BackupUi.cs` 100, `PasswordDialog.cs` 58) | Line 2 first (see doubt 7) · a check that a Windows backup opens on a Mac |
 | 6b | Most Settings pages | The Mac has five tabs: Accounts, Right-click, Groups & saving, Updates, About (`Views/SettingsWindow.axaml`). Windows has 13 pages. `macOS/README.md` still says three | The settings themselves (`Settings/AppSettings.cs`) | No size of its own: a page comes with its feature (section 7) | Each feature |
 | 7a | Saved contacts in the To / Cc suggestions | Suggests people seen in mail: `ComposeViewModel.SuggestAsync` → `Store.SearchContacts` | `ContactsService.Suggest` (saved contacts and people from mail, ranked together by `ContactSuggest.Rank`); contacts already sync in the Mac's engine (`Contacts.Start`) | Small. One call changes | Nothing |
-| 7b | Contacts page | Not there | `Contacts/GooglePeople.cs`, `ContactsService.cs`, `ContactSuggest.cs`, `Storage/MailStore.SavedContacts.cs` | Large. A page and an edit window (Windows: `ContactsViewModel.cs` 316, `ContactsView.xaml` 260, `ContactEditWindow.cs` 122) | A third main view beside mail |
+| 7b | Contacts page | Not there | `Contacts/GooglePeople.cs`, `ContactsService.cs`, `ContactSuggest.cs`, `Storage/MailStore.SavedContacts.cs` | Large. A page and an edit window (Windows: `ContactsViewModel.cs` 316, `ContactsView.xaml` 260, `ContactEditWindow.cs` 122) | A main view beside mail: the Mac window shows only mail today |
 | 8 | Email headers window | Not there. The Mac calls `HtmlRenderer.BuildConversation` without `headersButton`, so the Details card has no headers button | `Mail/HeaderView.cs`, `MailEngine.HeadersAsync` | Medium, on the small side. One code-built window (Windows: `HeadersWindow.cs` 290) | Nothing |
 | 9 | Every email with one address | Not there | `SearchQuery.ForPerson`, `MailStore.GetPersonStats` / `ListPersonEmails`, `Mail/PersonView.cs`, `MailEngine.PersonStats` / `PersonEmails` / `FindAddressOnServerAsync` | Medium (Windows: `MainViewModel.Person.cs` 270) | Line 5 and line 7b: on Windows the ways in are the address card and the Contacts page |
 | 10 | Auto-deleted label, filter and banner in Trash | Not there. The Mac's render list sets no `DeletedNote` (`ReaderViewModel.BuildRenderList`) | `Storage/MailStore.Trash.cs`, `Mail/AutoDeleted.cs` | Small to medium (Windows: `MainViewModel.Trash.cs` 96, `ThreadAutoDeleted.cs` 65) | Line 2: without auto delete there is nothing to label |
@@ -71,7 +71,7 @@ A line of the issue that is really several things is split (7a, 7b …). "Core" 
 
 | SrNo. | Line | The issue says | The code says |
 |---|---|---|---|
-| 1 | 1–4 | Not there | The engine already runs all four on the Mac. Only the screens are missing |
+| 1 | 1–4 | Not there | The engine already runs lines 1 to 3 on the Mac, and holds the AI service of line 4, which is off. Only the screens are missing |
 | 2 | 5 | Not there | The page already asks for the card; the Mac does not answer |
 | 3 | 6 | Not there | A waiting restore is applied at start; the Mac has five Settings tabs, not three |
 | 4 | 7 | One line | Two things: a small one (suggestions) and a large one (the page) |
@@ -80,7 +80,7 @@ A line of the issue that is really several things is split (7a, 7b …). "Core" 
 | 7 | 14 | .eml or text only | True. Web page is one more choice; PDF is the open question |
 | 8 | 16 | One line | Two things with nothing in common: the sidebar, and settings that travel |
 | 9 | 17 | Three things | The cloud sign-in window has no use on the Mac; the details page also lacks the download choice |
-| 10 | State | "Nobody has run the Mac app yet." | Three commits of 10 Oct 2026 say "found on a real Mac" (`57c90ba`, `8c81014`, `ab70a02`), and so do comments in `Program.cs`, `Services/MacMenus.cs` and `MenuKeyTests.cs`. A test build of 8.0.0 was run on a Mac that day. I found no sign of a run after that: Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) are untried |
+| 10 | State | "Nobody has run the Mac app yet." | Five commits of 10 Oct 2026 say "on a real Mac" (`6746ba3`, `d699c1a`, `ab70a02`, `8c81014`, `57c90ba`), and so do comments in `Program.cs`, `Services/MacMenus.cs` and `MenuKeyTests.cs`. A test build of 8.0.0 was run on a Mac that day, and a Gmail account was added on it. I found no sign of a run after that: Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) are untried |
 
 ### Places the Mac lacks, which the lines lean on
 
@@ -104,7 +104,7 @@ The batches are the ones of section 5.
 |---|---|---|---|---|
 | **A** Most used first | Start building with the daily tools: snooze, set aside, reminders, tags → rules, auto-delete, Gatekeeper → contacts → the reader's cards → the email window → AI → calendar → the small lines and the rest | A Mac user gets what is used every day soonest | The first batch is a big one, on an app nobody has looked at since October. Its design is the hardest (it needs the missing places) | Second choice |
 | **B** Cheapest first | Start with everything Core already does: the small lines → labels and backup → the reader's cards → snooze … → the large ones last | Quick progress, little risk per release | The first three releases bring nothing a user misses most. Every release is also an update for Windows with nothing new in it | No. Its first batch is kept as batch 1 of C |
-| **C** A first run on a real Mac, then the small lines, then the most used | Batch 0 is a check, not code: someone opens Magpie 27.1.0 on an Apple Silicon Mac and goes down a list of 14 checks. What it finds is fixed. Then batch 1 (the small lines), then the order of A | Five releases of Mac work have never been tried. Finding that out before ten more batches stand on it costs an hour, not a release. The small batch then tests the road | Needs a person with a Mac. Nothing new is built for the Mac until the report is back (designs can still be shown meanwhile) | **Recommended** |
+| **C** A first run on a real Mac, then the small lines, then the most used | Batch 0 is a check, not code: someone opens Magpie 27.1.0 on an Apple Silicon Mac and goes down a list of 14 checks. What it finds is fixed. Then batch 1 (the small lines), then the large batches, most used first, in the order of section 5. That order is not quite A's: the reader's cards come before contacts, and the sidebar batch before AI | Five releases of Mac work have never been tried. Finding that out before ten more batches stand on it costs an hour, not a release. The small batch then tests the road | Needs a person with a Mac. Nothing new is built for the Mac until the report is back (designs can still be shown meanwhile) | **Recommended** |
 
 ### Question 2 — lines you do not want on the Mac
 
@@ -154,7 +154,7 @@ Line 6b (Settings pages) is in no batch of its own: each batch brings its page (
 | 3 | Batch 2 brings the places | The right-click menu and the views are what later lines hang on; after it, many lines are one more menu line |
 | 4 | Batch 3 before 7 and 10 | Rules already run in the Mac's engine. Once a backup or the accounts copy can bring settings over from Windows, rules made there start to act on the Mac. The Mac must have its Rules page before that (doubt 7) |
 | 5 | Batch 4 before 6 | An email window repeats every part of the reader. Batch 4 writes the new parts for "a reader", not for the main window, so batch 6 is a window and not a second writing |
-| 6 | Batch 5 before the Groups page | The Groups page lives in Contacts |
+| 6 | The Groups page comes with Contacts (batch 5) | The Groups page lives in Contacts |
 | 7 | AI and calendar late | Each is large and stands alone. AI is off until set up. The calendar needs the Calendar API switched on in the Google Cloud project (a known gap in `CLAUDE.md`) |
 | 8 | Accounts copy last | It carries settings between computers; it is worth most when the Mac understands most settings |
 
@@ -165,14 +165,14 @@ Install as `macOS/README.md` says (steps 1–3). If anything fails: the log is `
 | SrNo. | Check | Expected |
 |---|---|---|
 | 1 | Open `Magpie_27.1.0.dmg`, move Magpie to Applications, open it | The main window opens; the top bar shows the version |
-| 2 | Add a Gmail account: File → Add Account…, sign in with Google | The waiting page shows the link and the time left; after the sign-in the details page shows the name; the Mac asks once for the Keychain |
+| 2 | Add a Gmail account: File → Add Account…, sign in with Google | The waiting page shows the link and the time left; after the sign-in the details page shows the name. The Mac may ask for the Keychain: say whether it did |
 | 3 | Wait for the first mail | Folders with unread numbers; All Inboxes fills |
 | 4 | Open an email with pictures | Text shows; pictures are held back until Show Pictures in This Conversation; Details opens and its copy buttons copy |
 | 5 | Reply, Reply all, Forward; send one to yourself | The window opens with the right people; a note with Undo shows while it is sent; the email arrives |
 | 6 | Send later → pick a time | A note says when it will be sent; it is sent then |
-| 7 | Archive, Delete, Mark as Read / Unread, Pin — from the buttons and from the Message menu with their keys | Each works; Undo brings the email back |
+| 7 | Archive, Delete, Mark as Read / Unread, Pin — from the buttons and from the Message menu with their keys | Each works: an archived or deleted email leaves the list and is in Archive or Trash. The Mac has no Undo for these (only for sending) |
 | 8 | Search a sender's name | Only matching emails |
-| 9 | New message ▾ → New group; then Message → New Email to Same People (⌥⌘N) on an email you sent | The group is saved; a new email opens with the same people |
+| 9 | New message ▾ → New group…; then Message → New Email to Same People (⌥⌘N) on an email you sent | The group is saved; a new email opens with the same people |
 | 10 | In a new message: Groups ▾ beside To; in a forward: the chips under To | A group's people are added; nobody twice |
 | 11 | File → Save Email As… (⌘S), as an email file and as text | Both files are written and open |
 | 12 | Settings → Right-click → tick "Show “Send with Magpie” in Finder"; then in Finder right-click a file → Quick Actions → one of the "Send with Magpie — …" lines | A new message opens with the file |
@@ -194,7 +194,7 @@ The places are the eleven of CN1. For each: which of the 17 lines touch that pla
 | Right-click on an email | Yes | Today one line. 3 (Snooze, Set aside, Remind me, Tag) · 2 ("Delete emails from…") · 11 ("Open in new window") · 12d · 14a / 14b |
 | The bar of ticked emails | No | The Mac list has no tick boxes (row 31 of `docs/FEATURES.md`, outside the 17). On Windows the bar carries Snooze ▾, Tag ▾ and Save (`MainWindow.xaml`), so 3 and 14 would reach it if tick boxes ever come |
 | Ctrl+K | No | The Mac has no command list. On Windows it carries Snooze, Remind me, Open calendar, AI settings, Manage email groups (`MainWindow.Productivity.cs`). On the Mac the menu bar does this job: each batch adds its lines to `Services/MacMenus.cs` |
-| Settings | Yes | Section 7: 2 (Rules) · 3 (tags) · 4 (two pages) · 6a (backup) · 15 (if built) · 16b (a card on Accounts) · 12d and 17c (one row each) |
+| Settings | Yes | Section 7: 2 (Rules, and the Gatekeeper row) · 3 (tags) · 4 (two pages) · 5 (the hover-card rows) · 6a (backup) · 11 (open on a double-click) · 15 (if built) · 16b (a card on Accounts) · 12c, 12d and 17c (one row each) |
 | Mac | Yes — all of it | This plan is the Mac row of 17 designs. Windows is not changed by any batch. Where a batch has to touch Core, the Windows tests and the XAML check still run on that PR |
 
 ## 7. Settings it adds
@@ -220,7 +220,7 @@ This plan adds no setting. Each batch's own design names its settings. What it d
 Two things a Mac Settings design has to settle, in batch 3 at the latest:
 
 - Five tabs become eight or more. The tab strip will not hold them; a list of pages on the left, as on Windows, would.
-- The Mac saves each change at once; Windows has Apply. The Mac keeps its way (it is what Mac users expect), so `SettingsChanges.Snapshot()` has no Mac twin.
+- The Mac saves each change at once; Windows has Apply. My suggestion: the Mac keeps its way (it is what Mac users expect), and then `SettingsChanges.Snapshot()` needs no Mac twin.
 
 ## 8. Left out of the first build
 
@@ -238,19 +238,19 @@ Two things a Mac Settings design has to settle, in batch 3 at the latest:
 
 | SrNo. | Doubt | What it means |
 |---|---|---|
-| 1 | Who has run the Mac app, and when? | The files say "nobody"; three commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing after 8.0.0 was tried. Only you know who has a Mac |
+| 1 | Who has run the Mac app, and when? | The files say "nobody"; five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing after 8.0.0 was tried. Only you know who has a Mac |
 | 2 | Every size is read off line counts | In 23.0.0 to 27.0.0 a Mac twin of a view model came out about as long as the Windows file (`ComposeGroups.cs` 312 lines against 326, `AddAccountSignIn.cs` 285 against 313); a Mac dialog about half (`GroupDialog.cs` 135 against 281). So a line costs about what it cost on Windows, less the design. A first real run may change sizes and the order |
 | 3 | The Mac tests cannot stop a release | In the `macos` job they are advisory (`continue-on-error: true`), with a 10-minute limit since they hung on 12 and 13 Dec 2026. A red Mac test does not hold a merge |
 | 4 | Every Mac batch is also a Windows release | One version number for all platforms (VB1, one pipeline). Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Should a Mac-only catch-up count as New (x) or Changed (y)? I wrote New for a whole feature, Changed for batch 1 |
-| 5 | PDF on the Mac | The Mac's web view is the package NativeWebView 12.0.4.9. I found no print call in the Mac app and could not confirm from public pages that this package prints to PDF. (The Avalonia project's own web view control documents `PrintToPdfStreamAsync` on macOS, with fewer options — a different package.) A ten-minute try on a Mac settles it |
+| 5 | PDF on the Mac | The Mac's web view is the package NativeWebView 12.0.4.9. I found no print call in the Mac app and could not confirm from public pages that this package prints to PDF (its page on nuget.org has no print or PDF line in its table of what works where, and speaks of "direct PDF export" only once, in a note about Linux; read 26 Dec 2026). The Avalonia project's own web view control documents `PrintToPdfStreamAsync` on macOS, with fewer options (docs.avaloniaui.net, Controls → NativeWebView, read 26 Dec 2026) — a different package. A ten-minute try on a Mac settles it |
 | 6 | A Windows backup on a Mac | The file is locked with a password, so it should open anywhere. But it carries Windows paths (mail folder, save folder, the chosen browser). I did not check what the Mac would do with them |
 | 7 | Rules made on Windows would act on the Mac unseen | The Mac's engine runs rules, Gatekeeper and auto-delete today; only empty settings keep them quiet. Auto-delete rules delete mail. So the Rules page comes before backup and accounts copy (order rule 4) |
 | 8 | The Mac already asks Google for the calendar | `Calendar.Start` runs in the Mac's engine and `TimersAsync` takes due event reminders (`TakeDueEventReminders`) that nothing shows. No harm seen, but it is work for no screen |
 | 9 | Words that are out of date | `macOS/README.md` lists three Settings tabs (there are five). `docs/FEATURES.md` cannot say "Windows only" (its check allows "Yes" or "Not yet"), so a line left out stays "Not yet" |
-| 10 | A quarter of the real gap is outside the issue | 26 rows (question 3). Some are needed by the 17 lines |
+| 10 | More than half of the real gap is outside the issue | 26 of the Mac's 47 "Not yet" rows (question 3). Some are needed by the 17 lines |
 | 11 | Who is the Mac app for? | If it is for you alone to try, option 2-C (a lighter Mac) is the honest size. If people will use it daily, 2-B |
 | 12 | Mac keys | Windows uses single letters (S snooze, E archive). The Mac uses the menu bar (⌃⌘A archive, ⇧⌘N is Get New Mail). Each batch's design has to pick keys that do not clash |
-| 13 | The Details card on the Mac | `docs/FEATURES.md` row 52 says Yes. It is drawn by Core's page, so it should open, but its copy buttons were never tried on a Mac (check 4 of batch 0) |
+| 13 | The Details card on the Mac | `docs/FEATURES.md` row 52 says Yes. It is drawn by Core's page, so it should open, but its copy buttons were never tried on a Mac (check 4 of batch 0). On Windows the app also puts the text on the clipboard itself when the page asks (`rdcopy`); the Mac app does not answer that message, so on the Mac a copy rests on the page's own copy call alone |
 | 14 | Memory | No stored note was used for this plan: this session's memory had none |
 
 ## 10. Build notes
@@ -287,4 +287,4 @@ What every batch's PR carries (as 23.0.0 to 27.0.0 did):
 - `macOS/README.md` ("Still Windows only"), the Mac About line, `CLAUDE.md`, and roadmap row 119.
 - The sentence "Nobody has run this on a Mac" in the PR, until someone has.
 
-One idea, not tried: the `macos` job could start the built app on the runner and keep a screenshot, as a stand-in for a first look. Public reports say screen capture on GitHub's Mac runners needs a permission nobody can click there, so it may not work.
+One idea, not tried: the `macos` job could start the built app on the runner and keep a screenshot, as a stand-in for a first look. Public reports say screen capture on GitHub's Mac runners needs a permission nobody can click there (Apple's developer forum, threads 806451 and 808391, about macOS 15 runners; read 26 Dec 2026), so it may not work.

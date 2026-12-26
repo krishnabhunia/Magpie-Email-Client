@@ -219,7 +219,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
       <span class="ul">
         <span class="li">Someone opens Magpie 27.1.0 on an Apple Silicon Mac and goes down 14 checks.</span>
         <span class="li">What it finds is fixed before anything new is built.</span>
-        <span class="li">Then the small lines, then the order of A.</span>
+        <span class="li">Then the small lines, then the large batches, most used first.</span>
         <span class="li">Needs a person with a Mac.</span>
       </span>
       <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -367,14 +367,14 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
         <thead><tr><th>SrNo.</th><th>Check</th><th>Expected</th></tr></thead>
         <tbody>
           <tr><td>1</td><td>Open <code>Magpie_27.1.0.dmg</code>, move Magpie to Applications, open it</td><td>The main window opens; the top bar shows the version</td></tr>
-          <tr><td>2</td><td>Add a Gmail account: File → Add Account…, sign in with Google</td><td>The waiting page shows the link and the time left; then the details page shows the name; the Mac asks once for the Keychain</td></tr>
+          <tr><td>2</td><td>Add a Gmail account: File → Add Account…, sign in with Google</td><td>The waiting page shows the link and the time left; then the details page shows the name. The Mac may ask for the Keychain: say whether it did</td></tr>
           <tr><td>3</td><td>Wait for the first mail</td><td>Folders with unread numbers; All Inboxes fills</td></tr>
           <tr><td>4</td><td>Open an email with pictures</td><td>Text shows; pictures wait for Show Pictures in This Conversation; Details opens and its copy buttons copy</td></tr>
           <tr><td>5</td><td>Reply, Reply all, Forward; send one to yourself</td><td>The right people; a note with Undo while it is sent; the email arrives</td></tr>
           <tr><td>6</td><td>Send later → pick a time</td><td>A note says when; it is sent then</td></tr>
-          <tr><td>7</td><td>Archive, Delete, Mark as Read / Unread, Pin — buttons and Message menu keys</td><td>Each works; Undo brings the email back</td></tr>
+          <tr><td>7</td><td>Archive, Delete, Mark as Read / Unread, Pin — buttons and Message menu keys</td><td>Each works: an archived or deleted email leaves the list and is in Archive or Trash. The Mac has no Undo for these (only for sending)</td></tr>
           <tr><td>8</td><td>Search a sender's name</td><td>Only matching emails</td></tr>
-          <tr><td>9</td><td>New message ▾ → New group; then Message → New Email to Same People (⌥⌘N)</td><td>The group is saved; a new email opens with the same people</td></tr>
+          <tr><td>9</td><td>New message ▾ → New group…; then Message → New Email to Same People (⌥⌘N)</td><td>The group is saved; a new email opens with the same people</td></tr>
           <tr><td>10</td><td>Groups ▾ beside To in a new message; the chips under To in a forward</td><td>A group's people are added; nobody twice</td></tr>
           <tr><td>11</td><td>File → Save Email As… (⌘S), as an email file and as text</td><td>Both files are written and open</td></tr>
           <tr><td>12</td><td>Settings → Right-click → tick "Show “Send with Magpie” in Finder"; in Finder right-click a file → Quick Actions</td><td>A new message opens with the file</td></tr>
@@ -438,7 +438,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
         <tr><td>7</td><td><strong>Right-click on an email</strong></td><td>Yes</td><td>Today one line. 3 (Snooze, Set aside, Remind me, Tag) · 2 ("Delete emails from…") · 11 ("Open in new window") · 12d · 14a / 14b</td></tr>
         <tr><td>8</td><td><strong>The bar of ticked emails</strong></td><td>No</td><td>The Mac list has no tick boxes (outside the 17). On Windows the bar carries Snooze ▾, Tag ▾ and Save, so 3 and 14 would reach it if tick boxes ever come</td></tr>
         <tr><td>9</td><td><strong>Ctrl+K</strong></td><td>No</td><td>The Mac has no command list. On Windows it carries Snooze, Remind me, Open calendar, AI settings, Manage email groups. On the Mac the menu bar does this job: each batch adds its lines there</td></tr>
-        <tr><td>10</td><td><strong>Settings</strong></td><td>Yes</td><td>2 (Rules) · 3 (tags) · 4 (two pages) · 6a (backup) · 15 (if built) · 16b (a card on Accounts) · 12d and 17c (one row each)</td></tr>
+        <tr><td>10</td><td><strong>Settings</strong></td><td>Yes</td><td>2 (Rules, and the Gatekeeper row) · 3 (tags) · 4 (two pages) · 5 (the hover-card rows) · 6a (backup) · 11 (open on a double-click) · 15 (if built) · 16b (a card on Accounts) · 12c, 12d and 17c (one row each)</td></tr>
         <tr><td>11</td><td><strong>Mac</strong></td><td>Yes — all of it</td><td>This plan is the Mac row of 17 designs. Windows is not changed by any batch. Where a batch has to touch the shared code, the Windows tests still run on that PR</td></tr>
       </tbody>
     </table>
@@ -491,7 +491,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
     <table>
       <thead><tr><th>SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td><strong>Who has run the Mac app, and when?</strong></td><td>The files say "nobody". Three commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing after 8.0.0 was tried. Only you know who has a Mac</td></tr>
+        <tr><td>1</td><td><strong>Who has run the Mac app, and when?</strong></td><td>The files say "nobody". Five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing after 8.0.0 was tried. Only you know who has a Mac</td></tr>
         <tr><td>2</td><td><strong>Every size is read off line counts</strong></td><td>In 23.0.0 to 27.0.0 a Mac twin came out about as long as its Windows file; a dialog about half. A first real run may change sizes and the order</td></tr>
         <tr><td>3</td><td><strong>The Mac tests cannot stop a release</strong></td><td>In the build they are advisory, with a 10-minute limit since they hung on 12 and 13 Dec 2026</td></tr>
         <tr><td>4</td><td><strong>Every Mac batch is also a Windows release</strong></td><td>One version number for all. Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Should a Mac-only catch-up count as New (x) or Changed (y)?</td></tr>
@@ -500,7 +500,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
         <tr><td>7</td><td><strong>Rules made on Windows would act on the Mac unseen</strong></td><td>Auto-delete rules delete mail. So the Rules page comes before backup and accounts copy</td></tr>
         <tr><td>8</td><td><strong>The Mac already asks Google for the calendar</strong></td><td>Work for no screen. No harm seen</td></tr>
         <tr><td>9</td><td><strong>Words that are out of date</strong></td><td>The Mac's README lists three Settings tabs (there are five). The feature list cannot say "Windows only", so a line left out stays "Not yet"</td></tr>
-        <tr><td>10</td><td><strong>A quarter of the real gap is outside the issue</strong></td><td>26 rows (question 3). Some are needed by the 17 lines</td></tr>
+        <tr><td>10</td><td><strong>More than half of the real gap is outside the issue</strong></td><td>26 of the Mac's 47 "Not yet" rows (question 3). Some are needed by the 17 lines</td></tr>
         <tr><td>11</td><td><strong>Who is the Mac app for?</strong></td><td>For you alone to try: 2-C is the honest size. For daily use by others: 2-B</td></tr>
         <tr><td>12</td><td><strong>Mac keys</strong></td><td>Windows uses single letters (S, E). The Mac uses the menu bar. Each batch's design picks keys that do not clash</td></tr>
         <tr><td>13</td><td><strong>The Details card on the Mac</strong></td><td>Listed as there, but its copy buttons were never tried on a Mac (check 4 of batch 0)</td></tr>
