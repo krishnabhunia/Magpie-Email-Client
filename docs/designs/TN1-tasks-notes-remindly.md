@@ -35,7 +35,7 @@ Read in the code of this branch (`main` at release 27.1.0). Nobody could run the
 | 1 | No task and no note on an email. The store has no table for either | `common/src/Magpie.Core/Storage/MailStore.cs` (`SchemaVersion = 11`; tables `messages`, `bodies`, `reminders`, `local_drafts` … — none for tasks or notes) | — |
 | 2 | Reminders on a conversation: "Remind me if nobody replies by…" and "Bring this back to the top on…" | Table `reminders`; `Reminder` in `Models/Mail.cs`; `MailEngine.CheckReminders` / `DueReminders` / `WaitingReminders` / `DismissReminder`; menu `ReaderMenus.Remind` | 1.0.0 (27 Sep 2026) |
 | 3 | Snooze and Set aside (key **L**), kept on this PC | `MailEngine.Snooze`, `MailEngine.SetAside`; `messages.snooze_until` | Snooze 1.0.0 (27 Sep 2026); Set aside 1.2.0 (29 Sep 2026) |
-| 4 | Sidebar lists **Reminders due**, **Set aside**, **Follow up**. Follow up is built from reminders, one row per conversation | `MainViewModel.cs`: `NavKind`, the `Smart.Add(…)` lines, the `NavKind.FollowUp or NavKind.RemindersDue` branch | Follow up 1.0.0; Reminders due 7.0.0 (8 Oct 2026) |
+| 4 | Sidebar lists **Reminders due**, **Set aside**, **Follow up**. Follow up is built from reminders, one row per conversation | `MainViewModel.cs`: `NavKind`, the `Smart.Add(…)` lines, the `NavKind.FollowUp or NavKind.RemindersDue` branch | Follow up 1.0.0 (from `docs/FEATURES.md` row 10 — CHANGELOG.md does not name it); Reminders due 7.0.0 (8 Oct 2026) |
 | 5 | Toolbar above a conversation: a list of ids the user shows, hides and orders | `Appearance.ToolbarIds` / `ShownWhenAdded` in `Settings/AppSettings.cs`; `ToolbarButtonVm.Defs`; `ReaderActions.Run` | Toolbar 1.1.0 (28 Sep 2026) |
 | 6 | One head for both readers (main pane and the email window): toolbar, subject, banners | `Views/ReaderHeadView.xaml(.cs)`, `Services/ReaderActions.cs` (`IReaderHost`), `Views/ThreadWindow.cs` | 21.0.0 (23 Nov 2026) |
 | 7 | Subject card with "Make an event from this email" — the nearest thing to "make something from an email" | `HoverMenus.ForSubject` (ids S1–S9), `ReaderHover.cs` case `"S7"`; `HoverMenus.CleanSubject` = the subject without "Re:" / "Fwd:" | 3.0.0 (30 Sep 2026) |
@@ -56,12 +56,12 @@ Read in the code of this branch (`main` at release 27.1.0). Nobody could run the
 | SrNo. | Thing | Where in Remindly's code |
 |---|---|---|
 | 1 | Runs on Android and on Windows. No Mac app ("No app yet") | `README.md` |
-| 2 | On Windows everything is in **one file**, `%LOCALAPPDATA%\Remindly\remindly-data.json`, plain text. Other profiles (up to five) have their own folder | `windows/src/Remindly.Core/Storage.cs` (`AppPaths.DataFile`, `DataStore`), `Profiles.cs` |
+| 2 | On Windows everything is in **one file**, `%LOCALAPPDATA%\Remindly\remindly-data.json`, plain text. That is the first profile and the usual folder; there can be five profiles in all, each other one with its own folder, and a start option (`--data-dir`) can move the folder | `windows/src/Remindly.Core/Storage.cs` (`AppPaths.DataFile`, `DataStore`), `Profiles.cs` (`Max = 5`), `Remindly.App/Program.cs` (`--data-dir`) |
 | 3 | The running Remindly holds all of it in memory, never reads the file again, and writes the **whole file** on every change. No lock, no watcher | `Services/AppState.cs` ("The single owner of Remindly's data on this PC"), `DataStore.Save` |
 | 4 | So a change another program writes into that file while Remindly runs is **lost** at Remindly's next save. Remindly normally stays running in the notification area | `Models.cs` (`CloseToTray = true`), `AppState.Load` |
 | 5 | Nothing in its documents says another program may read or write the file. The word "Magpie" appears nowhere | `docs/`, a search of the whole copy |
 | 6 | No start word adds a task; no link (`remindly:`) is registered; no pipe; no folder it watches | `windows/src/Remindly.App/Program.cs` (`StartOptions.Parse`), `Services/SingleInstance.cs`, `windows/installer/Remindly.iss` |
-| 7 | The only way in on Windows: Settings → Backup → **Import a backup**, by hand. It merges by id (the newer copy wins) — and it also takes over some sharing settings from the imported file | `SettingsView.cs` (`Import`), `DataStore.MergeInto` |
+| 7 | The only way in on Windows: Settings → Backup and your phone → **Import a backup…**, by hand. It merges by id (the newer copy wins) — and it also takes over some sharing settings from the imported file | `SettingsView.cs` (`Import`), `DataStore.MergeInto` |
 | 8 | On the phone: Remindly is a share target for plain text. Text with a web link becomes a Learn item, other text a task | `app/src/main/AndroidManifest.xml`, `MainActivity.kt` (`handleShare`) |
 | 9 | A task holds: title, notes, due date and time, priority, alert, repeat, list, done, and a link field. A task with a link shows **Open link**, which Windows opens with whatever program owns that kind of link | `Models.cs` (`Item`, `Url`), `ItemsView.cs` (`ItemMenu`), `InstallInfo.TryOpenUrl` |
 | 10 | There is **no note** as its own thing. A note is a task without a reminder | `docs/RELEASE-NOTES.md` ("an item can now simply be a note") |
@@ -82,7 +82,7 @@ Read in the code of this branch (`main` at release 27.1.0). Nobody could run the
 | Option | What it is | For | Against | Verdict |
 |---|---|---|---|---|
 | A | Remindly gets an **inbox folder**: `%LOCALAPPDATA%\Remindly\inbox`. Remindly makes the folder itself, watches it, adds every task file it finds through its own code, and deletes the file. Magpie only drops one small file per task | Safe: Remindly alone touches its data. Works when Remindly is running and when it is closed (taken at its next start). The task then reaches the phone through Remindly's own sync. Small in Remindly: one watcher, one check at start, one page of documentation. No change to Remindly's phone app or its data shape | Needs a Remindly release first. It is another repository: this session could not write there, and it needs its own design and PR | **Recommended**. Until that Remindly is installed, Magpie does not show **Send to Remindly** at all |
-| B | Nothing changes in Remindly. Magpie writes a file in the shape of a Remindly backup; you open Remindly → Settings → Backup → **Import a backup** and pick it | Works with today's Remindly | Five clicks for each hand-over. Magpie would have to make ids the way Remindly does. The import also takes over sharing settings from the file (`DataStore.MergeInto`), so a file made by Magpie could change settings in Remindly. The backup shape is not promised to other programs | **Not recommended** |
+| B | Nothing changes in Remindly. Magpie writes a file in the shape of a Remindly backup; you open Remindly → Settings → Backup and your phone → **Import a backup…** and pick it | Works with today's Remindly | Five clicks for each hand-over. Magpie would have to make ids the way Remindly does. The import also takes over sharing settings from the file (`DataStore.MergeInto`), so a file made by Magpie could change settings in Remindly. The backup shape is not promised to other programs | **Not recommended** |
 | C | No hand-over for now. Each task has **Copy task as text**; you paste it where you like | Nothing to break. No Remindly work | Not "shared with Remindly" in any real way. No link back you can click | **In every option** as a small extra; alone it does not answer the issue |
 | — | Looked at, not offered: a start word (`Remindly.exe --add-task`) or a `remindly:` link | — | A second Remindly only wakes the first one (`SingleInstance.cs`); it would still need a file or a pipe behind it. More work than the folder for the same result | Not offered |
 
@@ -140,7 +140,7 @@ For the recommended picks: 1-A, 2-A, 3-A, 4-A, 5-A. Names of new files and class
 | 20 | The subject card gets one line, after "Make an event from this email" | **Make a task from this email** | `HoverMenus.ForSubject` (a new id S10), `ReaderHover.cs` |
 | 21 | The email goes to Trash: nothing changes; the task's email opens in Trash. The email is gone for good: tasks and notes stay and say so | **Email deleted** — tip "The email this was made from is no longer in Magpie." | Worked out when shown (no email with that ID any more); no change to delete code |
 | 22 | In Trash and Spam the two buttons are not shown (an email there is on its way out). Tasks and notes made before still show | — | The `Filter` in `ReaderHeadView.Attach`; the Trash / Spam branch of `OnListMenuOpened` stays as it is |
-| 23 | Drafts (on this PC or on the server) get no task and no note | — | `OnListMenuOpened` (the draft branch stays as it is) |
+| 23 | Drafts (on this PC or on the server) get no task and no note | — | A draft kept on this PC: the draft branch of `OnListMenuOpened` (Open draft, Delete draft) stays as it is. A draft on the mail server has the ordinary right-click menu and toolbar today, so the builder adds a check there (`ThreadViewModel.IsDraftFolder`) |
 | 24 | Several accounts: a task remembers the account it was made in. The list shows the account's colour dot as every row does | — | `email_tasks.account_email` |
 | 25 | A removed account: its tasks and notes stay, with **Account removed**. If the account is added again they find their emails again (they remember the account by its address, not by an inner number) | **Account removed** — tip "This task came from an account that is no longer in Magpie." | The new tables are not added to the list in `MailStore.DeleteAccount` |
 | 26 | Offline: everything works. Tasks, notes and the hand-over to Remindly are files on this PC. The task reaches the phone when Remindly next syncs | — | — |
@@ -169,7 +169,7 @@ Magpie itself sends nothing to any server for this feature. What is in Remindly 
 | Reply | No | The compose window shows no tasks. The private note is never put into a reply. (Offering "Mark the task done?" after you reply is left out of the first build) |
 | Reply all | No | As Reply |
 | Forward | No | As Reply. A note never travels with a forward |
-| Drafts | No | A draft can still change and has no ID others share. Its right-click menu keeps only Open draft and Delete draft |
+| Drafts | No | A draft can still change and has no ID others share. A draft kept on this PC keeps its short right-click menu (Open draft, Delete draft); a draft on the mail server has the ordinary menu, without the two new lines |
 | The email window | Yes | The same **Task** and **Note** buttons, the same strip, keys **T** and **N**: the head (`ReaderHeadView`) and the buttons (`ReaderActions`) are shared |
 | Right-click on an email | Yes | **Make a task…** and **Write a note…** / **Edit note…**. Not in Trash and Spam |
 | The bar of ticked emails | Yes, tasks only | **Task**: one task for each ticked conversation, at most 25. No note there: a note is written for one conversation |
@@ -226,9 +226,10 @@ The toolbar buttons **Task** and **Note** need no new setting: they join the exi
 | 10 | Conversation keys can merge when a late email joins two conversations (`Threading.Resolve`) | That is why tasks hang on the email's ID, not on the conversation key |
 | 11 | A removed account keeps its tasks and notes (section 5, row 25), unlike its reminders, which are deleted | Chosen because they are your own writing. Say if you want them deleted with the account |
 | 12 | How the toolbar is drawn in Trash and Spam was read only as far as the `Filter` in `ReaderHeadView.Attach` | Row 22 of section 5 needs a check at build time |
-| 13 | Keys **T** and **N** are free in `MainWindow.xaml.cs` and `ThreadWindow.cs` | Not checked against Settings → Keyboard shortcuts' own list |
+| 13 | Keys **T** and **N** are free in `MainWindow.xaml.cs` and `ThreadWindow.cs`, and Settings → Keyboard shortcuts lists neither (`SettingsWindow.xaml.cs`, `FillKeys`). Read in code, not tried | That list is written by hand: the builder adds the two keys to it |
 | 14 | Costs, licences, permissions | None found: no new service, no new library, no new Google or Microsoft permission |
 | 15 | What could make it impossible | On the Magpie side nothing was found. On the Remindly side: if Remindly is not to be changed, only 2-B (import by hand) and 2-C (text) remain, and neither is a real link |
+| 16 | The inbox folder is looked for in Remindly's usual place, `%LOCALAPPDATA%\Remindly\inbox`. A Remindly started with another data folder (its `--data-dir` start option) is not found there. Each Remindly profile runs as its own program; which one takes a task from the one inbox is not settled | With another data folder, Send to Remindly is not shown. Which profile takes the task belongs to Remindly's own design (section 8, row 8) |
 
 ## 10. Build notes
 
@@ -258,7 +259,7 @@ For after approval. Nothing here is built.
 | 4 | `ViewModels/ThreadItem` | Row marks |
 | 5 | `MainWindow.xaml(.cs)`, `MainWindow.Productivity.cs`, `Views/ThreadWindow.cs` | Right-click lines, `BulkTask`, keys T / N, Ctrl+K commands, the list's filter bar |
 | 6 | `Services/MagpieLink.cs` (new), `App.xaml.cs` | The `magpie:` entry for this Windows user at start; the pipe handler opens the email. The installer's uninstall should remove the entry (`windows/installer/Magpie.iss`) |
-| 7 | `ViewModels/SettingsTasks.cs` (new), `Views/SettingsWindow.xaml`, `ViewModels/SettingsChanges.cs`, `SettingsViewModel.Index` | The rows of section 7, in `Snapshot()` and `SaveCore` |
+| 7 | `ViewModels/SettingsTasks.cs` (new), `Views/SettingsWindow.xaml(.cs)`, `ViewModels/SettingsChanges.cs`, `SettingsViewModel.Index` | The rows of section 7, in `Snapshot()` and `SaveCore`; the keys T and N in the Keyboard shortcuts list (`FillKeys`) |
 | 8 | `Services/Icons.cs` | Icons `task`, `note`, `remindly`, each with a light and a dark pair |
 
 **Mac:** nothing in the first build (section 6).
