@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EW1 — Exchange accounts on an organisation's own server (Magpie, queue 62, issue #71)</title>
+<meta name="claude:search" content="A design page for Magpie Mail, design EW1: email accounts on an organisation's own Microsoft Exchange server. The reader picks one option card for each of three questions and copies a one-line answer at the bottom. It is one column of tables and option cards with small drawn mock-ups of the Add account window, in light and dark colours taken from the app.">
+<style>
+/* One review column. Three questions, each a row of option cards with a small mock-up of Magpie.
+   Colours are Magpie's own brushes: windows/Magpie.App/Themes/Light.xaml and Dark.xaml. */
+:root{
+  --bg:#F7F6F2; --title:#14181C; --title-fg:#F1EFE9; --title-muted:#B9B6AE;
+  --side:#EDEBE5; --card:#FFFFFF; --border:#DCD8CF; --fg:#14181C; --body:#23282E; --fg2:#5A6068;
+  --accent:#14606E; --accent-sub:#DFE9E9; --accent-fg:#14606E; --accent-border:#9FC3C8; --accent-tint:#F9FDF9;
+  --head:#F2F0EB; --sel:#E1ECEC; --badge:#E3E0D8;
+  --danger:#B3261E; --danger-sub:#FBE9E7; --ok:#1B6B2E; --ok-sub:#E3F1E6;
+  --warn:#8A5300; --warn-sub:#FDF1DC; --info-sub:#E6F0F2;
+  --ctl:#FFFFFF; --ctl-border:#C9C4B9; --on-accent:#FFFFFF;
+  --shadow:0 6px 20px rgba(20,24,28,.12);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --title:#0B0D0F; --title-fg:#E8E6E1; --title-muted:#9AA1A8;
+    --side:#15191D; --card:#1E2328; --border:#2C3238; --fg:#E8E6E1; --body:#D9D6D0; --fg2:#9AA1A8;
+    --accent:#1F7F8C; --accent-sub:#1B2A2E; --accent-fg:#6CC3CF; --accent-border:#2F5A61; --accent-tint:#172226;
+    --head:#181C20; --sel:#1B2A2E; --badge:#2C3238;
+    --danger:#E0645A; --danger-sub:#3A2220; --ok:#5CC27A; --ok-sub:#1C3324;
+    --warn:#E0A04A; --warn-sub:#3A2E1A; --info-sub:#1B2A2E;
+    --ctl:#1E2328; --ctl-border:#3A4148; --on-accent:#FFFFFF;
+    --shadow:0 6px 20px rgba(0,0,0,.45);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:28px 16px 64px;background:var(--bg);color:var(--body);
+  font:15px/1.55 'Segoe UI',system-ui,-apple-system,sans-serif;overflow-wrap:break-word}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:36px;min-width:0}
+h1,h2,h3{color:var(--fg);font-weight:600;margin:0}
+h1{font-size:28px;line-height:1.2}
+h2{font-size:20px;line-height:1.3}
+h3{font-size:15px}
+p{margin:0;max-width:72ch}
+code{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:13px;background:var(--head);border-radius:3px;padding:0 4px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-fg)}
+.lede{color:var(--body)}
+.sub{color:var(--fg2);font-size:14px}
+section{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--border);padding-top:26px;min-width:0}
+.ihead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}
+.qid{font-size:12px;font-weight:600;color:var(--accent-fg);background:var(--accent-sub);border:1px solid var(--accent-border);border-radius:4px;padding:1px 8px;white-space:nowrap}
+.now{font-size:14px;color:var(--fg2)}
+.now b{color:var(--fg)}
+
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--card);max-width:100%}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:0}
+th{background:var(--head);color:var(--fg);font-weight:600;white-space:nowrap}
+td.n,th.n{width:1%;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fg2)}
+td b{color:var(--fg)}
+.yes{color:var(--ok);font-weight:600;white-space:nowrap}
+.no{color:var(--fg2);font-weight:600;white-space:nowrap}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.opt{display:flex;flex-direction:column;gap:12px;min-width:0;margin:0;padding:16px;text-align:left;cursor:pointer;
+  font:inherit;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:10px}
+.opt:hover{border-color:var(--accent-border)}
+.opt:focus-visible{outline:2px solid var(--accent-fg);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-tint)}
+.opt span{display:block}
+.ot{display:flex!important;align-items:flex-start;justify-content:space-between;gap:8px}
+.oh{display:flex!important;align-items:center;gap:8px;min-width:0}
+.letter{flex:none;font-size:12px;font-weight:700;line-height:1;padding:5px 8px;border-radius:12px;border:1.5px solid var(--ctl-border);color:var(--fg2);white-space:nowrap}
+.opt[aria-pressed="true"] .letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.otitle{font-size:15px;font-weight:600;color:var(--fg);line-height:1.3}
+.rec,.assumed{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:3px 7px;white-space:nowrap}
+.rec{color:var(--ok);background:var(--ok-sub)}
+.assumed{color:var(--fg2);background:var(--badge)}
+.ul{display:flex!important;flex-direction:column;gap:4px;font-size:14px}
+.li{position:relative;padding-left:16px}
+.li::before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--fg2)}
+.skip{display:none;font-size:14px;color:var(--body);background:var(--info-sub);border-radius:8px;padding:10px 12px}
+.skip.on{display:block}
+.off .opt{border-style:dashed}
+.note{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--body);background:var(--warn-sub);border-radius:8px;padding:10px 12px}
+.note svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--warn)}
+.plain{font-size:14px;color:var(--fg2)}
+
+/* ---------- small mock-ups of Magpie ---------- */
+.mock{background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:11.5px;line-height:1.4;color:var(--body)}
+.mh{display:flex!important;align-items:center;gap:8px;padding:9px 10px 6px}
+.mh svg{flex:none;width:22px;height:22px;color:var(--accent-fg)}
+.mh .t{font-size:13px;font-weight:600;color:var(--fg)}
+.mh .s{font-size:10.5px;color:var(--fg2)}
+.mb{display:flex!important;flex-direction:column;gap:5px;padding:4px 10px 10px}
+.sl{display:flex!important;align-items:center;gap:8px;padding:5px 7px;background:var(--card);border:1px solid var(--border);border-radius:6px;min-width:0}
+.sl.new{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.sl .c{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-sub);color:var(--accent-fg);font-weight:700;font-size:11px;display:flex!important;align-items:center;justify-content:center}
+.sl .x{flex:1 1 auto;min-width:0}
+.sl .x b{display:block;font-weight:600;color:var(--fg)}
+.sl .x i{display:block;font-style:normal;font-size:10.5px;color:var(--fg2)}
+.sl svg{flex:none;width:10px;height:10px;color:var(--fg2)}
+.tag{display:inline-block!important;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--on-accent);background:var(--accent);border-radius:3px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.lnk{color:var(--accent-fg);font-size:10.5px;padding:1px 2px}
+.hint{background:var(--info-sub);border-radius:6px;padding:6px 8px;color:var(--body)}
+.lab{font-size:10.5px;color:var(--fg2)}
+.fld{background:var(--ctl);border:1px solid var(--ctl-border);border-radius:5px;padding:3px 7px;color:var(--fg);min-width:0;overflow-wrap:anywhere}
+.fld.ph{color:var(--fg2);font-style:italic}
+.srv{display:flex!important;flex-direction:column;gap:5px;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:7px}
+.srow{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px}
+.srow .lab{flex:0 0 100%}
+.srow .fld{flex:1 1 110px}
+.srow .fld.sm{flex:0 0 auto}
+.guess{color:var(--fg2);font-size:10.5px}
+.pbtn{align-self:flex-start;background:var(--accent);color:var(--on-accent);font-weight:600;border-radius:6px;padding:4px 10px}
+.err{background:var(--danger-sub);border-left:3px solid var(--danger);border-radius:6px;padding:7px 9px;color:var(--body);display:flex!important;flex-direction:column;gap:4px}
+.err b{color:var(--fg);font-weight:600}
+.tb{display:flex!important;align-items:center;gap:8px;background:var(--title);color:var(--title-fg);padding:5px 9px;font-size:11px}
+.tb .mut{margin-left:auto;color:var(--title-muted)}
+.cols{display:grid!important;grid-template-columns:104px 1fr;min-height:118px}
+.sb{background:var(--side);border-right:1px solid var(--border);padding:6px 0;display:flex!important;flex-direction:column;gap:1px}
+.sb .acc{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2);padding:3px 8px}
+.nav{display:flex!important;justify-content:space-between;gap:4px;margin:0 4px;padding:3px 6px;border-radius:4px;white-space:nowrap}
+.nav.on{background:var(--sel);color:var(--accent-fg);font-weight:600}
+.lst{background:var(--card);display:flex!important;flex-direction:column;min-width:0}
+.row{padding:5px 9px;border-bottom:1px solid var(--border);min-width:0}
+.row b{display:block;font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row i{display:block;font-style:normal;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{display:flex!important;align-items:center;gap:8px;padding:6px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px}
+.chk svg{flex:none;width:14px;height:14px}
+.chk .x{flex:1 1 auto;min-width:0;color:var(--fg)}
+.chk .r{flex:none;font-weight:600}
+.chk.good svg,.chk.good .r{color:var(--ok)}
+.chk.bad svg,.chk.bad .r{color:var(--danger)}
+.chk.bad{border-color:var(--danger)}
+.dia{display:flex!important;flex-direction:column;align-items:stretch;gap:4px;padding:10px}
+.bx{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:5px 8px;text-align:center;color:var(--fg)}
+.bx i{display:block;font-style:normal;font-size:10.5px;color:var(--fg2)}
+.bx.nw{border:1.5px dashed var(--accent);background:var(--accent-sub)}
+.two{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+.arr{display:flex!important;justify-content:center;color:var(--fg2)}
+.arr svg{width:12px;height:12px}
+.dd{display:flex!important;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow);padding:3px}
+.dd span{padding:3px 7px;border-radius:4px;color:var(--fg)}
+.dd .on{background:var(--sel);color:var(--accent-fg);font-weight:600}
+
+/* ---------- picks ---------- */
+.picks{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+#picksOut{margin:0;width:100%;background:var(--head);border:1px solid var(--border);border-radius:6px;padding:10px 12px;
+  font:14px/1.5 Consolas,'Cascadia Mono',ui-monospace,monospace;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:6px;padding:9px 16px;font:600 14px 'Segoe UI',system-ui,-apple-system,sans-serif;cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.status{font-size:13px;color:var(--ok);min-height:1.4em}
+ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+@media (max-width:520px){h1{font-size:23px}h2{font-size:18px}body{padding-top:20px}}
+@media (prefers-reduced-motion:no-preference){.opt{transition:border-color .15s,box-shadow .15s,background-color .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">Magpie · design EW1 · 26 Dec 2026 · queue 62 · issue #71</span>
+  <h1>Exchange accounts on an organisation's own server</h1>
+  <p class="lede"><b>EWS itself: not now.</b> Recommended instead: a small Exchange way in for mailboxes that allow IMAP. Nothing is built.</p>
+  <p class="sub">The recommended card is selected already. Question 1 is a fact about your mailbox, so it starts on the safe guess. Click another card to change it, then copy your picks at the bottom and send them to me.</p>
+</header>
+
+<section>
+  <div class="ihead"><h2>What you decide</h2></div>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr>
+    <tr><td class="n">1</td><td>Do you have a mailbox on an organisation's own Exchange server to try with? Which version, and is IMAP turned on there?</td><td><b>1-A</b> Yes, IMAP is on · <b>1-B</b> Yes, but IMAP is off or not known · <b>1-C</b> No mailbox</td><td>A fact, not a choice. The page starts on 1-C, the safe guess.</td></tr>
+    <tr><td class="n">2</td><td>Which way for Exchange?</td><td><b>2-A</b> The Exchange way in, no EWS (small) · <b>2-B</b> EWS for mail (very large) · <b>2-C</b> Leave it parked</td><td><b>2-A</b></td></tr>
+    <tr><td class="n">3</td><td>Only with 2-A: where does the Exchange way in sit?</td><td><b>3-A</b> Its own line on the first page · <b>3-B</b> Inside Other email</td><td><b>3-A</b></td></tr>
+  </table></div>
+  <p class="plain">The words: <b>Exchange Server</b> is Microsoft's mail server that an organisation runs itself; it is not Outlook.com and not Microsoft 365. <b>EWS</b> is the way a program asks such a server for mail, calendar and contacts. <b>IMAP</b> and <b>SMTP</b> are the standard ways to read and send mail; all of Magpie's mail goes through them today.</p>
+</section>
+
+<!-- ================= Question 1 ================= -->
+<section id="s1">
+  <div class="ihead"><span class="qid">Question 1</span><h2>A mailbox to try with</h2></div>
+  <p class="now"><b>Today:</b> there is no Exchange server in CI or in a cloud session. Nobody has tried Magpie on one.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-q="q1" data-opt="A" aria-pressed="false">
+      <span class="ot"><span class="oh"><span class="letter">1-A</span><span class="otitle">Yes, and IMAP is on</span></span></span>
+      <span class="mock">
+        <span class="tb"><span>Magpie</span><span class="mut">tried on your mailbox</span></span>
+        <span class="cols">
+          <span class="sb"><span class="acc">Northwind</span><span class="nav on"><span>Inbox</span><span>3</span></span><span class="nav"><span>Drafts</span></span><span class="nav"><span>Sent</span></span><span class="nav"><span>Trash</span></span></span>
+          <span class="lst"><span class="row"><b>Anita Rao</b><i>Travel plan for March</i></span><span class="row"><b>Northwind Travel</b><i>Your booking is confirmed</i></span><span class="row"><b>Vikram Shah</b><i>Notes from Tuesday</i></span></span>
+        </span>
+      </span>
+      <span class="ul">
+        <span class="li">2-A can be tried on a real server before you merge</span>
+        <span class="li">First thing to try: send one email and look in Sent Items. One copy, or two?</span>
+        <span class="li">Tell me the version: 2016, 2019 or Subscription Edition</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="q1" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="oh"><span class="letter">1-B</span><span class="otitle">Yes, but IMAP is off, or I do not know</span></span></span>
+      <span class="mock"><span class="mb" style="padding-top:10px">
+        <span class="err">
+          <span>Incoming (IMAP): Can't reach the server (ConnectionRefused). Check the host name, port and your connection.</span>
+          <b>With an Exchange server, check these:</b>
+          <span>1. IMAP may be turned off. It is off until an administrator turns it on. Ask your IT admin for IMAP access to your mailbox.</span>
+          <span>2. The server name and the ports. Outlook on the web shows them: Settings → Options → Mail → Accounts → POP and IMAP.</span>
+        </span>
+      </span></span>
+      <span class="ul">
+        <span class="li">Only the help words of 2-A can be tried</span>
+        <span class="li">2-A cannot bring this mailbox into Magpie</span>
+        <span class="li">Tell me whether the administrator would turn IMAP on</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="q1" data-opt="C" aria-pressed="true">
+      <span class="ot"><span class="oh"><span class="letter">1-C</span><span class="otitle">No mailbox</span></span><span class="assumed">Assumed</span></span>
+      <span class="mock"><span class="mb" style="padding-top:10px">
+        <span class="chk good"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="x">Core tests</span><span class="r">CI</span></span>
+        <span class="chk good"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="x">Windows smoke test</span><span class="r">CI</span></span>
+        <span class="chk bad"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="x">A real Exchange server</span><span class="r">Nobody</span></span>
+      </span></span>
+      <span class="ul">
+        <span class="li">Everything is built from Microsoft's pages alone</span>
+        <span class="li">2-A is still safe: no account is added before both servers have answered</span>
+        <span class="li">2-B could not be called working</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<!-- ================= Question 2 ================= -->
+<section id="s2">
+  <div class="ihead"><span class="qid">Question 2</span><h2>Which way for Exchange?</h2></div>
+  <p class="now"><b>Today:</b> an Exchange mailbox that allows IMAP can be added through <b>Other email</b>. Magpie's two guesses, <code>imap.&lt;domain&gt;</code> on 993 and <code>smtp.&lt;domain&gt;</code> on 465, usually do not fit an Exchange server, and no screen says the word Exchange.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-q="q2" data-opt="A" aria-pressed="true">
+      <span class="ot"><span class="oh"><span class="letter">2-A</span><span class="otitle">The Exchange way in, no EWS</span></span><span class="rec">Recommended</span></span>
+      <span class="mock">
+        <span class="mh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7.5l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span><span class="t">Add an account</span></span></span>
+        <span class="mb">
+          <span class="hint">Mail at Microsoft 365 or Outlook.com? Go back and use Sign in with Microsoft. This page is for a server your organisation runs itself. It works when IMAP is turned on there.</span>
+          <span class="lab">Email address</span>
+          <span class="fld">anita.rao@northwind.example</span>
+          <span class="srv">
+            <span class="srow"><span class="lab">Incoming</span><span class="fld">mail.northwind.example</span><span class="fld sm">993</span><span class="fld sm">SSL/TLS</span></span>
+            <span class="srow"><span class="lab">Outgoing</span><span class="fld">mail.northwind.example</span><span class="fld sm">587</span><span class="fld sm">STARTTLS</span></span>
+            <span class="srow"><span class="lab">User name</span><span class="fld ph">Your email address, or DOMAIN\name</span></span>
+          </span>
+          <span class="guess">These are Exchange's usual settings, as a first guess. Outlook on the web shows the right ones: Settings → Options → Mail → Accounts → POP and IMAP.</span>
+          <span class="pbtn">Check and continue</span>
+        </span>
+      </span>
+      <span class="ul">
+        <span class="li">Fills in Exchange's usual settings and says where the right ones are shown</span>
+        <span class="li">Says in plain words what to check when the server says no</span>
+        <span class="li">The account is an ordinary IMAP account: everything in Magpie works on it</span>
+        <span class="li">Helps only where the administrator turned IMAP on. No Exchange calendar</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="q2" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="oh"><span class="letter">2-B</span><span class="otitle">EWS for mail</span></span></span>
+      <span class="mock"><span class="dia">
+        <span class="bx">List, reader, compose<i>as today</i></span>
+        <span class="arr"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v9M2.5 6.5L6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="bx">The mail engine<i>as today</i></span>
+        <span class="arr"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v9M2.5 6.5L6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="bx nw">A seam for "a mail server"<i>new: there is none today</i></span>
+        <span class="two"><span class="bx">IMAP engine<i>today, 1,720 lines</i></span><span class="bx nw">EWS engine<i>new, as large</i></span></span>
+        <span class="bx nw">The store: an email by a text name<i>today by a number; schema 11 → 12</i></span>
+      </span></span>
+      <span class="ul">
+        <span class="li">A second mail engine beside the one Magpie has</span>
+        <span class="li">First build: folders, the list, reading, sending, move, delete, read / unread, flagged. No calendar</span>
+        <span class="li">Reaches mailboxes where IMAP is off</span>
+        <span class="li">Nobody can test it, there is no good library, and the store has to change</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="q2" data-opt="C" aria-pressed="false">
+      <span class="ot"><span class="oh"><span class="letter">2-C</span><span class="otitle">Leave it parked</span></span></span>
+      <span class="mock">
+        <span class="mh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7.5l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span><span class="t">Add an account</span><span class="s">as today: five lines</span></span></span>
+        <span class="mb">
+          <span class="sl"><span class="c">G</span><span class="x"><b>Sign in with Google</b></span></span>
+          <span class="sl"><span class="c">M</span><span class="x"><b>Sign in with Microsoft</b></span></span>
+          <span class="sl"><span class="c">Y</span><span class="x"><b>Yahoo Mail</b></span></span>
+          <span class="sl"><span class="c">i</span><span class="x"><b>iCloud Mail</b></span></span>
+          <span class="sl"><span class="c">@</span><span class="x"><b>Other email</b><i>Zoho, Rediffmail, Fastmail, work mail… (address and password)</i></span></span>
+        </span>
+      </span>
+      <span class="ul">
+        <span class="li">Nothing changes in Magpie</span>
+        <span class="li">The issue stays open, with this design as the reason</span>
+        <span class="li">Other email keeps working for a person who knows the settings</span>
+      </span>
+    </button>
+  </div>
+  <div class="note"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.2L16.4 15.4H1.6L9 2.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 7v4M9 13v.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>With answer 1-B, option A cannot bring your own mailbox into Magpie. Only B could, and B would still need its groundwork designed first. With 2-A or 2-C the EWS part stays in the queue, parked; say "rejected" if you want it out.</span></div>
+
+  <h3>What 2-B would take</h3>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Part</th><th>What it takes</th></tr>
+    <tr><td class="n">1</td><td>The seam</td><td>An interface for "a mail server" in the middle of Core. About 30 members of the sync class are used from outside it, and 13 files reach the connection code directly. A rebuild with no change a user can see.</td></tr>
+    <tr><td class="n">2</td><td>The EWS engine</td><td>A twin of the 1,720-line sync class: folders, new and changed emails, the text of an email, flags, move, delete, drafts, the copy in Sent, mail arriving by itself. None of the IMAP code carries over.</td></tr>
+    <tr><td class="n">3</td><td>The store</td><td>An EWS email is known by a piece of text that changes when the email is moved, not by a number. Schema 11 becomes 12, with a step for every mail database there is.</td></tr>
+    <tr><td class="n">4</td><td>Signing in</td><td>Three ways, depending on the organisation: its Windows user name and password, a plain password, or a Microsoft sign-in page that its administrator must allow for Magpie.</td></tr>
+    <tr><td class="n">5</td><td>A library</td><td>Microsoft's own: last package 15 Jan 2015, code archived 22 Jul 2024. A community copy: last stable 17 Jul 2018. Or write the web calls ourselves.</td></tr>
+    <tr><td class="n">6</td><td>Everything around it</td><td>Add account and the account card on Windows and the Mac, the accounts copy, the headers window, the download window, Delete forever: each is IMAP today.</td></tr>
+    <tr><td class="n">7</td><td>Tests</td><td>No server to run them on. They could only replay recorded answers.</td></tr>
+  </table></div>
+
+  <h3>Facts that decide it</h3>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Fact</th><th>From</th></tr>
+    <tr><td class="n">1</td><td>EWS in Microsoft 365 is being switched off: from 1 Oct 2026, for good on 1 Apr 2027. On an organisation's own server it stays.</td><td>Microsoft Learn, Exchange Team blog</td></tr>
+    <tr><td class="n">2</td><td>On an own server IMAP is off until an administrator turns it on.</td><td>Microsoft Learn</td></tr>
+    <tr><td class="n">3</td><td>Where an organisation uses Microsoft's sign-in page for its own server, that sign-in covers EWS but not IMAP.</td><td>Microsoft Learn</td></tr>
+    <tr><td class="n">4</td><td>Exchange 2016 and 2019 are out of support since 14 Oct 2025. Subscription Edition is the supported version.</td><td>Microsoft Learn</td></tr>
+    <tr><td class="n">5</td><td>Thunderbird, with a paid team, shipped EWS on 18 Nov 2025 for email only, and for an own server with a plain password only.</td><td>Thunderbird's blog</td></tr>
+    <tr><td class="n">6</td><td>Magpie has one sync class written for IMAP, no interface for "a mail server", and a store that knows an email by its IMAP number.</td><td>The code of this branch</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= Question 3 ================= -->
+<section id="s3">
+  <div class="ihead"><span class="qid">Question 3</span><h2>Where the Exchange way in sits</h2></div>
+  <p class="now" id="q3note"><b>Only with 2-A.</b> In both options the form's <b>Account type</b> list gets the entry "Exchange server at work (IMAP / SMTP)", so every way to start Add account reaches it.</p>
+  <p class="skip" id="q3skip" role="status">Not needed with your pick for question 2. These two cards count only with 2-A.</p>
+  <div class="opts" id="q3opts">
+    <button type="button" class="opt" data-q="q3" data-opt="A" aria-pressed="true">
+      <span class="ot"><span class="oh"><span class="letter">3-A</span><span class="otitle">Its own line on the first page</span></span><span class="rec">Recommended</span></span>
+      <span class="mock">
+        <span class="mh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7.5l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span><span class="t">Add an account</span><span class="s">Pick where your email is.</span></span></span>
+        <span class="mb">
+          <span class="sl"><span class="c">G</span><span class="x"><b>Sign in with Google</b><i>Gmail, Google Workspace</i></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="sl"><span class="c">M</span><span class="x"><b>Sign in with Microsoft</b><i>Outlook.com, Hotmail, Live, Microsoft 365</i></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="sl"><span class="c">Y</span><span class="x"><b>Yahoo Mail</b><i>with an app password</i></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="sl"><span class="c">i</span><span class="x"><b>iCloud Mail</b><i>with an app-specific password</i></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="sl new"><span class="c">E</span><span class="x"><b>Exchange server at work<span class="tag">New</span></b><i>Your organisation's own server, not Microsoft 365 (address and password)</i></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="sl"><span class="c">@</span><span class="x"><b>Other email</b><i>Zoho, Rediffmail, Fastmail, work mail… (address and password)</i></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="lnk">Gmail with an app password instead</span>
+        </span>
+      </span>
+      <span class="ul">
+        <span class="li">A person looking for the word Exchange finds it</span>
+        <span class="li">It says "not Microsoft 365" before the wrong button is pressed</span>
+        <span class="li">One more line on a page everybody sees, for few people</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="q3" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="oh"><span class="letter">3-B</span><span class="otitle">Inside Other email</span></span></span>
+      <span class="mock">
+        <span class="mh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7.5l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span><span class="t">Add an account</span><span class="s">the fifth line, then the form</span></span></span>
+        <span class="mb">
+          <span class="sl new"><span class="c">@</span><span class="x"><b>Other email</b><i>Zoho, Rediffmail, Fastmail, Exchange at work… (address and password)</i></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="lab">Account type</span>
+          <span class="dd">
+            <span>Detect from the address</span>
+            <span>Google (Gmail or Workspace)</span>
+            <span>Microsoft (Outlook.com or Microsoft 365)</span>
+            <span>Other (IMAP / SMTP)</span>
+            <span class="on">Exchange server at work (IMAP / SMTP)</span>
+          </span>
+        </span>
+      </span>
+      <span class="ul">
+        <span class="li">The first page keeps its five lines</span>
+        <span class="li">Other email names Exchange in its small print</span>
+        <span class="li">Easy to miss: the person has to know that their Exchange is "other email"</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<!-- ================= How it behaves ================= -->
+<section>
+  <div class="ihead"><h2>How it behaves</h2><span class="sub">for 2-A with 3-A</span></div>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>What happens</th><th>Exact words on screen</th></tr>
+    <tr><td class="n">1</td><td>The first page of Add account gets a sixth line, between iCloud Mail and Other email. Its round letter is E.</td><td><b>Exchange server at work</b> · Your organisation's own server, not Microsoft 365 (address and password)</td></tr>
+    <tr><td class="n">2</td><td>A click opens the address-and-password form, never a browser.</td><td>Add an account</td></tr>
+    <tr><td class="n">3</td><td>A line of help stands above the form.</td><td>Mail at Microsoft 365 or Outlook.com? Go back and use Sign in with Microsoft. This page is for a server your organisation runs itself. It works when IMAP is turned on there.</td></tr>
+    <tr><td class="n">4</td><td><b>Server settings</b> is open at once and filled. First the lists Magpie uses today; if they find nothing: <code>mail.&lt;domain&gt;</code> with 993 SSL/TLS to read and 587 STARTTLS to send.</td><td>These are Exchange's usual settings, as a first guess. Outlook on the web shows the right ones: Settings → Options → Mail → Accounts → POP and IMAP.</td></tr>
+    <tr><td class="n">5</td><td>The user name box says what else it may be.</td><td>Your email address, or DOMAIN\name</td></tr>
+    <tr><td class="n">6</td><td>The button and the check are as today.</td><td>Check and continue → Checking the incoming and outgoing servers…</td></tr>
+    <tr><td class="n">7</td><td>The incoming check fails: today's line stays, and four things to check follow.</td><td>With an Exchange server, check these:<br>1. IMAP may be turned off. It is off until an administrator turns it on. Ask your IT admin for IMAP access to your mailbox.<br>2. The server name and the ports. Outlook on the web shows them: Settings → Options → Mail → Accounts → POP and IMAP.<br>3. The user name. Some servers want DOMAIN\name, not the email address.<br>4. If you normally sign in on a Microsoft page, often with a code from your phone, a password typed here cannot work. Go back and try Sign in with Microsoft.</td></tr>
+    <tr><td class="n">8</td><td>The outgoing check fails: today's line stays, and one line follows.</td><td>Exchange usually sends on port 587 with STARTTLS. Outlook on the web shows the outgoing server on the same page as the incoming one.</td></tr>
+    <tr><td class="n">9</td><td>This PC is offline.</td><td>Only today's line. The Exchange help is left out, because "check your connection" is the true answer.</td></tr>
+    <tr><td class="n">10</td><td>The added account is an ordinary IMAP account. Magpie puts the copy of a sent email in Sent Items itself. Drafts kept on this PC, Trash, Spam and an email whose text is not here yet: as for any account.</td><td>—</td></tr>
+    <tr><td class="n">11</td><td>The form's <b>Account type</b> list gets a fifth entry, for the two other ways to start Add account.</td><td>Exchange server at work (IMAP / SMTP)</td></tr>
+    <tr><td class="n">12</td><td>Sign in again, several accounts, a removed account: as today. Magpie does not remember how an account was added.</td><td>—</td></tr>
+    <tr><td class="n">13</td><td>Ctrl+K: the command <b>Add account</b> is found by "exchange".</td><td>Sign in with Google or Microsoft, or add Yahoo, iCloud, an Exchange server or any other mailbox.</td></tr>
+    <tr><td class="n">14</td><td>What leaves this PC: the same as with Other email today. The part of the address after @ goes to the Thunderbird settings list and to the domain's own settings page. The address and the password go only to the server named in the form. No password is sent to a guessed web address.</td><td>—</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= Connections ================= -->
+<section>
+  <div class="ihead"><h2>Connections</h2><span class="sub">for 2-A: the new part lives in Add account</span></div>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr>
+    <tr><td class="n">1</td><td>New message</td><td class="no">No</td><td>Nothing new there. The account is in the From list like any other, and Magpie puts the sent copy in Sent Items itself. To try on a real server: whether Exchange keeps a copy of its own as well.</td></tr>
+    <tr><td class="n">2</td><td>Reply</td><td class="no">No</td><td>Nothing new. Works through IMAP and SMTP as for any account.</td></tr>
+    <tr><td class="n">3</td><td>Reply all</td><td class="no">No</td><td>The same.</td></tr>
+    <tr><td class="n">4</td><td>Forward</td><td class="no">No</td><td>The same; attachments come over IMAP as today.</td></tr>
+    <tr><td class="n">5</td><td>Drafts</td><td class="no">No</td><td>Kept on this PC first, then put in the server's Drafts folder, as for any IMAP account.</td></tr>
+    <tr><td class="n">6</td><td>The email window</td><td class="no">No</td><td>Nothing to show there.</td></tr>
+    <tr><td class="n">7</td><td>Right-click on an email</td><td class="no">No</td><td>No new line. Archive, move and delete go through IMAP.</td></tr>
+    <tr><td class="n">8</td><td>The bar of ticked emails</td><td class="no">No</td><td>No new button.</td></tr>
+    <tr><td class="n">9</td><td>Ctrl+K</td><td class="yes">Yes</td><td>The command Add account is found by "exchange" and names it.</td></tr>
+    <tr><td class="n">10</td><td>Settings</td><td class="yes">Yes, lightly</td><td>No new setting. The search in Settings finds "exchange" on the row Add account starts with; all three of its choices reach the Exchange way in.</td></tr>
+    <tr><td class="n">11</td><td>Mac</td><td class="yes">Yes</td><td>The same sixth line, the same form, the same words. Nobody has run the Mac app yet.</td></tr>
+  </table></div>
+  <p class="plain">With 2-B every one of these eleven would be reached, and that is the cost: each would have to work a second time, through EWS.</p>
+</section>
+
+<!-- ================= Left out ================= -->
+<section>
+  <div class="ihead"><h2>Left out of the first build</h2></div>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Left out</th><th>Why</th></tr>
+    <tr><td class="n">1</td><td>EWS itself</td><td>Question 2.</td></tr>
+    <tr><td class="n">2</td><td>Exchange calendar, contacts, tasks, shared mailboxes, out-of-office, rules kept on the server</td><td>They need EWS. None of them exists over IMAP.</td></tr>
+    <tr><td class="n">3</td><td>Finding the server by itself (Autodiscover)</td><td>It sends the address and the password to guessed web addresses.</td></tr>
+    <tr><td class="n">4</td><td>Telling by itself whether an address is at Microsoft 365 or on an own server</td><td>The help line says it in words instead.</td></tr>
+    <tr><td class="n">5</td><td>Signing in as the Windows user, with no password typed</td><td>Works only on a PC that belongs to the organisation.</td></tr>
+    <tr><td class="n">6</td><td>The organisation's own sign-in page for an own server</td><td>Microsoft says that sign-in does not cover IMAP.</td></tr>
+    <tr><td class="n">7</td><td>Remembering that an account was added as Exchange</td><td>A new field for one help text.</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= Doubts ================= -->
+<section>
+  <div class="ihead"><h2>Doubts</h2></div>
+  <ol>
+    <li>Nobody has tried any of this on an Exchange server: not here, not in CI. The settings and the help words come from Microsoft's pages. Neither app could be run for this design.</li>
+    <li>Whether an own Exchange server keeps its own copy of a sent email. If it does, Sent Items would show every sent email twice. No official page was found; it is the first thing to try with a real mailbox.</li>
+    <li><code>mail.&lt;domain&gt;</code> is the name in Microsoft's own examples. Organisations name their servers as they like.</li>
+    <li>Signing in with DOMAIN\name is in the mail library's list of sign-in ways, but was never tried against Exchange.</li>
+    <li>How Exchange's IMAP service gets on with Magpie's sync (mail arriving by itself, the quick check for changes, moving on the server) is not known.</li>
+    <li>How long EWS stays in Exchange Server: Microsoft says "no changes", and gives no date or promise.</li>
+    <li>How many people who use Magpie have such a mailbox: not known. Nobody has asked on GitHub.</li>
+    <li>The roadmap has no line for queue item 62 yet; it is to be added with your answer.</li>
+  </ol>
+  <p class="plain" style="max-width:none">The full design, with the places in the code and every source, is in <code>docs/designs/EW1-exchange-ews.md</code>.</p>
+</section>
+
+<!-- ================= Picks ================= -->
+<section>
+  <div class="ihead"><h2>Your picks</h2></div>
+  <div class="picks">
+    <pre id="picksOut">EW1 approved: 1-C, 2-A, 3-A</pre>
+    <span class="plain" id="picksHint"></span>
+    <button class="btn" id="copyBtn" type="button">Copy my picks</button>
+    <span class="status" id="copyStatus" role="status"></span>
+  </div>
+</section>
+
+</div>
+<script>
+(function () {
+  var allowed = { q1: "ABC", q2: "ABC", q3: "AB" };
+  var picks = { q1: "C", q2: "A", q3: "A" };
+  try {
+    var saved = JSON.parse(localStorage.getItem("ew1-picks") || "null");
+    if (saved) Object.keys(picks).forEach(function (k) {
+      if (typeof saved[k] === "string" && saved[k].length === 1 && allowed[k].indexOf(saved[k]) >= 0) picks[k] = saved[k];
+    });
+  } catch (e) {}
+  var out = document.getElementById("picksOut");
+  var hint = document.getElementById("picksHint");
+  var status = document.getElementById("copyStatus");
+  function line() {
+    var text = "EW1 approved: 1-" + picks.q1 + ", 2-" + picks.q2;
+    return picks.q2 === "A" ? text + ", 3-" + picks.q3 : text;
+  }
+  function render() {
+    document.querySelectorAll(".opt").forEach(function (o) {
+      o.setAttribute("aria-pressed", picks[o.getAttribute("data-q")] === o.getAttribute("data-opt") ? "true" : "false");
+    });
+    var withA = picks.q2 === "A";
+    document.getElementById("q3opts").classList.toggle("off", !withA);
+    document.getElementById("q3skip").classList.toggle("on", !withA);
+    out.textContent = line();
+    var parts = [];
+    if (picks.q1 !== "C") parts.push("Add the Exchange version after the line, for example: Exchange Server 2019.");
+    if (picks.q2 === "B") parts.push("2-B is not built from this answer: its groundwork gets its own design first.");
+    if (picks.q2 === "C") parts.push("Nothing changes in Magpie; the issue stays open.");
+    if (!withA) parts.push("Question 3 counts only with 2-A, so it is left out.");
+    hint.textContent = parts.join(" ");
+    status.textContent = "";
+  }
+  document.querySelectorAll(".opt").forEach(function (o) {
+    o.addEventListener("click", function () {
+      picks[o.getAttribute("data-q")] = o.getAttribute("data-opt");
+      try { localStorage.setItem("ew1-picks", JSON.stringify(picks)); } catch (e) {}
+      render();
+    });
+  });
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    var text = out.textContent;
+    function fallback() {
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(out);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) {}
+      status.textContent = "Selected. Press Ctrl+C to copy.";
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function () { status.textContent = "Copied."; }, fallback);
+    } catch (e) { fallback(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
