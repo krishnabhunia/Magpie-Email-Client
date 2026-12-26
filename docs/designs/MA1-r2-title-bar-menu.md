@@ -199,7 +199,7 @@ Everything in this section comes from reading the code of this branch (made from
 
 | SrNo. | Key | Main window today (`MainWindow.OnPreviewKeyDown` in `windows/Magpie.App/MainWindow.xaml.cs`) | Result |
 |---|---|---|---|
-| 1 | Alt+M | Not used. The handler reads no Alt key at all | Free |
+| 1 | Alt+M | Not used. No key with Alt does anything in the handler; it looks at Alt once, to leave Ctrl+Alt+S alone | Free |
 | 2 | Ctrl+Shift+R | Not used. R is Reply, Shift+R and A are Reply all; with Ctrl held the handler stops before the letters | Free |
 | 3 | Ctrl+Shift+T | Not used | Free |
 | 4 | Ctrl+Shift+G | Not used | Free |
@@ -282,7 +282,7 @@ All in `windows/Magpie.App/MainWindow.xaml`, the first row of the window (the co
 
 | SrNo. | Point | Why it matters |
 |---|---|---|
-| 1 | K1 is drawn for option A only | With B or D there is no Menu button; revision 2 does not say where Alt+M opens the list. With C the letters are drawn in Tools, but the key that opens Tools is not named. No question while the pick is A |
+| 1 | K1 is drawn for option A only | With B or D there is no Menu button; revision 2 does not say where Alt+M opens the list. With C the letters are drawn in Tools, but the key that opens Tools is not named (the first design had Alt+T for it). No question while the pick is A |
 | 2 | The right-click list on the gear | The text says "the same list" in three places (five lines, Settings last). The drawing of option D shows four lines, without Settings. The build should follow the text unless told otherwise |
 | 3 | Option B's "under 1,000 wide" | The main window stops at 980 wide, so that fold would only happen between 980 and 1,000 |
 | 4 | The Rules line opens the Filters tab | The Rules page starts on Filters each time Settings is opened (`RulesTab` in `ViewModels/SettingsRules.cs`); the first design's "the tab you last used is remembered" is not in revision 2 and is not how main works |
