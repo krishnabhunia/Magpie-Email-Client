@@ -149,8 +149,8 @@
     </Style>
 
     <Style x:Key="Button.Danger" TargetType="ButtonBase" BasedOn="{StaticResource Button.Base}">
-        <Setter Property="Background" Value="{DynamicResource Brush.Danger}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Danger.Fill}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger.Fill}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -222,7 +222,7 @@
         <Setter Property="FontWeight" Value="Normal" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Hover}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text.Hover}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />

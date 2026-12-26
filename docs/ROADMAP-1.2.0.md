@@ -67,7 +67,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 69 | Add account: sign in with Google first (Continue with Google / Microsoft / Other) | GS1 (HTML) · [canvas](https://claude.ai/artifact/GkUnpbfGEvJzsYDNRYDLvd) | Design shown 9 Oct 2026, never approved · **Covered by SI1–SI4 (#116–#118), built in 27.0.0** · checked against `main` on 26 Dec 2026: three small parts of GS1 are not there (see "#69 GS1" below) | [#92](https://github.com/krishnabhunia/Magpie-email-client/issues/92) |
 | 74 | Magpie for macOS + repo layout + one Windows/macOS/Android workflow (GitHub Skills rules) | PX1 (plan) | Approved 10 Oct 2026 · **Done** (checked against `main` on 25 Dec 2026, table below the queue) — part A (layout, one workflow, Magpie_x.y.z.zip, update check at every start) in 7.2.0 (PR #94); part B (Magpie for Mac first version: Avalonia 12 / .NET 10, WKWebView reader + editor, accounts, compose, self-update from the .dmg) in 8.0.0 (PR #95) — not yet tried on a Mac; part C (Mac parity) was never started and is its own item now, #119 | [#93](https://github.com/krishnabhunia/Magpie-email-client/issues/93) |
 | 75 | AI model drop-down filled by the provider: new Claude (and OpenAI / Ollama) models appear by themselves, "New" pill, built-in fallback, key above model | AM1 | Approved 22 Oct 2026 — built in PR #99 (8.1.0) | [#98](https://github.com/krishnabhunia/Magpie-email-client/issues/98) |
-| 76 | New look for Magpie for Windows: type scale, colour tokens, spacing, motion, Light + Dark + Match Windows themes (directions UX1 Clear desk / UX2 Reading room / UX3 Command center) | UX1–UX3 | Design shown 24 Oct 2026 — awaiting approval | [#101](https://github.com/krishnabhunia/Magpie-email-client/issues/101) |
+| 76 | New look for Magpie for Windows: type scale, colour tokens, spacing, motion, Light + Dark + Match Windows themes (directions UX1 Clear desk / UX2 Reading room / UX3 Command center) | UX1–UX3 · [canvas](https://claude.ai/artifact/MVBZtDyaVc2KZGgg1GHqax) · step 1: [the colours](designs/UX1-step1-colours.html) | Design shown 24 Oct 2026 · **UX1 Clear desk chosen 25 Dec 2026** · built in five steps, each its own PR: step 1 (colours) in 28.0.0; steps 2–5 not started (see "#76 UX1" below) | [#101](https://github.com/krishnabhunia/Magpie-email-client/issues/101) |
 | 80 | Individual font family and text-size settings for all Magpie-owned Windows text roles <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-typography --> | [FR1-r1 / screen 01](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#103](https://github.com/krishnabhunia/Magpie-email-client/issues/103) |
 | 81 | Generate an AI draft after clicking Reply or Reply All <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-click --> | [FR1-r1 / screen 03](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#104](https://github.com/krishnabhunia/Magpie-email-client/issues/104) |
 | 82 | AI reply switches and customisable tone, purpose and writing defaults <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-preferences --> | [FR1-r1 / screen 02](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#105](https://github.com/krishnabhunia/Magpie-email-client/issues/105) |
@@ -700,3 +700,109 @@ apart from treating them as parents; Windows: `NavItem.IsContainer`, the group r
 (`AccountNode.LabelsOpen` in `SidebarState`), the context-menu items with Magpie's menu templates. Tests in the
 release's `Release<ver>Tests.cs`.
 
+## #76 UX1 — New look: Clear desk (shown 24 Oct 2026, chosen 25 Dec 2026)
+
+Krishna, 25 Dec 2026: *"UX1 Clear desk"* (asked which of UX1 / UX2 / UX3). The two parts borrowed from the other
+directions in the canvas's recommendation (day headings from UX2, key hints from UX3) are **not** part of it.
+
+Canvas: https://claude.ai/artifact/MVBZtDyaVc2KZGgg1GHqax (made against 8.1.0). The design in one line: a Windows 11
+feel: three floating panes on a soft desk, one indigo accent used sparingly, big bold subjects, colour-coded initials,
+row actions that slide in, one search box in the middle of the title bar that also takes commands.
+
+The app has grown since the design (27.1.0 has the theme switch, Ctrl+K, row actions, the icon rail, Calendar,
+Contacts and a font setting for every kind of text), so it is built in five steps, each a PR with a test version:
+
+| Step | What | Version | State |
+|---|---|---|---|
+| 1 | **The colours**: indigo on a soft grey desk, white panes, a light title bar in the light theme, the dark family | 28.0.0 | Built (this section) |
+| 2 | **Type**: the design's font (Manrope, OFL) and type scale: sender bold, subject 13, preview grey, reader title 20 extra-bold | — | Not started. Doubt: Manrope is wider than IBM Plex Sans, so labels may clip; needs pictures of the app |
+| 3 | **Floating panes**: radius 12, soft shadow, 10 px gaps between sidebar, list and reader | — | Not started |
+| 4 | **Title bar**: the search box in the middle that also takes commands | — | Not started |
+| 5 | **Motion and rail**: pane fade 120 ms, actions slide in, new mail drops in, toasts rise, all off with "Reduce motion"; rail order | — | Not started |
+
+### Step 1: the colours (28.0.0)
+
+Drawing made from the colour list: [`docs/designs/UX1-step1-colours.html`](designs/UX1-step1-colours.html) (a drawing, not a picture of the app).
+
+| # | What | Where |
+|---|---|---|
+| 1 | The design's colours on the app's own colour names, light and dark (89 names, the same in both files) | `windows/Magpie.App/Themes/Light.xaml`, `Dark.xaml` |
+| 2 | Title bar: the desk's colour (light in Light, dark in Dark); the compose window's bar follows | `Brush.TitleBar.*`, `Brush.Update.*` |
+| 3 | The bar of ticked emails and the Undo strip stay dark in both themes; they had borrowed the title bar's colours and now have their own seven | `Brush.Inverse.*`, `MainWindow.xaml`, `Button.Bulk` |
+| 4 | AI moves from a purple next to indigo to violet, so "mail action" and "uses AI" stay apart. `Brush.Ai` is the fill under white words; AI headings and icons use `Brush.Ai.Text` | `Brush.Ai.*` |
+| 5 | The pages Magpie draws: an open email, the waiting pages, the compose editor, the signature editor, the Office preview, and the page behind them while they load | `HtmlRenderer` (`PageColour`, `InkColour`), `EditorPage`, `SignatureEditorPage`, `OfficeDocumentPreview`, `ThemeManager.WebBackground` |
+| 6 | The start-up screen (its own colour list, because it shows before the app's colours exist) | `Services/StartupSplash.cs` |
+| 7 | A build check: each pair of words and surface must be easy to read (7 for the main text, 4.5 for every other word, 3 only for the dot on the Update button); a colour it cannot measure is a problem | `theme-contrast` in `windows/build/xaml_check.py` |
+| 8 | A second build check: a fill (`Brush.Accent`, `Brush.Ai`, `Brush.Danger.Fill` and their hover / pressed colours) is never used as the colour of words or icons | `theme-role` in `windows/build/xaml_check.py` |
+| 9 | The Mac's fourteen colours, so the shared pages match the app around them; its **Update to…** button and the links on the "Sending…" bar have colours that can be read in both appearances | `macOS/Magpie.Mac/App.axaml`, `Magpie.Mac.Tests/ThemeColourTests.cs` |
+
+Where step 1 differs from the canvas, and why:
+
+| # | Canvas | Built | Why |
+|---|---|---|---|
+| 1 | Faintest text `#8B93A1` (light) | `#626A79` | `#8B93A1` on white has a contrast of 3.1; dates and counts need 4.5, also on the grey desk and on a selected row |
+| 2 | One dark accent `#8EA2FF` | `#4760D8` for filled buttons, `#9DAEFF` for links and words | White words on `#8EA2FF` cannot be read (2.4); the app already has one colour for fills and one for words |
+| 3 | Warn `#B7791F`, ok `#2F7D4F` (light) | `#87580B`, `#256B42` | As words on their own soft backgrounds they were below 4.5 |
+| 4 | AI not mentioned | Violet `#6B3FBF` / `#7448D0` | The old AI purple `#4B3F86` is too close to the new indigo |
+| 5 | Bulk bar and Undo strip not mentioned | Dark in both themes | They were dark only because they shared the title bar's colours; kept as they were |
+| 6 | "Later the Mac" | The Mac's colours follow now | The page of an open email is shared code; a Mac with a teal sidebar around an indigo page would look broken |
+| 7 | One red | `Brush.Danger` for red words, `Brush.Danger.Fill` for the red button | In Dark, a red light enough to read as words is too light to carry white words (2.7) |
+| 8 | One link colour | `Brush.Accent.Text.Hover` for a link under the pointer | The fill's hover colour as words was 2.9 to 3.9 in Dark |
+
+Not changed in step 1: the colours of accounts, tags and calendars (the user's own; a new account still gets teal as
+its first colour), the coloured icons (`Icons.cs`), the sender initials in the list, the text colours offered in the compose toolbar,
+the app icon, every size, font, radius and position. Two greys of `Icons.cs` did change: the count of a folder with
+nothing new (`Icons.Dim`) now follows the theme's greys, because it could not be read on the grey sidebar (2.2), and
+`Icons.Ink` is the theme's main text colour in Dark.
+
+Connections (CN1):
+
+| Place | Reached? | How |
+|---|---|---|
+| Main window (sidebar, list, reader, status bar, title bar) | Yes | Every colour comes from the two theme files |
+| New message, Reply, Reply all, Forward, drafts | Yes | The compose window's own title bar, its buttons and the editor page (links, quoted text, the dark page) |
+| The email window | Yes | The same reader head and the same page; the page behind it while it loads (`ThemeManager.WebBackground`) |
+| Right-click menus | Yes | Menus use the theme's colours (Magpie's menu templates) |
+| The bar of ticked emails | Yes | Its own dark colours (`Brush.Inverse.*`); the Undo strip too |
+| Ctrl+K | Yes | The command window uses the theme's colours; no new command |
+| Settings | Yes, no new setting | The whole window follows; the three small pictures under Theme show the new desk colours. Light / Dark / Match Windows work as before |
+| Start-up screen, signature editor, headers window, Info window, update windows | Yes | Theme colours, or the splash's own list |
+| Mac | Yes (colours only) | `App.axaml` and the shared pages. Nobody has run the Mac app yet |
+| Colours the user chose (accounts, tags, calendars), coloured icons, the initials in the list | No | They are the user's data or the "Colourful look", not the app's own colours |
+
+Tests: `common/tests/Magpie.Core.Tests/Release2800Tests.cs` (25 cases: the pages' colours and their contrast);
+`Release120Tests` follows the new page colours; `macOS/Magpie.Mac.Tests/ThemeColourTests.cs` (17 cases: the Mac's
+colours); the `theme-contrast` check covers 93 pairs in each theme file, and `theme-role` every XAML file and the
+code that names a key on the line where it sets a text colour.
+
+Review of step 1 (25 Dec 2026, before the PR was marked ready): nine reviewers read the change and checked each
+other's findings. Fixed in the same PR: 17 AI headings and icons that used the dark-theme fill as their text colour
+(2.4 to 3.1), the link colour under the pointer, white words on the red button in Dark, the faintest grey on the desk
+and on a selected row, the hint in the empty compose editor, the count of a quiet folder, the small words on the
+yellow "current version" card, the dot on the Update button in Light, the Mac's update button and toast links, and
+five page colours that had been left behind (secure message window, Word preview, delete-date chips, sign-in page).
+A second group of eight then checked those fixes. It found no fault in them, and these more, fixed in the same PR: the
+amber "needs sign-in" words on the sidebar's hover grey in Light (4.48, this change had lowered it from 4.80), a
+signature inside the white quote card of the dark compose editor (2.3), red words on a pressed button in Dark (4.2),
+a day of the neighbouring month inside the shown week of the small calendar (4.4), the words over the green while an
+update downloads (4.2), the "Bcc" mark of the person list (3.7 on a selected row), the unread number on a folder icon
+of the folded sidebar in Dark (white on a pale badge, 1.2 to 1.6; `Brush.RailBadge.Text`), and links in the Message
+security window in Dark (the browser's blue, 1.7). The checks grew with it: `theme-role` reads the app's own
+controls and exempts only a bar's own Foreground; `theme-contrast` reports a brush with an Opacity.
+A third group of six read that last commit. It found one fault in it, fixed in the same PR: `theme-role` had stopped
+seeing `ForegroundProperty` written without a class name in front (12 lines of the app write it so). The check now
+also reads a key chosen with `? :` and `Foreground = …`, and an Opacity as a number. And the numbers of the sidebar
+take the new theme's colour at once when the theme changes (`NavItem.KeepCounts`): until the new count arrived, the
+digits of the folded sidebar's badge stood on the other theme's badge colour (1.0 to 3.5).
+A last pair read that commit and found the new reading of code too eager in one place: a progress bar's own colour
+was reported when `Margin = new Thickness(…)` stood before it in the braces, which is how the app writes its bars.
+Fixed in the same PR, with a comment, a compared key and a char literal no longer misread.
+Known and left (none made worse by step 1; suggested as a separate task): the LinkedIn and Facebook links in
+Settings → About keep their brand blues (2.8 and 3.8 in Dark); the status bar's words in the Colourful look use the
+icon set's green and amber (4.2 in Light), and so does the unread number beside a folder (a folder of your own 4.3,
+Archive 4.49 on the sidebar in Light; 3.9 and 4.1 under the pointer); two Mac dialogs write a problem line in a fixed orange or red (2.3 and 4.0
+on white). Outside both checks by rule: greyed-out words (`Brush.Text.Disabled`, 2.2 to 3.0), the colours the user
+chose, and the coloured icons.
+Not verified: nobody has seen the new colours in the running app (cloud session, no screen). The Windows smoke test
+runs the windows in light and dark on CI, but it keeps pictures only when it fails, and it has no picture of the main
+window. Expect one round of small corrections once Krishna has tried the test version.

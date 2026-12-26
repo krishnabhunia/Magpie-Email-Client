@@ -71,6 +71,14 @@
                                                 <DataTrigger Binding="{Binding InMonth}" Value="False">
                                                     <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
                                                 </DataTrigger>
+                                                <!-- A day of the neighbouring month inside the shown week: the faintest grey is too faint on the tint -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding InRange}" Value="True" />
+                                                        <Condition Binding="{Binding InMonth}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+                                                </MultiDataTrigger>
                                                 <DataTrigger Binding="{Binding IsToday}" Value="True">
                                                     <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Accent}" />
                                                     <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />

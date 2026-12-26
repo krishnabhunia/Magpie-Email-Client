@@ -40,8 +40,8 @@ The full, current list (with the version each feature arrived in and whether it 
 | # | Switch | What appears when ON | Sends to the model |
 |---|--------|----------------------|--------------------|
 | 1 | **Enable AI features** (master) | Nothing on its own; OFF hides every AI control and blocks every call | — |
-| 2 | Summarise thread | Indigo "Summarise thread" button in the thread toolbar → streaming summary card | Thread text |
-| 3 | Write draft from prompt | Indigo assistant rail on the right of Compose → prompt, tone, draft preview → Insert / Replace / Discard | Your prompt + thread context |
+| 2 | Summarise thread | Violet "Summarise thread" button in the thread toolbar → streaming summary card | Thread text |
+| 3 | Write draft from prompt | Violet assistant rail on the right of Compose → prompt, tone, draft preview → Insert / Replace / Discard | Your prompt + thread context |
 | 4 | Rewrite selection | Rewrite chips (shorter, friendlier, more formal, fix grammar, custom) for selected text in Compose | Selected text |
 | 5 | Suggested replies | Reply chips under the last message of a thread | Thread text |
 

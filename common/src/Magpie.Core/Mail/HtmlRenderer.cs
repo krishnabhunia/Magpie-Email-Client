@@ -168,10 +168,20 @@ public static class HtmlRenderer
     private sealed record Palette(string Page, string Ink, string Body, string Muted, string Line, string Soft, string Border, string Button,
         string Accent, string Link, string AvBg, string AvFg, string MeBg, string MeFg, string Danger, string Scroll);
 
-    private static readonly Palette LightPalette = new("#FFFFFF", "#14181C", "#23282E", "#5A6068", "#ECE9E2", "#F7F6F2", "#DCD8CF", "#FFFFFF",
-        "#14606E", "#14606E", "#DFE9E9", "#14606E", "#EDE8F7", "#4B3F86", "#B3261E", "#C9C4B9");
-    private static readonly Palette DarkPalette = new("#181C20", "#E8E6E1", "#D9D6D0", "#9AA1A8", "#22272C", "#1E2328", "#2C3238", "#1E2328",
-        "#1F7F8C", "#6CC3CF", "#1B2A2E", "#6CC3CF", "#2A2640", "#C4BCF2", "#E0645A", "#3A4148");
+    // Design UX1 Clear desk (28.0.0): the same colours as the app around the page (Themes/Light.xaml and Dark.xaml on
+    // Windows, App.axaml on the Mac). Indigo for links and marks, violet for "me"; the dark page has the pane's own colour.
+    private static readonly Palette LightPalette = new("#FFFFFF", "#1B1F27", "#2A303B", "#5A6270", "#E8EBF1", "#F1F3F8", "#DFE3EA", "#FFFFFF",
+        "#3B5BDB", "#3350C4", "#E7ECFB", "#3350C4", "#EDE5FB", "#5A32A3", "#B3261E", "#C2C8D4");
+    private static readonly Palette DarkPalette = new("#1E2128", "#E9EBF0", "#D8DCE4", "#A3AAB6", "#2B3039", "#262A33", "#353B47", "#262A33",
+        "#4760D8", "#9DAEFF", "#262C45", "#9DAEFF", "#2E2548", "#C9B8F8", "#ED7D74", "#3A404C");
+
+    /// <summary>The page's own background, light or dark: what the host shows behind the page while it loads.</summary>
+    public static string PageColour(bool dark) => (dark ? DarkPalette : LightPalette).Page;
+    /// <summary>The colour of headings and names on the page.</summary>
+    public static string InkColour(bool dark) => (dark ? DarkPalette : LightPalette).Ink;
+
+    /// <summary>The colour of a link on the page, light or dark.</summary>
+    public static string LinkColour(bool dark) => (dark ? DarkPalette : LightPalette).Link;
 
     private static string FrameStyle(Palette p) =>
         "html,body{margin:0;padding:0;overflow:hidden}body{font:13.5px/1.6 'IBM Plex Sans','Segoe UI',sans-serif;color:" + p.Body + ";word-wrap:break-word;overflow-wrap:anywhere}" +
@@ -194,9 +204,9 @@ public static class HtmlRenderer
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about: data:; font-src data:">
             <style>
             """);
-        sb.Append($":root{{--teal:{p.Accent};--ink:{p.Ink};--muted:{p.Muted};--line:{p.Line};--bg:{p.Soft};--page:{p.Page};--border:{p.Border};--btn:{p.Button};--link:{p.Link};--avbg:{p.AvBg};--avfg:{p.AvFg};--mebg:{p.MeBg};--mefg:{p.MeFg}}}\n");
-        sb.Append(dark ? ":root{--ddsoon:#F28B82;--ddsoonbg:rgba(224,100,90,.16);--ddweeks:#F0B35A;--ddweeksbg:rgba(240,179,90,.14)}\n"
-                       : ":root{--ddsoon:#B3261E;--ddsoonbg:#FBE9E7;--ddweeks:#9A5B00;--ddweeksbg:#FDF1DC}\n");
+        sb.Append($":root{{--accent:{p.Accent};--ink:{p.Ink};--muted:{p.Muted};--line:{p.Line};--bg:{p.Soft};--page:{p.Page};--border:{p.Border};--btn:{p.Button};--link:{p.Link};--avbg:{p.AvBg};--avfg:{p.AvFg};--mebg:{p.MeBg};--mefg:{p.MeFg}}}\n");
+        sb.Append(dark ? ":root{--ddsoon:#F28B82;--ddsoonbg:rgba(237,125,116,.16);--ddweeks:#F0B35A;--ddweeksbg:rgba(240,179,90,.14)}\n"
+                       : ":root{--ddsoon:#B3261E;--ddsoonbg:#FCEBEA;--ddweeks:#9A5B00;--ddweeksbg:#FDF3DF}\n");
         sb.Append($"html{{scrollbar-color:{p.Scroll} {p.Page}}}\n");
         sb.Append("""
             html,body{margin:0;padding:0;background:var(--page);color:var(--ink);font:13.5px/1.55 'IBM Plex Sans','Segoe UI',system-ui,sans-serif}
@@ -214,7 +224,7 @@ public static class HtmlRenderer
             .to-n{color:var(--link);font-weight:600}
             .to-b{flex:0 0 auto;margin-left:8px;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--link);background:var(--btn);color:var(--link);border-radius:5px;font:inherit;font-size:11.5px;font-weight:600;padding:1px 8px;cursor:pointer}
             .to-b::after{content:'';width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:-3px 1px 0 2px}
-            .to-b[aria-expanded="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+            .to-b[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
             .to-b[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:3px}
             .rd{margin:0 0 12px 44px;max-width:660px;box-sizing:border-box;padding:12px 14px 10px;background:var(--page);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:12.5px;line-height:20px;cursor:default}
             .rd[hidden],.msg:not(.open) .rd{display:none}
@@ -254,7 +264,7 @@ public static class HtmlRenderer
             .msg:not(.open) .to{display:none}
             iframe{width:100%;border:0;display:block;min-height:40px}
             .atts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-            .retry{margin:6px 0 4px}.retry button{border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:6px;font:inherit;font-size:12.5px;padding:5px 12px;cursor:pointer}
+            .retry{margin:6px 0 4px}.retry button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;font:inherit;font-size:12.5px;padding:5px 12px;cursor:pointer}
             .att{border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;background:var(--btn);color:var(--ink);display:flex;gap:8px;align-items:center}
             .att:hover{background:var(--bg)}
             .att .sz{color:var(--muted)}
@@ -281,11 +291,11 @@ public static class HtmlRenderer
             .hm .hm-tile span{display:block;font-size:11.5px;line-height:15px;color:var(--muted);white-space:nowrap}
             .hm .hm-foot{color:var(--muted);font-size:12px;padding:0 14px 9px;border-bottom:1px solid var(--line);margin-bottom:4px}
             .hm button .hm-id{font-variant-numeric:tabular-nums}
-            .hm .hm-note{border-top:1px solid var(--line);margin-top:4px;padding:7px 14px 3px;color:var(--teal);font-size:12px}
+            .hm .hm-note{border-top:1px solid var(--line);margin-top:4px;padding:7px 14px 3px;color:var(--link);font-size:12px}
             .hm .hm-note[hidden]{display:none}
             .dd{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:600;white-space:nowrap;vertical-align:1px}
             .dd.soon{color:var(--ddsoon);background:var(--ddsoonbg)}.dd.weeks{color:var(--ddweeks);background:var(--ddweeksbg)}.dd.later{color:var(--muted);background:var(--bg)}
-            .unread .name::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-right:6px;vertical-align:1px}
+            .unread .name::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
             </style>
             <script>
             function post(o){ try{ window.chrome.webview.postMessage(JSON.stringify(o)); }catch(e){} }
@@ -633,25 +643,25 @@ public static class HtmlRenderer
     /// with "Loading…" and placeholder lines only when it has to be downloaded.</summary>
     public static string LoadingBody(string subject, string sender, string when, bool dark = false, bool downloading = true) =>
         "<style>" +
-        (dark ? "html,body{background:#181C20}" : "") +
+        (dark ? "html,body{background:#1E2128}" : "") +
         "@keyframes mg-pulse{0%,100%{opacity:.45}50%{opacity:1}}" +
         "@keyframes mg-spin{to{transform:rotate(360deg)}}" +
-        ".mg-l{font:13px 'IBM Plex Sans','Segoe UI',sans-serif;color:" + (dark ? "#E8E6E1" : "#14181C") + ";padding:22px 30px;max-width:760px}" +
+        ".mg-l{font:13px 'IBM Plex Sans','Segoe UI',sans-serif;color:" + (dark ? "#E9EBF0" : "#1B1F27") + ";padding:22px 30px;max-width:760px}" +
         ".mg-l h1{font:600 22px 'IBM Plex Serif',Georgia,serif;margin:0 0 14px}" +
-        ".mg-l .who{display:flex;align-items:center;gap:10px;color:" + (dark ? "#9AA1A8" : "#5A6068") + ";margin-bottom:22px}" +
-        ".mg-l .spin{width:16px;height:16px;border:2px solid " + (dark ? "#2F5A61" : "#CFE3E7") + ";border-top-color:" + (dark ? "#6CC3CF" : "#14606E") + ";border-radius:50%;animation:mg-spin .8s linear infinite}" +
-        ".mg-l .bar{height:11px;border-radius:6px;background:" + (dark ? "#252B31" : "#ECEEF2") + ";margin:10px 0;animation:mg-pulse 1.2s ease-in-out infinite}" +
+        ".mg-l .who{display:flex;align-items:center;gap:10px;color:" + (dark ? "#A3AAB6" : "#5A6270") + ";margin-bottom:22px}" +
+        ".mg-l .spin{width:16px;height:16px;border:2px solid " + (dark ? "#3C4A82" : "#CFD8F6") + ";border-top-color:" + (dark ? "#9DAEFF" : "#3350C4") + ";border-radius:50%;animation:mg-spin .8s linear infinite}" +
+        ".mg-l .bar{height:11px;border-radius:6px;background:" + (dark ? "#2B303B" : "#E8EBF1") + ";margin:10px 0;animation:mg-pulse 1.2s ease-in-out infinite}" +
         "</style>" +
         "<div class=\"mg-l\" role=\"status\" aria-live=\"polite\">" +
         "<h1>" + Esc(subject) + "</h1>" +
-        "<div class=\"who\">" + (downloading ? "<span class=\"spin\"></span>" : "") + "<span><b style=\"color:" + (dark ? "#E8E6E1" : "#14181C") + "\">" + Esc(sender) + "</b> · " + Esc(when) + (downloading ? " · Loading…" : "") + "</span></div>" +
+        "<div class=\"who\">" + (downloading ? "<span class=\"spin\"></span>" : "") + "<span><b style=\"color:" + (dark ? "#E9EBF0" : "#1B1F27") + "\">" + Esc(sender) + "</b> · " + Esc(when) + (downloading ? " · Loading…" : "") + "</span></div>" +
         (downloading ? "<div class=\"bar\" style=\"width:92%\"></div><div class=\"bar\" style=\"width:84%\"></div><div class=\"bar\" style=\"width:88%\"></div><div class=\"bar\" style=\"width:52%\"></div>" : "") +
         "</div>";
 
     public static string Placeholder(string title, string detail, bool dark = false) => $$"""
         <!doctype html><html><head><meta charset="utf-8"><style>
-        body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:{{(dark ? "#181C20" : "#fff")}};font:13px 'IBM Plex Sans','Segoe UI',sans-serif;color:{{(dark ? "#9AA1A8" : "#5A6068")}};text-align:center}
-        h2{font:600 17px 'IBM Plex Serif',Georgia,serif;color:{{(dark ? "#E8E6E1" : "#14181C")}};margin:0 0 6px}
+        body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:{{(dark ? "#1E2128" : "#fff")}};font:13px 'IBM Plex Sans','Segoe UI',sans-serif;color:{{(dark ? "#A3AAB6" : "#5A6270")}};text-align:center}
+        h2{font:600 17px 'IBM Plex Serif',Georgia,serif;color:{{(dark ? "#E9EBF0" : "#1B1F27")}};margin:0 0 6px}
         </style></head><body><div><h2>{{Esc(title)}}</h2><div>{{Esc(detail)}}</div></div></body></html>
         """;
 }

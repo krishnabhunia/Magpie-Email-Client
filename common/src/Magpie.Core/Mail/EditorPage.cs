@@ -24,36 +24,37 @@ public static class EditorPage
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:">
 <style>
 html,body{margin:0;padding:0;background:#fff;height:100%}
-body{font:14px/1.6 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#23282E}
+body{font:14px/1.6 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;color:#2A303B}
 #ed{min-height:100%;padding:14px 20px 40px;outline:none;box-sizing:border-box;word-wrap:break-word;overflow-wrap:anywhere}
-#ed:focus{box-shadow:inset 0 0 0 2px #418DA0}
+#ed:focus{box-shadow:inset 0 0 0 2px #6C84E4}
 #ed p{margin:0 0 .6em}
 #ed pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#F1F3F5;border:1px solid #DCE2E7;border-radius:5px;padding:8px 10px;font:13px/1.5 Consolas,monospace}
-#ed:empty:before{content:attr(data-ph);color:#9AA0A6}
+#ed:empty:before{content:attr(data-ph);color:#626A79}
 #ed.magpie-plain-text{white-space:pre-wrap;font-family:Consolas,monospace}
-blockquote{margin:0 0 0 .8ex;border-left:2px solid #DCD8CF;padding-left:1ex;color:#5A6068}
-.magpie-quote{color:#5A6068}
-.magpie-signature{color:#5A6068}
+blockquote{margin:0 0 0 .8ex;border-left:2px solid #DFE3EA;padding-left:1ex;color:#5A6270}
+.magpie-quote{color:#5A6270}
+.magpie-signature{color:#5A6270}
 img{max-width:100%}
-a{color:#14606E}
-html.dark,html.dark body{background:#181C20}
-html.dark body{color:#D9D6D0}
-html.dark #ed:focus{box-shadow:inset 0 0 0 2px #6CC3CF}
-html.dark #ed:empty:before{color:#6F7780}
-html.dark blockquote{border-left-color:#2C3238;color:#9AA1A8}
-html.dark .magpie-signature{color:#9AA1A8}
+a{color:#3350C4}
+html.dark,html.dark body{background:#1E2128}
+html.dark body{color:#D8DCE4}
+html.dark #ed:focus{box-shadow:inset 0 0 0 2px #9DAEFF}
+html.dark #ed:empty:before{color:#8A93A2}
+html.dark blockquote{border-left-color:#353B47;color:#A3AAB6}
+html.dark .magpie-signature{color:#A3AAB6}
 html.dark #ed pre{background:#232B32;border-color:#39434B;color:#E0E4E8}
-html.dark a{color:#6CC3CF}
-html.dark .magpie-quote{background:#fff;color:#23282E;border-radius:8px;padding:8px 12px}
-html.dark .magpie-quote blockquote{border-left-color:#DCD8CF;color:#5A6068}
-html.dark .magpie-quote a{color:#14606E}
+html.dark a{color:#9DAEFF}
+html.dark .magpie-quote{background:#fff;color:#2A303B;border-radius:8px;padding:8px 12px}
+html.dark .magpie-quote blockquote{border-left-color:#DFE3EA;color:#5A6270}
+html.dark .magpie-quote a{color:#3350C4}
+html.dark .magpie-quote .magpie-signature{color:#5A6270}
 #ed.quote-folded .magpie-quote > :not(:first-child){display:none}
 #ed.quote-folded .magpie-quote{border-bottom:1px dashed #B7BEC5;padding-bottom:6px}
 #ed.quote-folded .magpie-quote::after{content:'Quoted message collapsed';display:block;color:#6D7881;font:12px/1.5 system-ui,sans-serif}
-#linkBubble{position:fixed;z-index:10;max-width:min(420px,calc(100vw - 24px));padding:10px 12px;border:1px solid #B8C0C8;border-radius:8px;background:#fff;color:#23282E;box-shadow:0 6px 24px #0002;font:13px/1.5 'Segoe UI',system-ui,sans-serif}
+#linkBubble{position:fixed;z-index:10;max-width:min(420px,calc(100vw - 24px));padding:10px 12px;border:1px solid #B8C0C8;border-radius:8px;background:#fff;color:#2A303B;box-shadow:0 6px 24px #0002;font:13px/1.5 'Segoe UI',system-ui,sans-serif}
 #linkBubble[hidden]{display:none}#linkBubble .link-address{display:block;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px;user-select:text}
-#linkBubble .link-actions{display:flex;gap:8px}#linkBubble button{border:1px solid #B8C0C8;border-radius:4px;background:#F1F5F6;color:#14606E;padding:4px 10px;cursor:pointer;font:inherit}
-#linkBubble button:focus-visible{outline:2px solid #418DA0;outline-offset:2px}html.dark #linkBubble{background:#232B32;color:#E0E4E8;border-color:#4A5964}html.dark #linkBubble button{background:#29343E;color:#6CC3CF;border-color:#596976}
+#linkBubble .link-actions{display:flex;gap:8px}#linkBubble button{border:1px solid #B8C0C8;border-radius:4px;background:#F1F5F6;color:#3350C4;padding:4px 10px;cursor:pointer;font:inherit}
+#linkBubble button:focus-visible{outline:2px solid #6C84E4;outline-offset:2px}html.dark #linkBubble{background:#232B32;color:#E0E4E8;border-color:#4A5964}html.dark #linkBubble button{background:#29343E;color:#9DAEFF;border-color:#596976}
 </style></head>
 <body><div id="ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message body" spellcheck="true" data-ph="Write your message…"></div>
 <div id="linkBubble" role="dialog" aria-label="Link actions" aria-describedby="linkAddress" hidden><span id="linkAddress" class="link-address"></span><div class="link-actions"><button id="editContextLink" type="button">Edit link</button><button id="removeContextLink" type="button">Remove link</button><button id="closeContextLink" type="button" aria-label="Close link actions">Close</button></div></div>

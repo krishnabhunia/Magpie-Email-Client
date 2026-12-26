@@ -25,7 +25,7 @@ public static class ThemeManager
     public static event Action? Changed;
 
     /// <summary>The reading pane / editor background while a page loads (WebView2 DefaultBackgroundColor).</summary>
-    public static System.Drawing.Color WebBackground => IsDark ? System.Drawing.Color.FromArgb(255, 0x18, 0x1C, 0x20) : System.Drawing.Color.White;
+    public static System.Drawing.Color WebBackground => System.Drawing.ColorTranslator.FromHtml(Magpie.Core.Mail.HtmlRenderer.PageColour(IsDark));
 
     /// <summary>Call once at start-up, before the first window is shown.</summary>
     public static void Start(ThemeMode mode)

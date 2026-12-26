@@ -496,13 +496,13 @@ public static class OfficeDocumentPreview
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Magpie read-only Office preview</title><style>
-        *{box-sizing:border-box}body{margin:0;padding:24px;font:15px/1.6 'Segoe UI',system-ui,sans-serif;color:#23282e;background:#fff}
+        *{box-sizing:border-box}body{margin:0;padding:24px;font:15px/1.6 'Segoe UI',system-ui,sans-serif;color:#2a303b;background:#fff}
         header{border-bottom:1px solid #dce2e7;margin-bottom:24px;padding-bottom:12px}header h1{font-size:22px;overflow-wrap:anywhere}
         h1,h2,h3,h4,h5,h6{line-height:1.3}h2{font-size:20px;margin-top:28px}h3{font-size:18px}p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
         .notice{font-size:12px;color:#596976}.table-wrap{overflow:auto;max-width:100%;margin:12px 0 20px}table{border-collapse:collapse;min-width:40%}
         td,th{border:1px solid #b8c0c8;padding:6px 10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;max-width:600px}th{background:#edf3f6;text-align:left}
         .sheet th{position:sticky;top:0}.sheet td{min-width:100px}.slide{padding:0 20px 20px;border:1px solid #c8d2d9;border-radius:8px;margin:20px 0}
-        .center{text-align:center}.right{text-align:right}.left{text-align:left}.dark body{background:#181c20;color:#d9d6d0}.dark th{background:#29343e}
+        .center{text-align:center}.right{text-align:right}.left{text-align:left}.dark body{background:#1e2128;color:#d8dce4}.dark th{background:#29343e}
         .dark td,.dark th,.dark header,.dark .slide{border-color:#4a5964}.dark .notice{color:#b4c2cc}
         </style></head><body>
         """;

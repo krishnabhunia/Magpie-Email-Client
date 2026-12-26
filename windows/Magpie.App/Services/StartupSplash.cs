@@ -295,10 +295,13 @@ internal sealed class SplashWindow : Window
     private readonly DispatcherTimer _slowTimer;
     private bool _closing;
 
-    private sealed record Palette(Color Bg, Color Text, Color Muted, Color Line, Color Accent, Color Soft, Color Danger, Color OnAccent, Color Strip, Color Cream, Color StripMuted);
+    private sealed record Palette(Color Bg, Color Text, Color Muted, Color Line, Color Accent, Color Soft, Color Danger, Color OnAccent, Color Strip, Color StripText, Color StripMuted);
 
-    private static readonly Palette Light = new(C("#F7F6F2"), C("#14181C"), C("#5A6068"), C("#DCD8CF"), C("#14606E"), C("#DFE9E9"), C("#B3261E"), C("#FFFFFF"), C("#14181C"), C("#F7F6F2"), C("#B9B6AE"));
-    private static readonly Palette Dark = new(C("#1E2328"), C("#E8E6E1"), C("#9AA1A8"), C("#2C3238"), C("#4FA6B5"), C("#1B2A2E"), C("#E0645A"), C("#08191C"), C("#0E1114"), C("#F1EFE9"), C("#9AA1A8"));
+    // Design UX1 Clear desk (28.0.0): this window's own short list, taken from the design and from Themes/Light.xaml and
+    // Dark.xaml, written out here because the window is shown before the app's resources exist. Not every value has a
+    // twin in the theme files.
+    private static readonly Palette Light = new(C("#EEF0F4"), C("#1B1F27"), C("#5A6270"), C("#D3D8E2"), C("#3B5BDB"), C("#E7ECFB"), C("#B3261E"), C("#FFFFFF"), C("#1F242E"), C("#F1F3F7"), C("#A3AAB6"));
+    private static readonly Palette Dark = new(C("#1E2128"), C("#E9EBF0"), C("#A3AAB6"), C("#353B47"), C("#8EA2FF"), C("#262C45"), C("#ED7D74"), C("#10142B"), C("#15171C"), C("#E9EBF0"), C("#A3AAB6"));
 
     public SplashWindow(StartupSplash owner, bool dark)
     {
@@ -401,7 +404,7 @@ internal sealed class SplashWindow : Window
         stripPanel.Children.Add(mark);
         var names = new StackPanel { Margin = new Thickness(0, 40, 0, 0) };
         DockPanel.SetDock(names, Dock.Bottom);
-        names.Children.Add(new TextBlock { Text = "Magpie", FontFamily = _display, FontWeight = FontWeights.SemiBold, FontSize = 28, Foreground = B(_p.Cream) });
+        names.Children.Add(new TextBlock { Text = "Magpie", FontFamily = _display, FontWeight = FontWeights.SemiBold, FontSize = 28, Foreground = B(_p.StripText) });
         names.Children.Add(new TextBlock { Text = _owner.VersionText, FontFamily = _mono, FontSize = 11.5, Foreground = B(_p.StripMuted), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         stripPanel.Children.Add(names);
         strip.Child = stripPanel;

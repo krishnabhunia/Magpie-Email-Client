@@ -134,8 +134,10 @@ public sealed class VersionConfirmWindow : Window
     private static Border Card(string label, AppVersion version, string firstTag, bool beta, string detail, bool isCurrent)
     {
         var stack = new StackPanel();
+        // On the yellow card of the current version the grey for small words is too faint in Dark (4.2); the body colour reads.
+        var quiet = isCurrent ? "Brush.Text.Body" : "Brush.Text.Secondary";
         var small = new TextBlock { Text = label, FontSize = 12.5 };
-        small.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
+        small.SetResourceReference(TextBlock.ForegroundProperty, quiet);
         stack.Children.Add(small);
         stack.Children.Add(new TextBlock { Text = "v" + version, FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(0, 5, 0, 6) });
@@ -146,7 +148,7 @@ public sealed class VersionConfirmWindow : Window
         if (detail.Length > 0)
         {
             var sub = new TextBlock { Text = detail, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
-            sub.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text.Secondary");
+            sub.SetResourceReference(TextBlock.ForegroundProperty, quiet);
             stack.Children.Add(sub);
         }
         var card = new Border { Child = stack, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(16, 14, 16, 14),
