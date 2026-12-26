@@ -240,18 +240,22 @@ in the table above; row 93 carries it. What #73 asks for, and what `main` does o
 |---|---|---|---|
 | 1 | Sign with a local key | While writing: **Studio** → **Options** → **Message security** → **S/MIME** or **OpenPGP** → **Sign message**. The key is your own private key for the From address, imported from a file in **Message security keys…** (Settings → Accounts, or **Manage security keys…** in Options) and kept on this PC, locked for your Windows user. The email and its attachments are signed before it goes into the outbox (`ComposeViewModel.SignMessage`, `SecureMailKeys.Import`, `SecureMailService.PrepareOutgoing`) | Yes |
 | 2 | Encrypt with a local key | The same place: **Encrypt message**. Every To and Cc address needs a public key that you imported and confirmed by its whole fingerprint (**Confirm fingerprint and select…**); your own key is added, so your Sent copy stays readable. A missing, changed or out-of-date key stops the send — nothing goes out unprotected — and the keys are checked again just before sending. Encrypting with Bcc is refused (`ComposeViewModel.EncryptMessage`, `SecureMailKeys.Select`, `PrepareOutgoing`, `SecureMailService.ValidateQueued`) | Yes |
-| 3 | Verify incoming signatures | **Security…** on an opened email, in the main window and in an email's own window, opens the **Message security** window. It answers four questions separately: is the signature valid, does the signer match From, was that fingerprint confirmed on this PC, is the key in date. It also decrypts an encrypted email with your imported private key, in memory only (`ThreadViewModel.OpenSecurityAsync`, `SecureMailService.Open`, `Views/SecureMessageWindow.cs`) | Yes — when you press **Security…** |
+| 3 | Verify incoming signatures | **Security…** on an opened email, in the main window and in an email's own window, opens the **Message security** window. It answers four questions separately: is the signature valid, does the signer match From, was that fingerprint confirmed on this PC, is the key in date. It also decrypts an encrypted email with your imported private key, in memory only (`ThreadViewModel.OpenSecurityAsync`, `SecureMailService.Open`, `Views/SecureMessageWindow.cs`) | Yes — when you press **Security…**; an OpenPGP signature only after the sender's public key is imported (below) |
 
 Not there (the issue does not ask for these by name; each would need its own design first):
 
 - **The Mac.** No keys window, no Sign / Encrypt choices, no Message security window (`docs/FEATURES.md`, row 45: "Not yet"). A draft that
   already asks for signing or encryption keeps that choice when it is edited on the Mac. The **Security…** button is drawn on the Mac too,
   because it is part of the shared reading page (`HtmlRenderer.BuildConversation`), and pressing it does nothing there
-  (`ReaderViewModel.OnPageMessage` has no line for it) — read from the code; nobody has run the Mac app.
+  (`ReaderViewModel.OnPageMessage` has no line for it) — read from the code; nobody has run the Mac app. Signing and encryption are
+  not on the list of issue #197 (queue #119, Mac parity) either.
 - **Making a new key.** Keys are only imported; Magpie makes none. The keys window has **Choose file and import…**,
   **Confirm fingerprint and select…**, **Export public key…** and **Remove…**, nothing else.
 - **Finding keys by itself.** No key servers, nothing read from the Windows certificate store or from GnuPG's files, and a key that
-  arrives in an email is not kept. Every key is a file you choose.
+  arrives in an email is not kept. Every key is a file you choose. So an OpenPGP signature can be checked only after you imported the
+  sender's public key: without it the window says the signature could not be verified (`MemoryOpenPgpContext.GetPublicKeyRing` looks only
+  among the imported keys). Whether an S/MIME signature is checked without the sender's certificate imported was not tried — the tests
+  import the sender's key first for both kinds.
 - **Checking by itself.** A signed or encrypted email has no mark in the list or in the reading pane, and **Security…** is on every
   opened email, signed or not. A signature is checked only when you press it.
 - **Who stands behind a certificate.** Whether a certificate comes from a trusted authority, and whether it has been withdrawn (no online
