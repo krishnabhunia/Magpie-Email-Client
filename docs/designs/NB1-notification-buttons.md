@@ -2,7 +2,7 @@
 
 **Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.** This is the Q55 part of design SW1 of 3 Nov 2026 ("five small wins"), checked again on 26 Dec 2026 against `main` (release 27.1.0).
 
-Canvas: `docs/designs/NB1-notification-buttons.html` (the same design with pictures). Answer in one line, in SW1's own form: `NB1 approved: Q55-a, 2-A`.
+Canvas: [open the canvas](https://claude.ai/artifact/Kf1ui6mvPJrq1ix3PHpabR) (yours alone until you share it) · the same page as a file: `docs/designs/NB1-notification-buttons.html` (the same design with pictures). Answer in one line, in SW1's own form: `NB1 approved: Q55-a, 2-A`.
 
 Not verified, said once for the whole document: nobody could run Magpie for Windows or for Mac here, and no Windows PC showed a notification. What Windows does comes from Microsoft's pages (listed in section 10) where one is named, or is marked "not verified". Four things are from memory, not re-checked: Windows holding a notification back during do not disturb, showing it on the lock screen, taking a pressed notification away, and its new-mail sound.
 
@@ -10,7 +10,7 @@ Not verified, said once for the whole document: nobody could run Magpie for Wind
 
 | SrNo. | Question | Options | Recommended |
 |---|---|---|---|
-| 1 | **Q55 — which buttons the notification has.** SW1's own question, same letters, so an answer to SW1 still means the same | **a** Archive · Delete · Reply — **b** a reply box in the notification, then Archive · Delete — **c** Mark read · Archive · Delete | **a**, as in SW1. By your rule of 6 Dec 2026 ("the recommended option is the default, the other options are settings") a is the default and c is the second choice of one setting. b is built only if you pick it: it needs more (question 2) |
+| 1 | **Q55 — which buttons the notification has.** SW1's own question, same letters, so an answer to SW1 still means the same | **a** Archive · Delete · Reply — **b** a reply box in the notification, then Archive · Delete — **c** Mark read · Archive · Delete | **a**, as in SW1. As the option boards were built after your "Build" of 6 Dec 2026 ("the recommended option is the default, the other options are settings" — the words of `docs/ROADMAP-1.2.0.md`) a is the default and c is the second choice of one setting. b is built only if you pick it: it needs more (question 2) |
 | 2 | **How Magpie shows the notification.** New since SW1 | **A** Windows' own notification, no new library — **B** the library SW1 named (Microsoft's notification toolkit) | **A** for options a and c. Option b needs B, or the same amount of own code |
 
 Everything else is settled below with its reason. The points you are most likely to want changed are in section 9.
@@ -62,7 +62,7 @@ Seen in the code of this branch (`main` at 27.1.0).
 | 3 | An email in its own window (21.0.0, 23 Nov 2026) and its fix (21.0.1): Delete on a copy that already sits in Trash or Spam is for good, so a window acts only on the folders it was opened from | **Harder** (a trap to avoid) | A button on a notification acts on the Inbox only. An email that has left the Inbox is not touched |
 | 4 | Reply windows link saved groups (26.0.0, 10 Dec 2026) and apply the writing defaults (`ComposeWindow.StartFresh`) | **Already done** | The Reply button calls `ComposeWindow.Open(ComposeMode.Reply, row)` and gets both for free |
 | 5 | Trash says who deleted an email (20.0.0, 21 Nov 2026) | **Already done** | A Delete from the notification is recorded as deleted by hand (`MailStore.RecordTrashed` without a rule), through `MailEngine.TrashAsync` as it is |
-| 6 | Your rule of 6 Dec 2026: the recommended option is the default, the other options are settings. And the connections table (CN1) | **Changes the answer's shape** | Q55-a now means: a by default, c as the other choice in Settings. Section 6 is the CN1 table |
+| 6 | How the option boards were built after your "Build" of 6 Dec 2026: the recommended option is the default, the other options are settings (the roadmap's words, not a rule you wrote down). And the connections table (CN1) | **Changes the answer's shape** | Q55-a now means: a by default, c as the other choice in Settings. Section 6 is the CN1 table |
 
 Three things in SW1 that today's code does not bear out. They are not new, but the design has to settle them:
 
