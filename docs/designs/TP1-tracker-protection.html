@@ -44,6 +44,7 @@ code{font:13px/1.4 Consolas,'Cascadia Mono',ui-monospace,monospace;background:va
 svg.i{width:1em;height:1em;flex:none;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 .tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.tscroll::before{content:"Slide the table sideways to see the rest.";display:none;position:sticky;left:0;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--border)}
 table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
 th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--border);overflow-wrap:normal}
 th{color:var(--text);font-weight:600;background:var(--hover);white-space:nowrap}
@@ -155,6 +156,9 @@ ul.plain li{margin:4px 0}
 .copy:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
 #picksSaid{margin-left:10px;color:var(--success);font-weight:600}
 footer{margin-top:28px;color:var(--muted);font-size:13px}
+@media (max-width:700px){
+  .tscroll::before{display:block}
+}
 @media (max-width:520px){
   .wrap{padding:0 14px 44px}
   header.top h1{font-size:23px}
@@ -279,7 +283,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
       <span class="mk-cap">Inside Magpie · one line per service · grows with releases</span>
       <span class="lst"><span><b>Mailwave</b><em>open.mailwave.example/o/</em></span><span><b>Postline</b><em>t.postline.example/open</em></span><span><b>Sendgrove</b><em>px.sendgrove.example</em></span></span>
     </span>
-    <span class="pts"><span>No licence comes with it.</span><span>Small enough to read and test line by line.</span><span>Shorter than a public list; the other two signs catch much of the rest.</span></span>
+    <span class="pts"><span>No licence comes with it.</span><span>Small enough to read and test line by line.</span><span>Shorter than a public list; the other two signs should catch much of the rest (not measured).</span></span>
   </button>
   <button type="button" class="opt" data-q="3" data-o="B" data-title="A public list (BSD 3-Clause) inside Magpie" aria-pressed="false">
     <span class="ohead"><span class="letter">B</span><span class="otext"><span class="otitle">A public list (BSD 3-Clause) inside Magpie</span><span class="tags"><span class="sel"><svg class="i"><use href="#i-check"/></svg>Picked</span></span></span></span>
@@ -407,12 +411,13 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
 </ul>
 
 <h2>Doubts</h2>
+<p class="lead">The main ones. All fifteen are in the written design.</p>
 <ul class="plain">
-  <li><b>Today's blocking may have gaps.</b> The text patterns that block pictures were tried on their own: four shapes of picture address did not match (a CSS background with <code>&amp;</code> in its address, one that starts with <code>//</code>, <code>image-set(…)</code>, a picture tag with <code>&gt;</code> inside an earlier attribute). Not run inside Magpie. This design closes them; say if you want them fixed earlier as a bug fix of their own.</li>
+  <li><b>Today's blocking may have gaps.</b> The text patterns that block pictures were tried on their own: four shapes of picture address did not match (a CSS background with <code>&amp;</code> in its address, one that starts with <code>//</code>, <code>image-set(…)</code>, a picture tag with <code>&gt;</code> inside an earlier attribute). A review ran them again and found a fifth: a <code>background</code> attribute that starts with <code>//</code>. Not run inside Magpie. This design closes them; say if you want them fixed earlier as a bug fix of their own.</li>
   <li><b>Local protection has a limit.</b> Once any picture from a sender loads, that sender can learn of the open. This stops the usual, recognisable trackers; only keeping pictures off stops all of them.</li>
   <li><b>Licences, read 26 Dec 2026.</b> EasyList / EasyPrivacy, uBlock Origin's and AdGuard's lists: GPL or share-alike. DuckDuckGo Tracker Radar and Disconnect: non-commercial. Simplify Email Tracker Blocker list: BSD 3-Clause. Magpie has no licence file and no third-party notices file.</li>
   <li>An invisible picture is not always a tracker; blocking one harms nothing, but the number can be higher than the real trackers.</li>
-  <li>The second lock was not tried — each email sits in its own frame, and Microsoft's documentation names a newer filter call for frames.</li>
+  <li>The second lock was not tried — each email sits in its own frame, and Microsoft's documentation names a newer filter call for frames. Which call Magpie needs is found out in the build.</li>
   <li>A picture you can see that carries your address is left out of a forward too. Say if forwards should keep those.</li>
   <li>Nothing was run: no build tools in this session, and nobody can run the Windows or the Mac app here.</li>
 </ul>
