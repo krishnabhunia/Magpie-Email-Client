@@ -143,7 +143,7 @@ footer{margin-top:26px;color:var(--fg2);font-size:13px}
       </tbody>
     </table>
   </div>
-  <p class="note">Not verified: nobody could run Magpie or see a Windows notification while this was written. What Windows does is taken from Microsoft's pages, or marked "not verified" under Doubts.</p>
+  <p class="note">Not verified: nobody could run Magpie or see a Windows notification while this was written. What Windows does is taken from Microsoft's pages, or marked "not verified" under Doubts. A few small points are from memory; the written design names them.</p>
 
   <h3>What changed since SW1 (3 Nov 2026)</h3>
   <div class="tscroll">
@@ -238,7 +238,7 @@ footer{margin-top:26px;color:var(--fg2);font-size:13px}
     <button type="button" class="opt" data-q="way" data-v="B" aria-pressed="false">
       <span class="head"><span class="letter">B</span><span class="ttl">The library SW1 named</span><span class="state"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
       <span class="pc">
-        <span class="row"><span class="k">Magpie.exe</span><span class="v">Plus Microsoft's notification toolkit: MIT licence, about 160 KB, newest version of 1 Nov 2022</span></span>
+        <span class="row"><span class="k">Magpie.exe</span><span class="v">Plus Microsoft's notification toolkit: MIT licence, newest version of 1 Nov 2022, about 160 KB (size not re-checked)</span></span>
         <span class="row"><span class="k">Registry</span><span class="v">2 entries under your Windows user, and a folder for the icon</span></span>
         <span class="row"><span class="k">A press</span><span class="v">Goes straight to the running Magpie, with typed words</span></span>
         <span class="row"><span class="k">Clean-up</span><span class="v">Only Magpie's own EXE can do it, so the uninstaller must run Magpie once more</span></span>
@@ -246,7 +246,7 @@ footer{margin-top:26px;color:var(--fg2);font-size:13px}
       <span class="pts">
         <span class="pt">Needed for option b.</span>
         <span class="pt">Microsoft's page describes this exact case.</span>
-        <span class="pt">A moved portable EXE becomes a new app to Windows and leaves the old entries.</span>
+        <span class="pt">A moved portable EXE may become a new app to Windows and leave the old entries (not verified).</span>
       </span>
     </button>
   </div>
@@ -323,7 +323,7 @@ footer{margin-top:26px;color:var(--fg2);font-size:13px}
         <tr><td>Forward</td><td><span class="tag no">No</span></td><td>Forwarding needs a recipient; it is not a one-press action</td></tr>
         <tr><td>Drafts</td><td><span class="tag part">Partly</span></td><td>No notification for a draft. A reply started from the notification is saved as a draft like any reply</td></tr>
         <tr><td>The email window</td><td><span class="tag part">Partly</span></td><td>A click on the notification opens the main window, as today. An open email window follows what the button did, as it follows every change</td></tr>
-        <tr><td>Right-click on an email</td><td><span class="tag no">No</span></td><td>Archive, Delete, Mark as read and Reply are already there. Nothing is added</td></tr>
+        <tr><td>Right-click on an email</td><td><span class="tag no">No</span></td><td>Archive, Delete, Mark read / Mark unread and Reply are already there. Nothing is added</td></tr>
         <tr><td>The bar of ticked emails</td><td><span class="tag part">Shares the Undo</span></td><td>A press shows in that same bar. A ticked action still waiting goes ahead when a notification button is pressed</td></tr>
         <tr><td>Ctrl+K</td><td><span class="tag yes">Yes</span></td><td>One new command, Notification settings. No commands for the buttons themselves</td></tr>
         <tr><td>Settings</td><td><span class="tag yes">Yes</span></td><td>Settings → Notifications gets the row Buttons on the notification: Archive · Delete · Reply (default), Mark read · Archive · Delete, No buttons (as before). Found by Settings search</td></tr>
@@ -354,16 +354,17 @@ footer{margin-top:26px;color:var(--fg2);font-size:13px}
     <table class="w">
       <thead><tr><th>SrNo.</th><th>Doubt</th><th>What I suggest</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td><b>Way A without a Start-menu shortcut is not verified.</b> Microsoft's older pages ask for a shortcut; the registry entry used here is what Microsoft's own library writes instead</td><td>If Windows refuses, the balloon is shown. Try the test version on your PC, portable and installed. If it fails, way B</td></tr>
+        <tr><td>1</td><td><b>Way A without a Start-menu shortcut is not verified.</b> Microsoft's older pages ask for a shortcut; the registry entry used here is what Microsoft's own library writes instead. Microsoft's overview names its newer SDK for an app like Magpie, and says the Windows types way A uses "may work in some desktop scenarios"</td><td>If Windows refuses, the balloon is shown. Try the test version on your PC, portable and installed. If it fails, way B</td></tr>
         <tr><td>2</td><td><b>A press starts a second Magpie.exe for a moment — not seen by eye.</b> Whether Windows shows a busy cursor or asks once which app opens the link is not known</td><td>Same try. Way B has no second start</td></tr>
         <tr><td>3</td><td><b>Whether a notification of way A stays in Windows' notification centre</b> after it leaves the screen is not verified</td><td>Same try</td></tr>
         <tr><td>4</td><td><b>Three</b> is my number for "one notification each". SW1 only said "several"</td><td>Say a number</td></tr>
-        <tr><td>5</td><td><b>The 8-second wait instead of "at once".</b> A press followed by Exit Magpie, a crash or a power cut inside those seconds may be lost</td><td>Keep; make Exit finish a waiting action. Say "at once" for no Undo</td></tr>
+        <tr><td>5</td><td><b>The 8-second wait instead of "at once".</b> A press followed by Exit Magpie, a crash or a power cut inside those seconds is lost. Exit drops a waiting action today too (read in the code, not tried)</td><td>Keep; make Exit finish a waiting action. Say "at once" for no Undo</td></tr>
         <tr><td>6</td><td><b>The buttons act on the conversation</b>, not only on the email shown: Delete also moves earlier Inbox emails of it to Trash</td><td>Keep, for one meaning of Delete everywhere</td></tr>
         <tr><td>7</td><td><b>The first words of the email are on the notification</b> (SW1's picture had them; today's balloon does not). They can be read over your shoulder</td><td>Keep as SW1 showed. Say if you want sender and subject only</td></tr>
         <tr><td>8</td><td><b>The portable copy writes two registry entries</b> on each PC it runs on, and they stay when the EXE is deleted</td><td>Keep; the File Explorer menu does the same. "No buttons (as before)" removes them</td></tr>
         <tr><td>9</td><td><b>A quiet start leaves Magpie running</b> in the notification area, also when you had closed it for good</td><td>Keep: it has to run to send the change</td></tr>
         <tr><td>10</td><td><b>The CI test cannot press a real notification.</b> It checks what Magpie hands to Windows and what a link does</td><td>Try on your PC before you merge, as SW1 said</td></tr>
+        <tr><td>11</td><td><b>The wait has to be changed, not only called.</b> Today it takes its folders from the list Magpie shows when the time is up, and reports a failure in a message box. Used as it is, a Delete pressed while Magpie shows Trash or Spam would delete for good</td><td>The waiting action carries its own folders (the Inbox) and its own way to report; tests cover both</td></tr>
       </tbody>
     </table>
   </div>
