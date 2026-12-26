@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MU1 — Mute a conversation or a sender (Magpie, queue Q52, issue #61)</title>
+<meta name="claude:search" content="Design MU1 for the Magpie email client: mute a conversation or a sender for a while, so that new emails arrive without a notification. The reader picks one option card for each of five questions and copies one line of picks to send back. The page shows option cards with small drawn pictures of the email list, the Mute menu and the Muted list in Settings, then tables of behaviour, connections, settings and doubts, in a light and a dark look.">
+<style>
+/* Colours are the brushes of Magpie's own themes: windows/Magpie.App/Themes/Light.xaml and Dark.xaml. */
+:root{
+  color-scheme:light;
+  --bg:#F7F6F2;--title:#14181C;--title-fg:#F1EFE9;--title-muted:#B9B6AE;
+  --side:#EDEBE5;--card:#FFFFFF;--border:#DCD8CF;--divider:#ECE9E2;
+  --fg:#14181C;--body:#23282E;--fg2:#5A6068;
+  --accent:#14606E;--accent-sub:#DFE9E9;--accent-border:#9FC3C8;--accent-fg:#14606E;--on-accent:#FFFFFF;
+  --hover:#F2F0EB;--sel:#E1ECEC;--nav-sel:#FFFFFF;--badge:#E3E0D8;
+  --ok:#1B6B2E;--ok-sub:#E3F1E6;--warn:#8A5300;--warn-sub:#FDF1DC;--info-sub:#E6F0F2;
+  --ctl:#FFFFFF;--ctl-border:#C9C4B9;
+  --shadow:0 8px 24px rgba(20,24,28,.14);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#111417;--title:#0B0D0F;--title-fg:#E8E6E1;--title-muted:#9AA1A8;
+    --side:#15191D;--card:#1E2328;--border:#2C3238;--divider:#22272C;
+    --fg:#E8E6E1;--body:#D9D6D0;--fg2:#9AA1A8;
+    --accent:#1F7F8C;--accent-sub:#1B2A2E;--accent-border:#2F5A61;--accent-fg:#6CC3CF;--on-accent:#FFFFFF;
+    --hover:#1C2126;--sel:#1B2A2E;--nav-sel:#22282E;--badge:#2C3238;
+    --ok:#5CC27A;--ok-sub:#1C3324;--warn:#E0A04A;--warn-sub:#3A2E1A;--info-sub:#1B2A2E;
+    --ctl:#1E2328;--ctl-border:#3A4148;
+    --shadow:0 8px 24px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font:15px/1.55 'Segoe UI',system-ui,-apple-system,sans-serif;padding:28px 16px 64px;overflow-wrap:break-word}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+h1,h2,h3{color:var(--fg);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:28px;line-height:1.2}
+h2{font-size:20px;line-height:1.3}
+h3{font-size:15px}
+p{margin:0;max-width:74ch}
+code{font:13px Consolas,'Cascadia Mono',monospace}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-fg)}
+.lede{color:var(--fg2)}
+.status{font-size:14px;font-weight:600;color:var(--warn);background:var(--warn-sub);border-radius:6px;padding:8px 12px;align-self:flex-start}
+section{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--border);padding-top:26px}
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.qid{font-size:12.5px;font-weight:600;color:var(--accent-fg);background:var(--accent-sub);border:1px solid var(--accent-border);border-radius:4px;padding:1px 8px;white-space:nowrap}
+.now{font-size:14px;color:var(--fg2)}
+.now b{color:var(--fg)}
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th:last-child,td:last-child{border-right:0}
+tr:last-child td{border-bottom:0}
+th{background:var(--hover);color:var(--fg);font-weight:600}
+td.n,th.n{width:1%;white-space:nowrap;font-variant-numeric:tabular-nums}
+td b{color:var(--fg)}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--fg2);font-weight:600}
+ol.plain,ul.plain{margin:0;padding-left:28px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+
+/* option cards */
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.opt{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;margin:0;padding:16px;background:var(--card);color:inherit;font:inherit;text-align:left;border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.opt:hover{border-color:var(--accent-border)}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.ot{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 8px}
+.bd{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;min-height:21px}
+.letter{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ctl-border);font-size:13px;font-weight:600;color:var(--fg2)}
+.opt[aria-pressed="true"] .letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.otitle{font-size:15.5px;font-weight:600;color:var(--fg);min-width:0}
+.rec{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ok);background:var(--ok-sub);border-radius:4px;padding:2px 7px;white-space:nowrap}
+.pick{display:none;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-fg);background:var(--accent-sub);border-radius:4px;padding:2px 7px;white-space:nowrap}
+.opt[aria-pressed="true"] .pick{display:inline-block}
+.pts{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--body)}
+.pts>span{display:block;position:relative;padding-left:16px}
+.pts>span::before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--fg2)}
+.pts b{color:var(--fg)}
+
+/* small pictures of Magpie */
+svg.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mock{display:block;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:var(--bg);font-size:12px;line-height:1.4;color:var(--body);-webkit-user-select:none;user-select:none}
+.tb{display:flex;align-items:center;gap:8px;background:var(--title);color:var(--title-fg);padding:5px 10px;font-size:11.5px}
+.tb .mut{color:var(--title-muted)}
+.pane{display:grid;grid-template-columns:92px minmax(0,1fr)}
+.pane.nosb{grid-template-columns:minmax(0,1fr)}
+.sb{display:flex;flex-direction:column;gap:1px;background:var(--side);border-right:1px solid var(--border);padding:6px 0}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 4px;padding:3px 6px;border-radius:4px;white-space:nowrap;overflow:hidden;color:var(--body)}
+.nav.on{background:var(--nav-sel);color:var(--accent-fg);font-weight:600}
+.nav .c{font-size:11px;color:var(--fg);background:var(--badge);border-radius:8px;padding:0 5px}
+.lst{display:flex;flex-direction:column;min-width:0;background:var(--card)}
+.lhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 9px;background:var(--info-sub);color:var(--fg);font-size:11.5px}
+.lhead u{text-decoration:none;font-weight:600;color:var(--accent-fg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 6px;padding:6px 9px;border-top:1px solid var(--divider)}
+.row:first-child{border-top:0}
+.row.sel{background:var(--sel);box-shadow:inset 3px 0 var(--accent)}
+.row .who{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--fg)}
+.row.un .who{font-weight:700}
+.row .mk{display:inline-flex;color:var(--fg2)}
+.row .when{font-size:11px;color:var(--fg2);white-space:nowrap}
+.row .sub{grid-column:1/-1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--fg2)}
+.rdr{display:flex;flex-direction:column;gap:7px;background:var(--card);border-top:1px solid var(--border);padding:9px 10px}
+.rdr .s{font-size:14px;font-weight:600;color:var(--fg)}
+.mbar{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 8px;background:var(--info-sub);border:1px solid var(--accent-border);border-radius:6px;padding:7px 9px;color:var(--body)}
+.mbar svg.ic{margin-top:2px;color:var(--accent-fg)}
+.mbar .tx{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.mbar .tx b{color:var(--fg);font-weight:600}
+.mbar .bs{display:flex;flex-wrap:wrap;gap:5px}
+.mbar.col .bs{flex-basis:100%;padding-left:22px}
+.b{display:inline-block;border:1px solid var(--ctl-border);background:var(--ctl);border-radius:5px;padding:2px 9px;font-size:11.5px;color:var(--fg);white-space:nowrap}
+.b.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.menu{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:7px;box-shadow:var(--shadow);padding:4px;font-size:12px;color:var(--fg)}
+.menu>span{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 8px;border-radius:4px;white-space:pre-wrap}
+.menu .hd{font-size:11px;font-weight:600;color:var(--fg2)}
+.menu .on{background:var(--badge)}
+.menu .hr{height:1px;padding:0;margin:3px 0;background:var(--border);border-radius:0}
+.menu .key{font-size:11px;color:var(--fg2)}
+.menuwrap{display:block;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:7px}
+.cap{display:block;font-size:12px;color:var(--fg2);margin-top:7px}
+.desk{display:flex;flex-direction:column;align-items:flex-end;gap:7px;border-radius:7px;padding:12px;background:linear-gradient(135deg,#2B3A4A,#1B2530);font-size:12px;line-height:1.35}
+.toast{display:flex;flex-direction:column;gap:2px;width:100%;max-width:250px;background:#2B2B2B;color:#FFFFFF;border:1.5px solid #4A4A4A;border-radius:7px;padding:8px 10px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.toast .app{display:flex;align-items:center;gap:6px;font-size:11px;color:#D0D0D0}
+.logo{display:inline-block;flex:none;width:12px;height:12px;border-radius:3px;background:#1F7F8C}
+.toast b{font-weight:600}
+.toast .t2{color:#D0D0D0}
+.toast.off{background:transparent;box-shadow:none;border:1.5px dashed #9FB0C0;color:#E3E8EE}
+.toast.off .app,.toast.off .t2{color:#D5DBE2}
+.tray{display:flex;align-items:center;gap:6px;background:#14181C;color:#F1EFE9;border-radius:5px;padding:4px 8px;font-size:11.5px}
+.fig{border:1px solid var(--border);border-radius:10px;background:var(--card);padding:16px;display:flex;flex-direction:column;gap:10px}
+.fig .path{font-size:12.5px;color:var(--fg2)}
+.fig .ttl{font-size:17px;font-weight:600;color:var(--fg)}
+.fig .hint{font-size:13px;color:var(--fg2)}
+.mlist{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.mrow{display:flex;align-items:flex-start;gap:6px 10px;padding:9px 12px;border-top:1px solid var(--divider);font-size:13.5px}
+.mrow:first-child{border-top:0}
+.mrow svg.ic{width:16px;height:16px;margin-top:3px;color:var(--accent-fg)}
+.mrow .tx{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px}
+.mrow .tx b{color:var(--fg);font-weight:600}
+.mrow .tx span{font-size:12.5px;color:var(--fg2)}
+.mrow.gone .tx b,.mrow.gone svg.ic{color:var(--fg2)}
+.mrow .b{flex:none;font-size:12.5px;padding:3px 11px}
+.gcard{display:flex;flex-direction:column;gap:5px;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:8px 10px}
+.gcard b{color:var(--fg);font-weight:600}
+.gcard .tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{display:inline-block;font-size:11px;border-radius:9px;padding:1px 8px;border:1px solid var(--accent-border);background:var(--accent-sub);color:var(--accent-fg);white-space:nowrap}
+.tag.later{border-style:dashed;background:transparent;color:var(--fg2);border-color:var(--ctl-border)}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:9px 10px}
+.stack{display:flex;flex-direction:column;gap:7px;padding:9px 10px}
+
+/* picks */
+.picks{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
+#picksOut{margin:0;background:var(--hover);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font:14px/1.5 Consolas,'Cascadia Mono',monospace;color:var(--fg);white-space:pre-wrap;word-break:break-word}
+.btn{align-self:flex-start;background:var(--accent);color:var(--on-accent);border:0;border-radius:6px;padding:9px 16px;font:600 14px 'Segoe UI',system-ui,-apple-system,sans-serif;cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#copyStatus{font-size:13.5px;color:var(--ok);min-height:1.4em}
+@media (max-width:520px){h1{font-size:23px}body{padding-top:20px}}
+@media (prefers-reduced-motion:no-preference){.opt{transition:border-color .15s,box-shadow .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4 M3.5 3.5l17 17"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 20a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M9 12l5-5a2.5 2.5 0 0 1 3.5 3.5l-7 7a4.2 4.2 0 0 1-6-6l7-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Magpie for Windows · design MU1 · 26 Dec 2026 · queue Q52 · issue #61</span>
+  <h1>Mute a conversation or a sender for a while</h1>
+  <p class="lede">A mute stops the new-mail notification and its sound, and nothing else. The emails still arrive, stay unread and are found by search. There are five questions. The recommended card is selected already: click another card to change a pick, then copy your picks at the bottom and send them back.</p>
+  <span class="status">Design shown 26 Dec 2026 — waiting for your answer. Nothing is built.</span>
+</header>
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Question</th><th>Recommended</th></tr>
+    <tr><td class="n">1</td><td>How is a muted conversation marked, and where are all mutes listed?</td><td><b>A</b> — a crossed bell on its row, a bar in the reader, the list in Settings. B and C become two switches</td></tr>
+    <tr><td class="n">2</td><td>Which lengths does the Mute menu offer?</td><td><b>A</b> — 1 hour · 8 hours · 1 day · 1 week · Until I unmute · Pick date &amp; time…</td></tr>
+    <tr><td class="n">3</td><td>What does a mute silence?</td><td><b>A</b> — the new-mail notification and its sound, nothing else. B becomes a switch, off</td></tr>
+    <tr><td class="n">4</td><td>A sender mute and a conversation mute cover the same email. Which wins?</td><td><b>A</b> — quiet until the last one ends</td></tr>
+    <tr><td class="n">5</td><td>Sender priority and named sender groups, the other two parts of plan B5</td><td><b>A</b> — later, as piece 8 "Priority senders"; sender groups reuse the recipient groups of 24.0.0</td></tr>
+  </table></div>
+  <h3>Fixed by the issue — not options</h3>
+  <ul class="plain">
+    <li>A mute touches notifications only. It never deletes, archives, marks read or hides from search.</li>
+    <li>New emails keep arriving and showing as usual.</li>
+    <li>An active mute shows what it is on, when it ends, and which one wins when two overlap.</li>
+    <li>A mute that has run out stops muting, after a restart too.</li>
+    <li>Mutes are kept per account. The mutes of a removed account are kept and never widen to other accounts.</li>
+    <li>There is an Unmute. Tests prove the silencing and the running out.</li>
+    <li>It replaces the older idea of marking muted new emails read.</li>
+  </ul>
+</section>
+
+<!-- ============ Question 1 ============ -->
+<section data-q="1" aria-labelledby="h-q1">
+  <div class="qhead"><span class="qid">Question 1</span><h2 id="h-q1">How a muted conversation is marked, and where all mutes are listed</h2></div>
+  <p class="now"><b>Today:</b> nothing can be muted. The nearest thing is the rule action Skip notification, which is for good and has no mark.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-opt="A" aria-pressed="true">
+      <span class="ot"><span class="letter">A</span><span class="otitle">A mark on the row, a bar in the reader</span><span class="bd"><span class="rec">Recommended</span><span class="pick">Your pick</span></span></span>
+      <span class="mock">
+        <span class="tb"><span>Magpie</span></span>
+        <span class="pane">
+          <span class="sb"><span class="nav on"><span>Inbox</span><span class="c">3</span></span><span class="nav"><span>Snoozed</span></span><span class="nav"><span>Set aside</span></span><span class="nav"><span>Sent</span></span></span>
+          <span class="lst">
+            <span class="row sel un"><span class="who">Anita Rao</span><span class="mk" title="Muted until tomorrow 14:40"><svg class="ic" aria-label="Muted"><use href="#i-bell-off"/></svg></span><span class="when">14:32</span><span class="sub">Q3 vendor invoices</span></span>
+            <span class="row un"><span class="who">Northwind Travel</span><span class="mk"></span><span class="when">13:05</span><span class="sub">Your itinerary for Pune</span></span>
+            <span class="row"><span class="who">Ravi Menon</span><span class="mk"></span><span class="when">11:48</span><span class="sub">Lunch on Friday?</span></span>
+          </span>
+        </span>
+        <span class="rdr">
+          <span class="s">Q3 vendor invoices</span>
+          <span class="mbar"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg><span class="tx"><b>Muted until tomorrow 14:40</b><span>New emails here arrive without a notification. Nothing else changes.</span></span><span class="bs"><span class="b">Unmute</span></span></span>
+        </span>
+      </span>
+      <span class="pts">
+        <span>A crossed bell on the row; its tip says until when</span>
+        <span>The bar under the subject has <b>Unmute</b></span>
+        <span>Every mute in one list: Settings → Notifications → <b>Muted</b></span>
+        <span>You can see why an unread email came without a sound</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="letter">B</span><span class="otitle">A, plus Muted in the sidebar</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="mock">
+        <span class="tb"><span>Magpie</span></span>
+        <span class="pane">
+          <span class="sb"><span class="nav"><span>Inbox</span><span class="c">3</span></span><span class="nav"><span>Snoozed</span></span><span class="nav"><span>Set aside</span></span><span class="nav on"><span>Muted</span><span class="c">2</span></span><span class="nav"><span>Sent</span></span></span>
+          <span class="lst">
+            <span class="lhead"><span>1 sender is muted</span><u>Manage</u></span>
+            <span class="row un"><span class="who">Anita Rao</span><span class="mk"><svg class="ic" aria-label="Muted"><use href="#i-bell-off"/></svg></span><span class="when">14:32</span><span class="sub">Q3 vendor invoices</span></span>
+            <span class="row"><span class="who">Meera, Ravi, you</span><span class="mk"><svg class="ic" aria-label="Muted"><use href="#i-bell-off"/></svg></span><span class="when">Fri</span><span class="sub">Offsite planning — rooms</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="pts">
+        <span>Everything in A</span>
+        <span><b>Muted</b> under Set aside lists the muted conversations, with a count</span>
+        <span>Muted mail has not left the Inbox, so it shows in two places</span>
+        <span>If you pick A, this is a switch that starts off</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="C" aria-pressed="false">
+      <span class="ot"><span class="letter">C</span><span class="otitle">Nothing on the row</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="mock">
+        <span class="tb"><span>Magpie</span></span>
+        <span class="pane nosb">
+          <span class="lst">
+            <span class="row sel un"><span class="who">Anita Rao</span><span class="mk"></span><span class="when">14:32</span><span class="sub">Q3 vendor invoices</span></span>
+            <span class="row un"><span class="who">Northwind Travel</span><span class="mk"></span><span class="when">13:05</span><span class="sub">Your itinerary for Pune</span></span>
+          </span>
+        </span>
+        <span class="rdr">
+          <span class="s">Q3 vendor invoices</span>
+          <span class="mbar"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg><span class="tx"><b>Muted until tomorrow 14:40</b><span>New emails here arrive without a notification. Nothing else changes.</span></span><span class="bs"><span class="b">Unmute</span></span></span>
+        </span>
+      </span>
+      <span class="pts">
+        <span>The list looks exactly as it does today</span>
+        <span>Only the bar in the reader and the list in Settings say "muted"</span>
+        <span>An email that came silently looks like any other until you open it</span>
+        <span>If you pick A, this is the row-mark switch turned off</span>
+      </span>
+    </button>
+  </div>
+  <div class="fig" aria-label="Picture of the Muted list in Settings, the same in every option">
+    <span class="path">In every option · Settings › Notifications</span>
+    <span class="ttl">Muted</span>
+    <span class="hint">A mute only stops the new-mail notification and its sound. The emails still arrive, stay unread and can be found by search.</span>
+    <div class="mlist">
+      <div class="mrow"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tx"><b>Q3 vendor invoices</b><span>Conversation · you@example.com · until tomorrow 14:40</span><span>Also covered by the mute on Anita Rao, which ends later.</span></span><span class="b">Unmute</span></div>
+      <div class="mrow"><svg class="ic" aria-hidden="true"><use href="#i-person"/></svg><span class="tx"><b>Anita Rao &lt;anita@northwind.example&gt;</b><span>Sender · you@example.com · until 2 Jan, 14:40</span></span><span class="b">Unmute</span></div>
+      <div class="mrow"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tx"><b>Offsite planning — rooms</b><span>Conversation · work@example.org · until you unmute it</span></span><span class="b">Unmute</span></div>
+      <div class="mrow gone"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="tx"><b>Weekly numbers</b><span>Conversation · old@example.net, account removed · until you unmute it</span></span><span class="b">Remove</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Question 2 ============ -->
+<section data-q="2" aria-labelledby="h-q2">
+  <div class="qhead"><span class="qid">Question 2</span><h2 id="h-q2">The lengths the Mute menu offers</h2></div>
+  <p class="now"><b>In every option:</b> the menu opens from the <b>Mute</b> button, the key <b>M</b> and right-click. Each line says when the mute ends. The times shown are for Saturday 26 Dec 2026, 14:40. "Pick date &amp; time…" opens the dialog Snooze uses.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-opt="A" aria-pressed="true">
+      <span class="ot"><span class="letter">A</span><span class="otitle">From now: an hour to a week, or until I unmute</span><span class="bd"><span class="rec">Recommended</span><span class="pick">Your pick</span></span></span>
+      <span class="menuwrap"><span class="menu">
+        <span class="hd">Mute this conversation</span>
+        <span>1 hour  ·  until today 15:40</span>
+        <span>8 hours  ·  until today 22:40</span>
+        <span class="on">1 day  ·  until tomorrow 14:40</span>
+        <span>1 week  ·  until 2 Jan, 14:40</span>
+        <span>Until I unmute</span>
+        <span>Pick date &amp; time…</span>
+        <span class="hr"></span>
+        <span><span>Mute Anita Rao</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <span class="hr"></span>
+        <span>Muted conversations and senders…</span>
+      </span></span>
+      <span class="pts">
+        <span>Answers "leave me alone for how long"</span>
+        <span>The same six lines at any hour of any day</span>
+        <span>8 hours is a working day, or a night</span>
+        <span>"Mute Anita Rao" opens the same six lines for the sender</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="letter">B</span><span class="otitle">The times Snooze offers</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="menuwrap"><span class="menu">
+        <span class="hd">Mute this conversation</span>
+        <span>Later today  ·  today 17:30</span>
+        <span>This evening  ·  today 18:00</span>
+        <span>Tomorrow  ·  tomorrow 08:00</span>
+        <span>Next week  ·  Mon 08:00</span>
+        <span>Until I unmute</span>
+        <span>Pick date &amp; time…</span>
+      </span><span class="cap">On this Saturday afternoon there is no "This weekend" line.</span></span>
+      <span class="pts">
+        <span>One set of words for Snooze, Remind and Mute</span>
+        <span>The lines change with the hour and the day</span>
+        <span>A mute until "tomorrow 08:00" ends just as the working day starts</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="C" aria-pressed="false">
+      <span class="ot"><span class="letter">C</span><span class="otitle">Always timed: no "Until I unmute"</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="menuwrap"><span class="menu">
+        <span class="hd">Mute this conversation</span>
+        <span>1 hour  ·  until today 15:40</span>
+        <span>8 hours  ·  until today 22:40</span>
+        <span>1 day  ·  until tomorrow 14:40</span>
+        <span>1 week  ·  until 2 Jan, 14:40</span>
+        <span>30 days  ·  until 25 Jan, 14:40</span>
+        <span>Pick date &amp; time…</span>
+      </span></span>
+      <span class="pts">
+        <span>Every mute ends by itself; nothing stays muted for good</span>
+        <span>Closest to the issue's word "timed"</span>
+        <span>A conversation you never want to hear about must be muted again every month</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<!-- ============ Question 3 ============ -->
+<section data-q="3" aria-labelledby="h-q3">
+  <div class="qhead"><span class="qid">Question 3</span><h2 id="h-q3">What a mute silences</h2></div>
+  <p class="now"><b>Today</b> Magpie has these pop-ups: a new email (with a sound), <b>Follow up</b> when a reminder is due, <b>Back from snooze</b>, an event starts soon, Couldn't send, and Magpie updated. The pictures show a muted conversation that gets a new email, and later its reminder comes due. A dashed box is a pop-up that does not appear.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-opt="A" aria-pressed="true">
+      <span class="ot"><span class="letter">A</span><span class="otitle">The new-mail notification and its sound</span><span class="bd"><span class="rec">Recommended</span><span class="pick">Your pick</span></span></span>
+      <span class="desk">
+        <span class="toast off"><span class="app"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg>No pop-up, no sound</span><b>Anita Rao</b><span class="t2">Re: Q3 vendor invoices</span></span>
+        <span class="toast"><span class="app"><span class="logo"></span>Magpie</span><b>Follow up</b><span class="t2">Q3 vendor invoices</span></span>
+      </span>
+      <span class="pts">
+        <span>Exactly the issue's words: "notifications only"</span>
+        <span>A reminder or a snooze you set yourself still tells you</span>
+        <span>Unread numbers stay as they are</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="letter">B</span><span class="otitle">Also its reminders and snoozes</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="desk">
+        <span class="toast off"><span class="app"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg>No pop-up, no sound</span><b>Anita Rao</b><span class="t2">Re: Q3 vendor invoices</span></span>
+        <span class="toast off"><span class="app"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg>No pop-up</span><b>Follow up</b><span class="t2">Q3 vendor invoices</span></span>
+      </span>
+      <span class="pts">
+        <span>No pop-up of any kind for a muted conversation</span>
+        <span>It still comes back to the top of the Inbox</span>
+        <span>You can miss a reminder you set yourself</span>
+        <span>If you pick A, this is a switch that starts off</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="C" aria-pressed="false">
+      <span class="ot"><span class="letter">C</span><span class="otitle">B, and out of the icon's unread number</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="desk">
+        <span class="toast off"><span class="app"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg>No pop-up, no sound</span><b>Anita Rao</b><span class="t2">Re: Q3 vendor invoices</span></span>
+        <span class="tray"><span class="logo"></span>Icon tip: Magpie — 2 unread</span>
+        <span class="tray">Beside Inbox in the sidebar: 3</span>
+      </span>
+      <span class="pts">
+        <span>The tip of the notification-area icon leaves muted emails out</span>
+        <span>That number then differs from the one beside Inbox</span>
+        <span>It changes how unread mail is counted, which the issue rules out</span>
+      </span>
+    </button>
+  </div>
+  <p class="now">Never muted in any option: an event starts soon, Couldn't send, Magpie updated. Magpie has no badge on the taskbar button today, so there is none to change.</p>
+</section>
+
+<!-- ============ Question 4 ============ -->
+<section data-q="4" aria-labelledby="h-q4">
+  <div class="qhead"><span class="qid">Question 4</span><h2 id="h-q4">A sender mute and a conversation mute cover the same email</h2></div>
+  <p class="now"><b>The case:</b> this conversation is muted until tomorrow 14:40, and its sender, Anita Rao, is muted until 2 Jan, 14:40. The issue asks that Magpie shows which one wins. The pictures show the bar in the reader.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-opt="A" aria-pressed="true">
+      <span class="ot"><span class="letter">A</span><span class="otitle">Quiet until the last one ends</span><span class="bd"><span class="rec">Recommended</span><span class="pick">Your pick</span></span></span>
+      <span class="mock"><span class="rdr" style="border-top:0">
+        <span class="s">Q3 vendor invoices</span>
+        <span class="mbar col"><svg class="ic" aria-hidden="true"><use href="#i-bell-off"/></svg><span class="tx"><b>Muted until 2 Jan, 14:40</b><span>Two mutes cover this conversation. The one on Anita Rao ends last, so it decides. This conversation's own mute ends tomorrow 14:40.</span></span><span class="bs"><span class="b">Unmute conversation</span><span class="b">Unmute Anita Rao</span></span></span>
+      </span></span>
+      <span class="pts">
+        <span>An email is announced only when no mute covers it</span>
+        <span>The mute that ends last decides and is shown first</span>
+        <span>"Until I unmute" ends last of all</span>
+        <span>Unmuting one leaves the other</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="letter">B</span><span class="otitle">The conversation decides</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="mock"><span class="rdr" style="border-top:0">
+        <span class="s">Q3 vendor invoices</span>
+        <span class="mbar col"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="tx"><b>You are told about this conversation</b><span>Anita Rao is muted until 2 Jan, 14:40. This conversation is set to Always tell me, and that comes first.</span></span><span class="bs"><span class="b">Stop telling me</span><span class="b">Unmute Anita Rao</span></span></span>
+      </span></span>
+      <span class="pts">
+        <span>A conversation can also be set to <b>Always tell me</b></span>
+        <span>That beats a mute on its sender</span>
+        <span>A third state, with its own mark and its own lines in the list</span>
+        <span>Can be added later on top of A</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<!-- ============ Question 5 ============ -->
+<section data-q="5" aria-labelledby="h-q5">
+  <div class="qhead"><span class="qid">Question 5</span><h2 id="h-q5">Sender priority and named sender groups</h2></div>
+  <p class="now"><b>Issue #61</b> names three things from plan B5: sender priority, named sender groups, and timed mute. MU1 designs the mute. The roadmap's list for #77 puts "Mute a conversation" first and "Priority senders" eighth. Named groups of people exist since 24.0.0 as recipient groups, for writing to.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-opt="A" aria-pressed="true">
+      <span class="ot"><span class="letter">A</span><span class="otitle">Later, and reuse the groups there are</span><span class="bd"><span class="rec">Recommended</span><span class="pick">Your pick</span></span></span>
+      <span class="mock">
+        <span class="steps"><span class="tag">1 · Mute — this design</span><span class="tag later">2 to 7</span><span class="tag later">8 · Priority senders — own design</span></span>
+        <span class="stack" style="padding-top:0"><span class="gcard"><b>Vendors · 4 people</b><span class="tags"><span class="tag">Write to them · since 24.0.0</span><span class="tag later">Hear from them · piece 8</span></span></span></span>
+      </span>
+      <span class="pts">
+        <span>Mute ships small and soon</span>
+        <span>One list of named groups, for writing to and for hearing from</span>
+        <span>Issue #61 stays open for piece 8, or is split</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="B" aria-pressed="false">
+      <span class="ot"><span class="letter">B</span><span class="otitle">Later, with a separate list of sender groups</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="mock">
+        <span class="stack">
+          <span class="gcard"><b>Recipient groups</b><span class="tags"><span class="tag">Vendors · 4 people</span></span></span>
+          <span class="gcard"><b>Sender groups</b><span class="tags"><span class="tag later">Banks and shops · 6 senders</span></span></span>
+        </span>
+      </span>
+      <span class="pts">
+        <span>A sender group can hold shops and banks you never write to</span>
+        <span>Two lists of named groups that look alike</span>
+        <span>Still its own design, as piece 8</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-opt="C" aria-pressed="false">
+      <span class="ot"><span class="letter">C</span><span class="otitle">Now: one bigger design</span><span class="bd"><span class="pick">Your pick</span></span></span>
+      <span class="menuwrap"><span class="menu">
+        <span class="hd">MU1 revision 2 would add</span>
+        <span>Priority sender</span>
+        <span><span>Mute a group</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        <span>Sender groups…</span>
+      </span><span class="cap">Nothing is built until revision 2 is approved.</span></span>
+      <span class="pts">
+        <span>Issue #61 is finished in one release</span>
+        <span>A much bigger design and release</span>
+        <span>"Priority" touches the Inbox order, Important and the notification rules</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-how">
+  <h2 id="h-how">How it behaves</h2>
+  <p class="now">For the recommended picks. The written design, <code>docs/designs/MU1-mute.md</code>, has all 25 lines with the place of each in the code.</p>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>What happens</th><th>Words on screen</th></tr>
+    <tr><td class="n">1</td><td>Mute a conversation: the toolbar button (in ⋯ More until you switch it on), the key M, right-click, a row button, the subject card</td><td><b>Mute</b> · "Mute this conversation" · the six lengths</td></tr>
+    <tr><td class="n">2</td><td>Mute a sender: one more line in the same menu, and a line on the address card. For this account only</td><td>"Mute Anita Rao ▸" · "Every email from anita@northwind.example"</td></tr>
+    <tr><td class="n">3</td><td>After muting, a toast with Undo</td><td>"Muted until tomorrow 14:40" · <b>Undo</b></td></tr>
+    <tr><td class="n">4</td><td>A new email in a muted conversation, or from a muted sender: it is downloaded, runs through the rules, shows unread at the top of the Inbox, is counted and is found by search. Only the pop-up and its sound do not happen</td><td>None</td></tr>
+    <tr><td class="n">5</td><td>The mark on the row and the bar in the reader</td><td>Tip "Muted until tomorrow 14:40" · bar "New emails here arrive without a notification. Nothing else changes." · <b>Unmute</b></td></tr>
+    <tr><td class="n">6</td><td>Unmute: the bar, the first line of the Mute menu, the list in Settings, Ctrl+K. Emails that came while muted are not announced afterwards</td><td>"Unmute this conversation" · "Unmuted" · <b>Undo</b></td></tr>
+    <tr><td class="n">7</td><td>A mute ends by itself at its time. It is checked when an email would be announced, so it holds right after a restart too. The mark and the bar go within 30 seconds</td><td>None</td></tr>
+    <tr><td class="n">8</td><td>Per account: the same person writing to another of your accounts is announced there</td><td>The account's address on every line of the list</td></tr>
+    <tr><td class="n">9</td><td>A removed account: its mutes stay, tied to its address, and never apply to another account. Add the address again and they apply again</td><td>"account removed" · <b>Remove</b></td></tr>
+    <tr><td class="n">10</td><td>Gmail's copies: a conversation has one key on every copy, so one mute covers it in every folder</td><td>None</td></tr>
+    <tr><td class="n">11</td><td>Rules, the Gatekeeper and "Only for mail from people" come first and are not changed. A mute is one more reason to stay quiet, never a reason to announce</td><td>None</td></tr>
+    <tr><td class="n">12</td><td>Trash and Spam: no Mute there. Drafts: a draft cannot be muted</td><td>None</td></tr>
+    <tr><td class="n">13</td><td>Offline: Mute and Unmute work. Nothing is sent to the mail server</td><td>None</td></tr>
+    <tr><td class="n">14</td><td>Privacy: a mute is a row in the mail store on this PC. Nothing goes to the mail server, to Gmail's own Mute, into the accounts copy or into a settings backup</td><td>None</td></tr>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-cn">
+  <h2 id="h-cn">Connections</h2>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr>
+    <tr><td class="n">1</td><td>New message</td><td class="no">No</td><td>Writing a new email changes no mute. An email to a muted sender is sent as usual; the answer stays quiet until the mute ends</td></tr>
+    <tr><td class="n">2</td><td>Reply</td><td class="no">No</td><td>Replying in a muted conversation does not unmute it. The compose window shows nothing about mutes</td></tr>
+    <tr><td class="n">3</td><td>Reply all</td><td class="no">No</td><td>As Reply</td></tr>
+    <tr><td class="n">4</td><td>Forward</td><td class="no">No</td><td>As Reply: forwarding does not mute or unmute anything</td></tr>
+    <tr><td class="n">5</td><td>Drafts</td><td class="no">No</td><td>A draft receives no email, so there is nothing to mute. Its right-click menu stays Open draft · Delete draft</td></tr>
+    <tr><td class="n">6</td><td>The email window</td><td class="yes">Yes</td><td>The same Mute button (or its line in ⋯ More), the same bar under the subject with Unmute, the key M. It redraws when a mute starts or ends</td></tr>
+    <tr><td class="n">7</td><td>Right-click on an email</td><td class="yes">Yes</td><td>"Mute ▸" with the six lengths, the sender line and "Muted conversations and senders…"; "Unmute this conversation" when it is muted. Not in Trash or Spam</td></tr>
+    <tr><td class="n">8</td><td>The bar of ticked emails</td><td class="yes">Yes</td><td><b>Mute ▾</b>: the same lengths for every ticked conversation, and Unmute. Hidden in Trash and Spam. It mutes conversations, never senders</td></tr>
+    <tr><td class="n">9</td><td>Ctrl+K</td><td class="yes">Yes</td><td>Mute conversation (M) · Unmute conversation · Mute this sender · Muted conversations and senders</td></tr>
+    <tr><td class="n">10</td><td>Settings</td><td class="yes">Yes</td><td>Settings → Notifications: the Muted list with Unmute, and three switches. Four lines in Settings search. M on the Keyboard shortcuts page. Mute in the lists of toolbar buttons and row buttons</td></tr>
+    <tr><td class="n">11</td><td>Mac</td><td class="no">No</td><td>The Mac app shows no notification today, so there is nothing to mute. The rule is in the shared code, so it holds on the Mac from the day the Mac gets notifications</td></tr>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-set">
+  <h2 id="h-set">Settings it adds</h2>
+  <div class="tscroll"><table>
+    <tr><th class="n">SrNo.</th><th>Name as shown</th><th>Where</th><th>Default</th></tr>
+    <tr><td class="n">1</td><td><b>Muted</b> — the list of every muted conversation and sender, with Unmute</td><td>Settings → Notifications</td><td>Empty</td></tr>
+    <tr><td class="n">2</td><td><b>Mark muted emails in the list</b> — "A crossed bell on the row of a muted conversation or sender."</td><td>Settings → Notifications</td><td>On (Off if you pick 1-C)</td></tr>
+    <tr><td class="n">3</td><td><b>Show Muted in the sidebar</b> — "The muted conversations in one list, with their count, under Set aside."</td><td>Settings → Notifications</td><td>Off (On if you pick 1-B)</td></tr>
+    <tr><td class="n">4</td><td><b>A mute also keeps reminders and snoozes quiet</b> — "No Follow up or Back from snooze notification for a muted conversation. It still comes back to the top of the Inbox."</td><td>Settings → Notifications</td><td>Off (On if you pick 3-B)</td></tr>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-out">
+  <h2 id="h-out">Left out of the first build</h2>
+  <ol class="plain">
+    <li>Sender priority and named sender groups, and muting a whole group (question 5).</li>
+    <li>Muting a whole domain or a mailing list. "Only for mail from people" already keeps newsletters quiet.</li>
+    <li>Muting a sender in every account with one click. The issue wants mutes per account.</li>
+    <li>"Always tell me" on one conversation of a muted sender (question 4, option B).</li>
+    <li>A Mute button on the notification itself. Today's notification has no buttons; that is issue #64.</li>
+    <li>Pausing every notification for a while. Windows has its own Do not disturb.</li>
+    <li>A summary when a mute ends. The emails are in the Inbox, unread, with their mark.</li>
+    <li>Mutes travelling to another PC or into a settings backup. They stay on this PC.</li>
+    <li>Following Gmail's own Mute, which keeps a conversation out of the Inbox. Magpie's never moves mail.</li>
+    <li>The Mac. It shows no notification yet.</li>
+  </ol>
+</section>
+
+<section aria-labelledby="h-doubt">
+  <h2 id="h-doubt">Doubts</h2>
+  <ol class="plain">
+    <li>The text of plan B5 (7 Oct 2026) is not in the repository. This design is made from the three paragraphs of issue #61. If the plan fixed the lengths, the words or the overlap rule, say so.</li>
+    <li>Nobody ran Magpie for this design. How the notification works today was read from the code, not tried. The Mac app has never been run by anyone.</li>
+    <li>Queue item 52 has no row in the roadmap's queue table (it goes from 51 to 53). The row still has to be added.</li>
+    <li>Follow up, Back from snooze and event pop-ups show even when "Show a notification for new mail" is off. That is how the code reads today. MU1 does not change it.</li>
+    <li>In Gmail the word "Mute" means the conversation skips the Inbox. Here it never moves mail; the bar says "Nothing else changes." Another word would be "Quiet".</li>
+    <li>A sender is one exact address. Another address of the same person is another sender. A conversation whose subject is changed becomes a new one in Gmail, and that one is not muted.</li>
+    <li>Windows can hold notifications back too. That is outside Magpie; both apply.</li>
+    <li>No new permission, cost, licence or library. Nothing leaves this PC.</li>
+  </ol>
+</section>
+
+<section aria-labelledby="h-picks">
+  <h2 id="h-picks">Your picks</h2>
+  <div class="picks">
+    <pre id="picksOut">MU1 approved: 1-A, 2-A, 3-A, 4-A, 5-A</pre>
+    <button class="btn" id="copyBtn" type="button">Copy my picks</button>
+    <span id="copyStatus" role="status" aria-live="polite"></span>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+  var picks={"1":"A","2":"A","3":"A","4":"A","5":"A"};
+  var out=document.getElementById("picksOut"),st=document.getElementById("copyStatus");
+  function card(q,o){return document.querySelector('section[data-q="'+q+'"] .opt[data-opt="'+o+'"]');}
+  try{
+    var saved=JSON.parse(localStorage.getItem("mu1-picks")||"null");
+    if(saved)for(var k in picks)if(typeof saved[k]==="string"&&card(k,saved[k]))picks[k]=saved[k];
+  }catch(e){}
+  function save(){try{localStorage.setItem("mu1-picks",JSON.stringify(picks));}catch(e){}}
+  function render(){
+    var parts=[];
+    for(var q in picks){
+      var all=document.querySelectorAll('section[data-q="'+q+'"] .opt');
+      for(var i=0;i<all.length;i++)all[i].setAttribute("aria-pressed",all[i].getAttribute("data-opt")===picks[q]?"true":"false");
+      parts.push(q+"-"+picks[q]);
+    }
+    out.textContent="MU1 approved: "+parts.join(", ");
+  }
+  var cards=document.querySelectorAll("section[data-q] .opt");
+  for(var i=0;i<cards.length;i++)cards[i].addEventListener("click",function(){
+    picks[this.closest("section").getAttribute("data-q")]=this.getAttribute("data-opt");
+    st.textContent="";save();render();
+  });
+  function selectText(){
+    try{var r=document.createRange();r.selectNodeContents(out);var s=window.getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}
+    st.textContent="Selected. Press Ctrl+C to copy.";
+  }
+  document.getElementById("copyBtn").addEventListener("click",function(){
+    try{navigator.clipboard.writeText(out.textContent).then(function(){st.textContent="Copied.";},selectText);}
+    catch(e){selectText();}
+  });
+  render();
+})();
+</script>
+</body>
+</html>
