@@ -9,7 +9,7 @@ Canvas: `docs/designs/FC1-search-chips.html` (the same options with pictures). S
 | SrNo. | Question | Options | Recommended |
 |---|---|---|---|
 | 1 | **Q59** — where the filters live. SW1's own question, same letters | **a** chips always under the search box · **b** filters as tokens inside the box · **c** chips only while searching | **a** (as on SW1) |
-| 2 | **Add-on S** (new since SW1) — with a or c: is the other one a setting? | **+S** yes · no | **+S** — your rule of 6 Dec 2026: "the recommended option is the default, the other options are settings" |
+| 2 | **Add-on S** (new since SW1) — with a or c: is the other one a setting? | **+S** yes · no | **+S** — the way your approvals of 6 and 10 Dec 2026 were built: "the recommended option is the default, the other options are settings" (the roadmap's words for them, queue items 106–113) |
 | 3 | **U** (new since SW1) — the **Unread** button. It is in Magpie today, SW1's page did not show it, and it works differently from the other buttons | **a** stays where it is and as it is, and also lights when you type `is:unread` · **b** moves into the chip row, works as today · **c** moves into the row and writes `is:unread` like the other chips (SW1's words taken literally) | **a** |
 
 Your answer, in SW1's form: `FC1 approved: Q59-a+S, U-a`
@@ -40,7 +40,7 @@ Read in the code of this branch (`main`, 27.1.0).
 | 5 | `to:` and `with:` also look in Bcc | `SearchQuery.ToSql` (`bcc_list`) | 19.0.0 (14 Nov 2026) |
 | 6 | **Not there:** a word for the account, and a date word that moves with the calendar ("the last 7 days") | `SearchQuery.Parse` has neither | — |
 | 7 | Where a search looks. **In the Inbox, any word searches every folder of every account, except Trash and Spam. In every other list it narrows that list only** | `MainViewModel.QueryFor` (`search != null && nav.Kind == NavKind.Inbox ? _e.AllMailFolderIds() : FolderIdsFor(nav)`); `MailEngine.AllMailFolderIds` (synced folders, not Trash, not Spam). The Mac the same: `macOS/Magpie.Mac/ViewModels/MainViewModel.cs` `FolderIdsFor(nav, searching)` | `SearchEverywhere` is named for design HM1 (3.0.0) |
-| 8 | Quick button 1: **Unread**, right of the folder name, above the search box. A switch on the list, **not** a search word: it never widens the Inbox to every folder | `MainWindow.xaml` (ToggleButton, style `Button.Chip`, tip "Show unread conversations only"); `MainViewModel.UnreadOnly` → `ListQuery.UnreadOnly` | In the oldest commit of this clone (7 Oct 2026, before 5.0.0). CHANGELOG.md does not name it |
+| 8 | Quick button 1: **Unread**, right of the folder name, above the search box. A switch on the list, **not** a search word: it never widens the Inbox to every folder | `MainWindow.xaml` (ToggleButton, style `Button.Chip`, tip "Show unread conversations only"); `MainViewModel.UnreadOnly` → `ListQuery.UnreadOnly` | In the oldest commit of this clone (7 Oct 2026, before 5.0.0). CHANGELOG.md does not say when it came; it names the button once, in 19.0.0 |
 | 9 | Quick button 2: **Attachments**, under the search box. Adds `has:attachment` to the box, once. It cannot take the word out again | `MainWindow.xaml` (Tag `has:attachment`); `MainWindow.Productivity.cs` `OnSearchFilter` | 7.0.0 (8 Oct 2026); its style was fixed in 7.0.1 |
 | 10 | Quick button 3: **Pinned** — adds `is:pinned` the same way | same | 7.0.0 |
 | 11 | Quick button 4: **Save view…** — opens "Save a mail view" with the words in the box | `MainWindow.Productivity.cs` `OnSaveSearch` → `EditWorkspaceView` → `windows/Magpie.App/Views/InboxViewDialog.cs` | 7.0.0 |
@@ -72,7 +72,7 @@ CHANGELOG.md has 14.0.0 on 3 Nov 2026 (SW1's own pictures say "14.0.0") and 27.1
 | 7 | Save an email as a file: **Save** on the bar of ticked emails, Ctrl+S | 25.0.0 (6 Dec 2026) | Two "Save" near the list now: **Save** (files) and **Save view…** (a view). The words stay different |
 | 8 | Drag to reorder | 25.0.0 | Could put the chips in your own order one day. Left out |
 | 9 | Add an account by signing in first | 27.0.0 (13 Dec 2026) | A second account is easier to add → the Account chip matters more |
-| 10 | Rule CN1; "the recommended option is the default, the other options are settings" | 6 Dec 2026 | Section 6; add-on S |
+| 10 | Rule CN1 (the connections table). And how the option boards were built after your "Build" of 6 Dec and "All approved" of 10 Dec 2026: "the recommended option is the default, the other options are settings" — the words of `docs/ROADMAP-1.2.0.md` for queue items 106–113, not a rule you wrote down | 6 Dec 2026 | Section 6; add-on S |
 | 11 | `docs/FEATURES.md` is built into the app and checked by CI | 18.0.0 (9 Nov 2026) | A row is needed (section 10) |
 | 12 | Smoke tests that build the real main window and read its named parts (`PersonListSmoke`, `AutoDeletedSmoke`, `EmailWindowSmoke`) | 19.0.0–21.0.0 | **Easier** to check the chip row on CI |
 
@@ -214,7 +214,7 @@ Only with add-on S. Without it: none.
 | 5 | The row costs list space | One line more than today at the usual width, two at the narrowest. The setting "Only while searching" gives it back |
 | 6 | Today's gaps the chips do not close | Drafts on this PC are not searched. A search does nothing in Scheduled. Unread has no effect in Follow up. A saved view cannot keep "only this folder" |
 | 7 | Dates typed by hand | `before:` means before that day, so the chip shows the day before as the last one. A date typed as 04/10/2026 is read by Windows' own date order, as today. The chips always write year-month-day |
-| 8 | Ctrl+Shift+F | Free inside Magpie's main window (read in `MainWindow.xaml.cs`). Not checked against other programs on your PC that may take it first |
+| 8 | Ctrl+Shift+F | Free inside Magpie's main window (read in `MainWindow.xaml.cs`). The email window does nothing on it (`Views/ThreadWindow.cs`), and no line of the Ctrl+K list has it. In a compose window it opens Find, like Ctrl+F, while the cursor is in the text (`EditorPage.cs`) — the chips do not reach there. On the Mac ⇧⌘F is **Forward** (`MacMenus.cs`), so chips there would need another key. Not checked against other programs on your PC that may take it first |
 | 9 | Option b | I could not judge the work from a real try. A text box with pills is where WPF is weakest; expect it to take longer than a and c together |
 | 10 | The brief for this check said Magpie was at "20.x" on 3 Nov 2026 | CHANGELOG.md and SW1's own pictures say 14.0.0. This design uses 14.0.0 |
 | 11 | Outside permissions, costs, licences | None. No new library, no service, nothing to enable at Google or Microsoft |
