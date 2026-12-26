@@ -159,14 +159,14 @@ For the looks as built in 27.1.0.
 | SrNo. | Place | What happens today | Reason, and where it is in the code |
 |---|---|---|---|
 | 1 | New message | Nothing | A new email has no timer. The compose window has no code for deletion dates (`Views/Compose*`, `ViewModels/Compose*`) |
-| 2 | Reply | Nothing in the compose window. The email you reply to keeps its date in the list and the reading pane | Your reply goes to Sent, and Sent never gets a timer (`MailEngine.PastFolders`) |
+| 2 | Reply | Nothing in the compose window. The email you reply to keeps its date in the list and the reading pane | Your reply goes to Sent, and Sent never gets a timer: new mail gets one only when it arrives in the Inbox (`MailEngine.TagArrivals`), and a rule covers the emails already here in every folder except Trash, Spam, Sent and Drafts (`MailEngine.PastFolders`) |
 | 3 | Reply all | As Reply | As Reply |
 | 4 | Forward | As Reply. The date is not copied into the forwarded text | The forwarded block has From, Date, Subject, To, Cc and the text (`Composer.ForwardBlock`) |
-| 5 | Drafts | Nothing | Drafts folders never get a timer (`MailEngine.PastFolders`); a draft on this PC is a row without a date |
+| 5 | Drafts | Nothing | Drafts folders never get a timer (as Sent, row 2); a draft on this PC is a row without a date |
 | 6 | The email window | R1, R2 with its card, and R3 show, and follow Settings at once. H1–H3 and L1–L4 are not there | That window has no list. `Views/ThreadWindow.cs`, `Views/ReaderHeadView.xaml` |
 | 7 | Right-click on an email | No line about the date itself. Under **Delete emails from…**, **Keep this one (no auto-delete)** shows when the picked conversation has a timer, then **Manage auto-delete rules** — the same in every look | `MainWindow.OnListMenuOpened`, `ReaderActions.DeleteMenu` |
-| 8 | The bar of ticked emails | Nothing. Ticked rows keep their look; the bar has no button about dates or keeping | DD1 is about one email at a time. In the **Deleting soon** list, **Keep all** takes the timer off all of them (design AD4, `MainWindow.xaml`) |
-| 9 | Ctrl+K | Nothing. No command is about deletion dates | `MainWindow.Productivity.cs`. "Settings" opens Settings, and the search there finds "Deletion dates" |
+| 8 | The bar of ticked emails | No button about dates, and no "Keep". Ticked rows keep their look. **Pin** on the bar does keep the ticked emails: a pinned email is never auto-deleted and shows no date (finding 7) | DD1 is about one email at a time. In the **Deleting soon** list, **Keep all** takes the timer off all of them (design AD4, `MainWindow.xaml`) |
+| 9 | Ctrl+K | No command shows a date or changes the look. "Go to Deleting soon" opens the list of emails due within 7 days; it is there while the sidebar has that line (a rule exists, or something is due) | `MainWindow.Productivity.cs` (one "Go to …" for every line of the sidebar). "Settings" opens Settings, and the search there finds "Deletion dates" |
 | 10 | Settings | Settings → Appearance → Deletion dates: three lists, ten choices, Apply | Section 3.2, "The setting" |
 | 11 | Mac | Not there | Auto-delete is not on the Mac yet (section 3.2) |
 
