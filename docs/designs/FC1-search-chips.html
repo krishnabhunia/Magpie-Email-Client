@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FC1 — Search filter chips · Magpie Mail</title>
+<meta name="claude:search" content="Design FC1 for Magpie Mail: filter chips under the search box for From, To, Has attachment, Date, Account and Pinned. It is the Q59 part of design SW1 of 3 Nov 2026, checked again against the code on 26 Dec 2026. Three things to choose: where the filters live, whether the other placing becomes a setting, and what happens to the Unread button. Nothing is built yet.">
+<style>
+:root{
+  --bg:#F7F6F2; --card:#FFFFFF; --side:#EDEBE5; --border:#DCD8CF; --divider:#ECE9E2; --head:#F2F0EB;
+  --fg:#14181C; --body:#23282E; --fg2:#5A6068;
+  --accent:#14606E; --accent-sub:#DFE9E9; --accent-border:#9FC3C8; --accent-tint:#F9FDF9; --accent-fg:#14606E;
+  --ctl:#FFFFFF; --ctl-border:#C9C4B9; --sel:#E1ECEC;
+  --ok:#1B6B2E; --ok-sub:#E3F1E6; --warn:#8A5300; --warn-sub:#FDF1DC;
+  --on-accent:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --card:#1E2328; --side:#15191D; --border:#2C3238; --divider:#22272C; --head:#181C20;
+    --fg:#E8E6E1; --body:#D9D6D0; --fg2:#9AA1A8;
+    --accent:#1F7F8C; --accent-sub:#1B2A2E; --accent-border:#2F5A61; --accent-tint:#172226; --accent-fg:#6CC3CF;
+    --ctl:#1E2328; --ctl-border:#3A4148; --sel:#1B2A2E;
+    --ok:#5CC27A; --ok-sub:#1C3324; --warn:#E0A04A; --warn-sub:#3A2E1A;
+    --on-accent:#FFFFFF;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1140px;margin:0 auto;padding:28px 24px 56px}
+h1,h2,h3{color:var(--fg);margin:0;line-height:1.25}
+h1{font-size:30px;font-weight:700;margin-top:6px}
+h2{font-size:21px;font-weight:700;margin-top:44px;padding-top:22px;border-top:1px solid var(--border)}
+h3{font-size:16px;font-weight:600;margin-top:22px}
+p{margin:8px 0 0;overflow-wrap:anywhere}
+code{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:.9em;background:var(--side);color:var(--fg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.eyebrow{font-size:13px;font-weight:600;color:var(--accent-fg);letter-spacing:.02em}
+.lede{font-size:17px;color:var(--body);max-width:820px}
+.status{margin-top:16px;background:var(--warn-sub);color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-weight:600;max-width:820px}
+.sub{color:var(--fg2);font-size:14px}
+.tablebox{overflow-x:auto;margin-top:12px;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--divider)}
+th{background:var(--head);color:var(--fg);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{width:3.4em;white-space:nowrap;color:var(--fg2)}
+td b,td strong{color:var(--fg)}
+.i{width:12px;height:12px;flex:0 0 auto;display:inline-block;vertical-align:-1px}
+.badge{display:inline-block;font-size:11.5px;font-weight:600;border-radius:9px;padding:1px 8px;line-height:17px;white-space:nowrap}
+.badge.rec{background:var(--ok-sub);color:var(--ok);border:1px solid var(--ok)}
+.badge.new{background:var(--warn-sub);color:var(--warn);border:1px solid var(--warn)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+button.opt{font:inherit;color:inherit;text-align:left;background:var(--card);border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:10px;min-width:0;width:100%}
+button.opt:hover{border-color:var(--accent-border)}
+button.opt:focus-visible{outline:3px solid var(--accent-fg);outline-offset:2px}
+button.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-tint)}
+button.opt:disabled{cursor:default;opacity:.55}
+.ohead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.letter{width:28px;height:28px;border-radius:50%;background:var(--side);color:var(--fg);font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+button.opt[aria-pressed="true"] .letter{background:var(--accent);color:var(--on-accent)}
+.otitle{font-weight:600;color:var(--fg);font-size:15.5px;flex:1 1 140px;min-width:0}
+.picked{display:none;align-items:center;gap:4px;font-size:11.5px;font-weight:600;background:var(--accent);color:var(--on-accent);border-radius:9px;padding:1px 8px;line-height:17px}
+button.opt[aria-pressed="true"] .picked{display:inline-flex}
+.buls{display:block}
+.bul{display:block;position:relative;padding-left:14px;margin-top:4px;font-size:14px;overflow-wrap:anywhere}
+.bul::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--fg2)}
+/* mock-ups of the list pane */
+.pane{display:block;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.4;color:var(--body);max-width:400px;width:100%;min-width:0}
+.pane.w300{max-width:300px}
+.ptitle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ptitle b{font-size:14.5px;color:var(--fg)}
+.sbox{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--ctl);border:1px solid var(--ctl-border);border-radius:6px;padding:5px 8px;color:var(--fg2);min-height:30px}
+.sbox.focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.stext{color:var(--fg);font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:11.5px;min-width:0;overflow-wrap:anywhere}
+.stext.hint{color:var(--fg2);font-family:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ctl-border);background:var(--ctl);color:var(--fg2);border-radius:6px;padding:2px 8px;font-size:11.5px;line-height:18px;white-space:nowrap;max-width:100%}
+.chip.on{background:var(--accent-sub);border-color:var(--accent-border);color:var(--accent-fg);font-weight:600}
+.chip.lock{background:var(--accent-tint);border-color:var(--accent-border);color:var(--accent-fg)}
+.chip.amber{background:var(--warn-sub);border-color:var(--warn);color:var(--warn);font-weight:600}
+.link{color:var(--accent-fg);font-size:11.5px;line-height:22px;text-decoration:underline}
+.cap{display:block;margin-top:7px;color:var(--fg2);font-size:11.5px}
+.rows{display:block;margin-top:8px;border-top:1px solid var(--divider)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--divider)}
+.row:last-child{border-bottom:0}
+.who{display:block;font-weight:600;color:var(--fg)}
+.subj{display:block;color:var(--fg2)}
+.when{color:var(--fg2);white-space:nowrap}
+.rowl{display:block;min-width:0}
+.pop{display:block;margin-top:6px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px;box-shadow:0 4px 12px rgba(0,0,0,.14)}
+.pop .ph{display:block;font-weight:600;color:var(--fg);padding:2px 6px 6px}
+.pop .pi{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;color:var(--body)}
+.pop .pi.cur{background:var(--sel);color:var(--fg)}
+.pop .pi .tick{width:12px;flex:0 0 12px;color:var(--accent-fg)}
+.pop .pi small{color:var(--fg2);font-size:11px;overflow-wrap:anywhere}
+.state{display:block;font-size:11px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em;margin:0 0 4px}
+.state.gap{margin-top:10px}
+.setrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 11px}
+.setrow b{color:var(--fg);font-size:12.5px}
+.setrow small{display:block;color:var(--fg2);font-size:11.5px}
+.combo{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ctl-border);background:var(--ctl);color:var(--fg);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.fig{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0}
+.fig h3{margin:0 0 4px;font-size:15px}
+.fig p{margin:0 0 10px;font-size:13.5px;color:var(--fg2)}
+ul.plain{margin:10px 0 0;padding-left:20px}
+ul.plain li{margin-top:5px;overflow-wrap:anywhere}
+.note{margin-top:10px;font-size:14px;color:var(--fg2)}
+.picks{margin-top:14px;background:var(--card);border:2px solid var(--accent);border-radius:12px;padding:16px}
+#picks{margin:0;font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:17px;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--side);border-radius:6px;padding:10px 12px}
+.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+#copy{font:inherit;font-weight:600;background:var(--accent);color:var(--on-accent);border:0;border-radius:6px;padding:8px 16px;cursor:pointer}
+#copy:focus-visible{outline:3px solid var(--accent-fg);outline-offset:2px}
+#said{color:var(--fg);font-size:14px;min-height:1.4em}
+@media (max-width:860px){
+  .wrap{padding:20px 16px 44px}
+  h1{font-size:25px}
+  .opts,.opts.two,.figs{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Design FC1 · 26 Dec 2026 · queue Q59 · issue #68</div>
+  <h1>Search filter chips</h1>
+  <p class="lede">Chips under the search box for From, To, Has attachment, Date, Account and Pinned. A chip writes the same word you can type, so the box, the chips and saved views always agree.</p>
+  <div class="status">Design shown 26 Dec 2026 — waiting for your answer. Nothing is built. This is the Q59 part of design SW1 of 3 Nov 2026, checked again against main (27.1.0) on 26 Dec 2026.</div>
+</header>
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Q59</b> — where the filters live. SW1's question, same letters</td><td><b>a</b> chips always under the search box · <b>b</b> tokens inside the box · <b>c</b> chips only while searching</td><td><b>a</b>, as on SW1</td></tr>
+        <tr><td>2</td><td><b>Add-on S</b> — with a or c: is the other one a setting? <span class="badge new">New since SW1</span></td><td><b>+S</b> yes · no</td><td><b>+S</b> — your rule of 6 Dec 2026: the recommended option is the default, the others are settings</td></tr>
+        <tr><td>3</td><td><b>U</b> — the Unread button that Magpie has today <span class="badge new">New since SW1</span></td><td><b>a</b> stays where it is · <b>b</b> moves into the row, works as today · <b>c</b> moves into the row and writes <code>is:unread</code></td><td><b>a</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">An answer you already gave to SW1 — Q59-a, Q59-b or Q59-c — still means the same here. Pick a card in each row below; the line at the end of the page follows your picks.</p>
+</section>
+
+<section aria-labelledby="h-q59">
+  <h2 id="h-q59">Q59 — where the filters live</h2>
+  <p>SW1's three options, unchanged. Each was checked against today's code. All three have the same chips and the same words.</p>
+
+  <div class="figs">
+    <div class="fig">
+      <h3>Today, 27.1.0 — for comparison</h3>
+      <p>Unread beside the folder name. Under the box: two buttons that add a word once and cannot take it out, and Save view…</p>
+      <span class="pane" aria-hidden="true">
+        <span class="ptitle"><b>Inbox</b><span class="chip">Unread</span></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext hint">Search  (from:  subject:  has:attachment  is:unread)</span></span>
+        <span class="chips"><span class="chip">Attachments</span><span class="chip">Pinned</span><span class="chip">Save view…</span></span>
+        <span class="cap">Search on this PC · bodies become searchable as they download</span>
+        <span class="rows">
+          <span class="row"><span class="rowl"><span class="who">Anita Rao</span><span class="subj">Invoice 1182 for December</span></span><span class="when">24 Dec</span></span>
+          <span class="row"><span class="rowl"><span class="who">Northwind Travel</span><span class="subj">Your tickets for 3 Jan</span></span><span class="when">23 Dec</span></span>
+        </span>
+      </span>
+    </div>
+    <div class="fig">
+      <h3>What changed since 3 Nov 2026</h3>
+      <p>Magpie went from 14.0.0 to 27.1.0. For this item:</p>
+      <ul class="plain">
+        <li><b>Still to build:</b> no chip was added, and there is still no word for the account.</li>
+        <li><b>Easier:</b> chip looks now exist (group pills in Compose, tags of the update window), and Compose shows recipients as chips — a start for option b.</li>
+        <li><b>Harder:</b> two more lists to fit in — "Emails with one address" (chips hide there) and the Trash filter bar (chips sit with it).</li>
+        <li><b>Already done:</b> the email window (SW1's Q53) is in 21.0.0; it is not part of this design.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="opts" role="group" aria-label="Q59 options">
+    <button type="button" class="opt" data-q="q59" data-v="a" aria-pressed="true">
+      <span class="ohead"><span class="letter">a</span><span class="otitle">Chips always under the search box</span><span class="badge rec">Recommended</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="ptitle"><b>Inbox</b><span class="chip">Unread</span></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext">from:anita has:attachment date:30d</span></span>
+        <span class="chips">
+          <span class="chip on">From: anita <svg class="i"><use href="#i-x"/></svg></span>
+          <span class="chip">To <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip on">Has attachment</span>
+          <span class="chip on">Last 30 days <svg class="i"><use href="#i-x"/></svg></span>
+          <span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip">Pinned</span>
+          <span class="chip">Save view…</span>
+          <span class="link">Clear all</span>
+        </span>
+        <span class="cap">Looking in every folder except Trash and Spam · on this PC</span>
+        <span class="rows">
+          <span class="row"><span class="rowl"><span class="who">Anita Rao</span><span class="subj">Invoice 1182 for December</span></span><span class="when">24 Dec</span></span>
+        </span>
+      </span>
+      <span class="buls">
+        <span class="bul">Takes the place of today's Attachments and Pinned buttons. Save view… stays at the end.</span>
+        <span class="bul">Always in sight; the smallest build — the row, the look and the words exist.</span>
+        <span class="bul">Costs one more line of the list at the usual width, two at the narrowest.</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" data-q="q59" data-v="b" aria-pressed="false">
+      <span class="ohead"><span class="letter">b</span><span class="otitle">Filters as tokens inside the box</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="ptitle"><b>Inbox</b><span class="chip">Unread</span></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg>
+          <span class="chip on">From: anita <svg class="i"><use href="#i-x"/></svg></span>
+          <span class="chip on">Has attachment <svg class="i"><use href="#i-x"/></svg></span>
+          <span class="chip on">Last 30 days <svg class="i"><use href="#i-x"/></svg></span>
+          <span class="stext">invoice</span>
+        </span>
+        <span class="chips">
+          <span class="chip"><svg class="i"><use href="#i-plus"/></svg> Filter <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip">Save view…</span>
+        </span>
+        <span class="pop">
+          <span class="pi">From…</span><span class="pi">To…</span><span class="pi">Has attachment</span><span class="pi">Date</span><span class="pi">Account</span><span class="pi">Pinned</span>
+        </span>
+      </span>
+      <span class="buls">
+        <span class="bul">Tidiest: no extra row. One + Filter button lists all six.</span>
+        <span class="bul">The words you typed, such as <code>from:</code> are hidden behind the pills.</span>
+        <span class="bul">The biggest build: a new kind of text box. Easier than on 3 Nov, because Compose now shows recipients as chips — but not reusable as it is.</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" data-q="q59" data-v="c" aria-pressed="false">
+      <span class="ohead"><span class="letter">c</span><span class="otitle">Chips only while searching</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="state">Not searching</span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext hint">Search</span></span>
+        <span class="rows">
+          <span class="row"><span class="rowl"><span class="who">Anita Rao</span><span class="subj">Invoice 1182 for December</span></span><span class="when">24 Dec</span></span>
+        </span>
+        <span class="state gap">Click into the box, or type</span>
+        <span class="sbox focus"><svg class="i"><use href="#i-search"/></svg><span class="stext">invoice</span></span>
+        <span class="chips">
+          <span class="chip">From <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip">To <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip">Has attachment</span>
+          <span class="chip">Date <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip">Pinned</span>
+          <span class="chip">Save view…</span>
+        </span>
+      </span>
+      <span class="buls">
+        <span class="bul">The same chips as a, shown only while the box has the keyboard or holds words.</span>
+        <span class="bul">The list keeps its space the rest of the time.</span>
+        <span class="bul">The list jumps down when you click into the box; Attachments, Pinned and Save view… hide until then.</span>
+      </span>
+    </button>
+  </div>
+
+  <h3>Add-on S — is the other one a setting? <span class="badge new">New since SW1</span></h3>
+  <p>a and c differ only in when the row shows, so both can live side by side: your pick is the default, the other is one setting. With b there is nothing to switch.</p>
+  <div class="opts two" role="group" aria-label="Add-on S options">
+    <button type="button" class="opt" data-q="s" data-v="yes" aria-pressed="true">
+      <span class="ohead"><span class="letter">+S</span><span class="otitle">Yes — one setting</span><span class="badge rec">Recommended</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="state">Settings → General</span>
+        <span class="setrow"><span><b>Filter chips under the search box</b><small>From, To, Has attachment, Date, Account and Pinned. Unread stays beside the folder name.</small></span><span class="combo">Always <svg class="i"><use href="#i-down"/></svg></span></span>
+        <span class="pop"><span class="pi cur"><svg class="i tick"><use href="#i-check"/></svg>Always</span><span class="pi"><span class="tick"></span>Only while searching</span></span>
+      </span>
+      <span class="buls">
+        <span class="bul">Default "Always" with Q59-a; "Only while searching" with Q59-c.</span>
+        <span class="bul">Found in the Settings search; Apply and Cancel work for it.</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="s" data-v="no" aria-pressed="false">
+      <span class="ohead"><span class="letter">–</span><span class="otitle">No setting</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="state">Settings</span>
+        <span class="cap">Nothing new in Settings. The row behaves the one way you picked.</span>
+      </span>
+      <span class="buls">
+        <span class="bul">One thing fewer to explain.</span>
+        <span class="bul">On a narrow list the row cannot be put away.</span>
+      </span>
+    </button>
+  </div>
+  <p class="note" id="snote" hidden>Add-on S is not used with Q59-b.</p>
+</section>
+
+<section aria-labelledby="h-u">
+  <h2 id="h-u">U — the Unread button <span class="badge new">New since SW1</span></h2>
+  <p>SW1 said every chip writes its word. Today's <b>Unread</b> button does not: it is a switch on the open list. In the Inbox that matters — a word in the box searches every folder, the Unread button stays in the Inbox. SW1's page did not show this button.</p>
+  <div class="opts" role="group" aria-label="U options">
+    <button type="button" class="opt" data-q="u" data-v="a" aria-pressed="true">
+      <span class="ohead"><span class="letter">a</span><span class="otitle">Stays where it is</span><span class="badge rec">Recommended</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="ptitle"><b>Inbox</b><span class="chip on">Unread</span></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext hint">Search</span></span>
+        <span class="chips">
+          <span class="chip">From <svg class="i"><use href="#i-down"/></svg></span><span class="chip">To <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Has attachment</span><span class="chip">Date <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Pinned</span><span class="chip">Save view…</span>
+        </span>
+        <span class="cap">Unread emails of the Inbox only — as today.</span>
+      </span>
+      <span class="buls">
+        <span class="bul">Nothing you use every day changes.</span>
+        <span class="bul">New: it also lights when the box holds <code>is:unread</code> and Save view… keeps it.</span>
+        <span class="bul">One chip fewer in the row; it stays in sight when the row is put away.</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="u" data-v="b" aria-pressed="false">
+      <span class="ohead"><span class="letter">b</span><span class="otitle">Moves into the row, works as today</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="ptitle"><b>Inbox</b></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext hint">Search</span></span>
+        <span class="chips">
+          <span class="chip">From <svg class="i"><use href="#i-down"/></svg></span><span class="chip">To <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Has attachment</span><span class="chip">Date <svg class="i"><use href="#i-down"/></svg></span><span class="chip on">Unread</span><span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Pinned</span><span class="chip">Save view…</span>
+        </span>
+        <span class="cap">Unread emails of the Inbox only. The box stays empty.</span>
+      </span>
+      <span class="buls">
+        <span class="bul">One row, as SW1 drew it.</span>
+        <span class="bul">The one chip in the row that writes no word.</span>
+        <span class="bul">Hides with the row under "Only while searching".</span>
+      </span>
+    </button>
+    <button type="button" class="opt" data-q="u" data-v="c" aria-pressed="false">
+      <span class="ohead"><span class="letter">c</span><span class="otitle">Moves into the row and writes its word</span><span class="picked"><svg class="i"><use href="#i-check"/></svg>Selected</span></span>
+      <span class="pane" aria-hidden="true">
+        <span class="ptitle"><b>Inbox</b></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext">is:unread</span></span>
+        <span class="chips">
+          <span class="chip">From <svg class="i"><use href="#i-down"/></svg></span><span class="chip">To <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Has attachment</span><span class="chip">Date <svg class="i"><use href="#i-down"/></svg></span><span class="chip on">Unread</span><span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Pinned</span><span class="chip">Save view…</span>
+        </span>
+        <span class="cap">Looking in every folder except Trash and Spam · on this PC</span>
+      </span>
+      <span class="buls">
+        <span class="bul">SW1's words taken literally: every chip follows one rule.</span>
+        <span class="bul">Pressing Unread in the Inbox would list unread mail from every folder — Sent, archived mail and labels too.</span>
+        <span class="bul">Changes a button used every day. Not recommended.</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-how">
+  <h2 id="h-how">How it behaves</h2>
+  <p>For the recommended picks. Words in quotation marks are the words on screen.</p>
+
+  <div class="figs">
+    <div class="fig">
+      <h3>From ▾ and To ▾</h3>
+      <p>A small box with people from your contacts and your mail. Nothing is sent anywhere.</p>
+      <span class="pane" aria-hidden="true">
+        <span class="chips"><span class="chip on">From <svg class="i"><use href="#i-down"/></svg></span><span class="chip">To <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Has attachment</span></span>
+        <span class="pop">
+          <span class="ph">Emails from</span>
+          <span class="sbox focus"><span class="stext">an</span></span>
+          <span class="pi cur"><span>Anita Rao<br><small>anita.rao@northwind.example</small></span></span>
+          <span class="pi"><span>Anil Mehta<br><small>anil@harbourbooks.example</small></span></span>
+        </span>
+      </span>
+    </div>
+    <div class="fig">
+      <h3>Date ▾</h3>
+      <p>The four presets move with the calendar: a saved "Last 7 days" stays the last 7 days.</p>
+      <span class="pane" aria-hidden="true">
+        <span class="chips"><span class="chip on">Last 30 days <svg class="i"><use href="#i-x"/></svg></span><span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span></span>
+        <span class="pop">
+          <span class="pi"><span class="tick"></span>Any time</span>
+          <span class="pi"><span class="tick"></span>Today</span>
+          <span class="pi"><span class="tick"></span>Last 7 days</span>
+          <span class="pi cur"><svg class="i tick"><use href="#i-check"/></svg>Last 30 days</span>
+          <span class="pi"><span class="tick"></span>This year</span>
+          <span class="pi"><span class="tick"></span>Custom…</span>
+        </span>
+      </span>
+    </div>
+    <div class="fig">
+      <h3>A narrow list — 300 wide</h3>
+      <p>The row wraps, like the Trash filter bar. Worked out from the sizes in the styles, not measured on a PC.</p>
+      <span class="pane w300" aria-hidden="true">
+        <span class="ptitle"><b>Inbox</b><span class="chip">Unread</span></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext hint">Search</span></span>
+        <span class="chips">
+          <span class="chip">From <svg class="i"><use href="#i-down"/></svg></span><span class="chip">To <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Has attachment</span><span class="chip">Date <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span><span class="chip">Pinned</span><span class="chip">Save view…</span>
+        </span>
+      </span>
+    </div>
+    <div class="fig">
+      <h3>A saved view is open</h3>
+      <p>The view's own filters are lit and locked: a lighter fill, no ✕. What you add narrows further.</p>
+      <span class="pane" aria-hidden="true">
+        <span class="ptitle"><b>Invoices</b><span class="chip">Unread</span></span>
+        <span class="sbox"><svg class="i"><use href="#i-search"/></svg><span class="stext">date:year</span></span>
+        <span class="chips">
+          <span class="chip lock"><svg class="i"><use href="#i-lock"/></svg>From: northwind</span>
+          <span class="chip">To <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip lock"><svg class="i"><use href="#i-lock"/></svg>Has attachment</span>
+          <span class="chip on">This year <svg class="i"><use href="#i-x"/></svg></span>
+          <span class="chip">Account <svg class="i"><use href="#i-down"/></svg></span>
+          <span class="chip">Pinned</span>
+          <span class="chip">Save view…</span>
+        </span>
+        <span class="cap">Looking in the view Invoices only · on this PC</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>SrNo.</th><th>What happens</th><th>Words on screen</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>The row, in this order. Account shows only with two or more accounts. Today's Attachments and Pinned buttons become chips</td><td>"From ▾" · "To ▾" · "Has attachment" · "Date ▾" · "Account ▾" · "Pinned" · "Save view…"</td></tr>
+        <tr><td>2</td><td>A chip writes its word at the end of the box; the rest of the box stays as you typed it. Typing the word lights the chip. The box is the one place that holds the search</td><td><code>from:…</code> <code>to:…</code> <code>has:attachment</code> <code>date:7d</code> <code>account:…</code> <code>is:pinned</code></td></tr>
+        <tr><td>3</td><td>Has attachment and Pinned: one click on, one click off</td><td>Tips: "Only emails with a file attached" · "Only pinned emails"</td></tr>
+        <tr><td>4</td><td>From and To: a chosen person is written as the address; Enter alone takes the words as typed. To also looks in Cc and Bcc</td><td>"Emails from" · "Emails to (To, Cc or Bcc)" · "Name or address" · "From: Anita Rao ✕"</td></tr>
+        <tr><td>5</td><td>Date: a menu; the choice in use has a tick. Custom… asks for two dates; the To day is included</td><td>"Any time" · "Today" · "Last 7 days" · "Last 30 days" · "This year" · "Custom…" · "Emails between" · "1 – 15 Dec 2026 ✕"</td></tr>
+        <tr><td>6</td><td>Account: a menu with each address and its colour dot</td><td>"All accounts" · "Account: anita@northwind.example ✕"</td></tr>
+        <tr><td>7</td><td>Clearing: ✕ on a lit From, To, Date or Account chip; Delete or Backspace on any lit chip; one link for everything</td><td>"Clear all" · tips "Clear this filter" · "Empty the search box (Esc)"</td></tr>
+        <tr><td>8</td><td>Where a search looks — not changed, now said on screen. From the Inbox: every folder of every account except Trash and Spam. In any other list: that list only</td><td>"Looking in every folder except Trash and Spam · on this PC · the text of an email is found once it has downloaded" · "Looking in Receipts only · …"</td></tr>
+        <tr><td>9</td><td>Saved views: Save view… keeps every lit chip (a lit Account goes into the view's own Account field). Opening a saved view lights the same chips, locked</td><td>Tip: "Part of the view “Invoices”. Edit view… changes it."</td></tr>
+        <tr><td>10</td><td>Keyboard: Tab from the search box goes to the row (one stop); ← → move along it; Space or Enter is a click; Ctrl+Shift+F jumps to the first chip. Ctrl+F and / still go to the box</td><td>—</td></tr>
+        <tr><td>11</td><td>Esc: in an open box or menu it closes it; on a chip it goes back to the search box; in the search box it empties the box — every chip of the row goes off — and goes to the list. Esc does not touch Unread</td><td>—</td></tr>
+        <tr><td>12</td><td>Where the row shows: every list of emails, Trash and Spam too (that folder only, together with the Trash filter bar). Hidden in "Emails with …", Scheduled, Calendar and Contacts</td><td>—</td></tr>
+        <tr><td>13</td><td>A word that cannot work says so on the chip</td><td>"Account: old@example.in ✕" (amber) · "No account with this address on this PC. Nothing is found."</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Awkward cases</h3>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Case</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Offline</td><td>Everything works: it is all on this PC</td></tr>
+        <tr><td>2</td><td>Privacy</td><td>Nothing leaves this PC. No search on the mail server, no AI</td></tr>
+        <tr><td>3</td><td>Several accounts</td><td>The Inbox is every account; Account narrows to one. With one account there is no Account chip</td></tr>
+        <tr><td>4</td><td>A removed account</td><td>Its word finds nothing and the chip turns amber. A saved view tied to it already says "Removed account (empty until restored)"</td></tr>
+        <tr><td>5</td><td>Gmail's copies of one email in several folders</td><td>Listed and counted once, as today</td></tr>
+        <tr><td>6</td><td>Drafts kept on this PC</td><td>A search does not look at them today. Not changed</td></tr>
+        <tr><td>7</td><td>Trash and Spam</td><td>A search from the Inbox never looks there. Inside Trash or Spam the chips narrow that folder</td></tr>
+        <tr><td>8</td><td>An email whose text is not on this PC yet</td><td>Every chip works on it: sender, people, the attached-file mark, date and account are known from the first listing. Only plain words need the text</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-cn">
+  <h2 id="h-cn">Connections</h2>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>New message</td><td>No</td><td>A window for writing has no list to filter. The list keeps its chips while you write</td></tr>
+        <tr><td>2</td><td>Reply</td><td>No</td><td>The same. An email found with the chips is answered like any other</td></tr>
+        <tr><td>3</td><td>Reply all</td><td>No</td><td>The same</td></tr>
+        <tr><td>4</td><td>Forward</td><td>No</td><td>The same</td></tr>
+        <tr><td>5</td><td>Drafts</td><td>Partly</td><td>In the Drafts folder the chips narrow the drafts that are on the server. Drafts kept on this PC hide while the box holds words — today's rule, not changed</td></tr>
+        <tr><td>6</td><td>The email window</td><td>Indirectly</td><td>No chips in it. Opened from a filtered list, Previous / Next and "2 of 7 in Inbox" follow that list</td></tr>
+        <tr><td>7</td><td>Right-click on an email</td><td>No</td><td>The menu acts on the email, not on the list. The cards in the reading pane that start a search fill the box as today, and the chips light</td></tr>
+        <tr><td>8</td><td>The bar of ticked emails</td><td>Indirectly</td><td>The chips decide what is listed; the bar acts on what is ticked. "Select all 212 in Inbox" reaches everything the chips match. No new button</td></tr>
+        <tr><td>9</td><td>Ctrl+K</td><td>Yes</td><td>Today's Find unread mail, Find attachments, Find pinned mail and Find this sender light the chips. New: Filter by sender…, Filter by recipient…, Filter by date…, Filter by account…, Go to the filter chips</td></tr>
+        <tr><td>10</td><td>Settings</td><td>Yes, with add-on S</td><td>One setting on General: "Filter chips under the search box" — "Always" · "Only while searching"</td></tr>
+        <tr><td>11</td><td>Mac</td><td>Words only</td><td>The new words <code>date:</code> and <code>account:</code> work in the Mac's search box. No chips there yet. Nobody has run the Mac app</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-out">
+  <h2 id="h-out">Left out of the first build</h2>
+  <ul class="plain">
+    <li>Option b, tokens inside the box — unless you pick it.</li>
+    <li>Chips on the Mac. The new words work there.</li>
+    <li>More than one person in From or To through the chip, and "from me". Typed words still do it.</li>
+    <li>Chips for <code>subject:</code>, <code>with:</code>, <code>file:</code>, <code>domain:</code>, <code>label:</code>. The typed words keep working.</li>
+    <li>Choosing which chips show, or their order.</li>
+    <li>One line with "More ▾" for a narrow list. The row wraps instead.</li>
+    <li>Searching on the mail server, and searching drafts kept on this PC.</li>
+    <li>Numbers on the chips ("Pinned 12").</li>
+    <li>A right-click line "Filter by this sender". Ctrl+K has Find this sender.</li>
+    <li>A saved view that remembers "only this folder", and keeping the chips over a restart.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-doubt">
+  <h2 id="h-doubt">Doubts</h2>
+  <ul class="plain">
+    <li><b>Not run.</b> Nobody could run Magpie here. The widths, where the boxes open, the Tab order and the look in both themes need a look on your PC. Nobody has run the Mac app.</li>
+    <li><b>Three places differ from SW1's page.</b> Unread (question U). Date presets write <code>date:7d</code>, not a fixed day as in SW1's example. A lit Account goes into the saved view's own Account field, not into its words.</li>
+    <li><b>Two things change what you have today.</b> The grey line under the buttons shows only while searching. "Inbox folders only" starts unticked when you save a search that looked in every folder — today it starts ticked, and the saved view then shows fewer emails than the list did. Say no to either and it stays.</li>
+    <li><b>List space.</b> The row costs one line more than today at the usual width, two at the narrowest.</li>
+    <li><b>Option b.</b> Not tried. A text box with pills is the hardest part to get right; expect it to take longer than a and c together.</li>
+    <li><b>Ctrl+Shift+F.</b> Free inside Magpie's main window. Not checked against other programs on your PC.</li>
+    <li><b>Dates.</b> SW1 was shown on 14.0.0 (CHANGELOG.md), not on 20.x as the note for this check said.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-picks">
+  <h2 id="h-picks">Your picks</h2>
+  <div class="picks">
+    <pre id="picks">FC1 approved: Q59-a+S, U-a</pre>
+    <div class="pbar">
+      <button type="button" id="copy">Copy my picks</button>
+      <span id="said" role="status" aria-live="polite"></span>
+    </div>
+    <p class="note">Paste the line into the chat or the pull request. Add anything you want changed after it.</p>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function () {
+  var picks = { q59: 'a', s: 'yes', u: 'a' };
+  var cards = document.querySelectorAll('button.opt');
+  var out = document.getElementById('picks');
+  var said = document.getElementById('said');
+  var snote = document.getElementById('snote');
+  function line() {
+    var q = 'Q59-' + picks.q59 + (picks.q59 !== 'b' && picks.s === 'yes' ? '+S' : '');
+    return 'FC1 approved: ' + q + ', U-' + picks.u;
+  }
+  function show() {
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i], q = c.getAttribute('data-q');
+      c.setAttribute('aria-pressed', picks[q] === c.getAttribute('data-v') ? 'true' : 'false');
+      if (q === 's') c.disabled = picks.q59 === 'b';
+    }
+    snote.hidden = picks.q59 !== 'b';
+    out.textContent = line();
+    said.textContent = '';
+  }
+  for (var i = 0; i < cards.length; i++) {
+    cards[i].addEventListener('click', function () {
+      picks[this.getAttribute('data-q')] = this.getAttribute('data-v');
+      show();
+    });
+  }
+  function selectLine() {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(out);
+      var s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    } catch (e) { /* the line stays readable */ }
+    said.textContent = 'Selected. Press Ctrl+C to copy.';
+  }
+  document.getElementById('copy').addEventListener('click', function () {
+    try {
+      navigator.clipboard.writeText(out.textContent).then(function () { said.textContent = 'Copied.'; }, selectLine);
+    } catch (e) {
+      selectLine();
+    }
+  });
+  show();
+})();
+</script>
+</body>
+</html>
