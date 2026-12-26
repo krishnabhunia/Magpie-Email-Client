@@ -2,7 +2,7 @@
 
 **Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built. This is the Q59 part of design SW1 of 3 Nov 2026, checked again against `main` (27.1.0) on 26 Dec 2026.**
 
-Canvas: `docs/designs/FC1-search-chips.html` (the same options with pictures). SW1's page: the link is in the comment of 3 Nov 2026 on issue #68.
+Canvas: [open the canvas](https://claude.ai/artifact/QuyhfyLz3UdmPFUuxgKFkF) (yours alone until you share it) · the same page as a file: `docs/designs/FC1-search-chips.html` (the same options with pictures). SW1's page: the link is in the comment of 3 Nov 2026 on issue #68.
 
 ## 1. What you need to decide
 
