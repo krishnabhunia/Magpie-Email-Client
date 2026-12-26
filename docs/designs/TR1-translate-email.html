@@ -508,7 +508,7 @@ footer{margin-top:28px;color:var(--fg2);font-size:13px}
       <h3><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Sent to your AI provider</h3>
       <ul>
         <li>The subject of that one email.</li>
-        <li>Its text, as plain text.</li>
+        <li>Its text, as plain text: the plain-text version the sender put in the email, when there is one. Web addresses written in it go along (doubt 12).</li>
         <li>The language to translate into.</li>
         <li>Whatever is written inside the text: names, addresses, phone numbers, a signature.</li>
       </ul>
@@ -669,15 +669,16 @@ footer{margin-top:28px;color:var(--fg2);font-size:13px}
         <tr><td class="n">4</td><td><span class="w">Cost</span></td><td>Your key pays for every request; a very long email is up to four. Magpie shows no price.</td></tr>
         <tr><td class="n">5</td><td><span class="w">A long answer can be cut short</span></td><td>Providers limit how long an answer may be, and today Magpie cannot see that an answer was cut. The part size is a starting number. Not tried with a real provider.</td></tr>
         <tr><td class="n">6</td><td><span class="w">Magpie cannot check a translation</span></td><td>Names, numbers, dates, legal and medical words can come out wrong. The note under every translation says so.</td></tr>
-        <tr><td class="n">7</td><td><span class="w">Quoted older emails</span></td><td>Magpie recognises them by English marks ("On … wrote:"). A German or French mail program writes these in its own language, so the quoted part may be sent after all. Better: teach Magpie more of these marks in the same build.</td></tr>
+        <tr><td class="n">7</td><td><span class="w">Quoted older emails</span></td><td>Magpie recognises them by English marks ("On … wrote:") and stops at the first one. A German or French mail program writes these in its own language, so the quoted part may be sent after all. And everything after the first mark is left out: the forwarded part of an email someone forwards to you, or an answer written under a quote. The setting for quoted emails is the way round it. Better: teach Magpie more marks, and send a forwarded email whole, in the same build.</td></tr>
         <tr><td class="n">8</td><td><span class="w">Knowing that an email is encrypted</span></td><td>That check needs the whole message file, which may not be on this PC with text-only downloads. It needs a test before the button may send anything.</td></tr>
         <tr><td class="n">9</td><td><span class="w">Windows language</span></td><td>It may not be the language you want to read in. One setting, once.</td></tr>
-        <tr><td class="n">10</td><td><span class="w">The numbers 500 and 90 days</span></td><td>My proposal. Worst case about 25 MB; usually far less.</td></tr>
+        <tr><td class="n">10</td><td><span class="w">The numbers 500 and 90 days</span></td><td>My proposal. Worst case about 12 MB in English, about 36 MB in Hindi or Bengali; usually far less. Worked out, not measured.</td></tr>
         <tr><td class="n">11</td><td><span class="w">Outside permissions and licences</span></td><td>None needed: no new library, no new sign-in. The only outside party is the AI provider you already set up.</td></tr>
+        <tr><td class="n">12</td><td><span class="w">Which text is sent</span></td><td>Found in review. The text sent is the plain-text version the sender put in the email, when there is one. It can differ from the email you see, and it can hold whole web addresses (a sign-in or unsubscribe link with your personal code), which would go to the AI provider. Better, to settle in the build: take the text from the email as shown, or take web addresses out before sending.</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="sub" style="margin-top:12px">Nothing found makes the design impossible. Doubts 5 and 8 could make the first build smaller.</p>
+  <p class="sub" style="margin-top:12px">Nothing found makes the design impossible. Doubts 5, 8 and 12 could change the first build.</p>
 </section>
 
 <!-- ───────── Picks ───────── -->
