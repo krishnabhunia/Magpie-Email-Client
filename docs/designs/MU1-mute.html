@@ -515,7 +515,7 @@ svg.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-wid
     <tr><td class="n">8</td><td>The bar of ticked emails</td><td class="yes">Yes</td><td><b>Mute ▾</b>: the same lengths for every ticked conversation, and Unmute. Hidden in Trash and Spam. It mutes conversations, never senders</td></tr>
     <tr><td class="n">9</td><td>Ctrl+K</td><td class="yes">Yes</td><td>Mute conversation (M) · Unmute conversation · Mute this sender · Muted conversations and senders</td></tr>
     <tr><td class="n">10</td><td>Settings</td><td class="yes">Yes</td><td>Settings → Notifications: the Muted list with Unmute, and three switches. Four lines in Settings search. M on the Keyboard shortcuts page. Mute in the lists of toolbar buttons and row buttons</td></tr>
-    <tr><td class="n">11</td><td>Mac</td><td class="no">No</td><td>The Mac app shows no notification today, so there is nothing to mute. The rule is in the shared code, so it holds on the Mac from the day the Mac gets notifications</td></tr>
+    <tr><td class="n">11</td><td>Mac</td><td class="no">No</td><td>The Mac app shows no new-mail notification today, so there is nothing to mute. The rule is in the shared code, so it holds on the Mac from the day the Mac gets notifications</td></tr>
   </table></div>
 </section>
 
@@ -538,11 +538,11 @@ svg.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-wid
     <li>Muting a sender in every account with one click. The issue wants mutes per account.</li>
     <li>"Always tell me" on one conversation of a muted sender (question 4, option B).</li>
     <li>A Mute button on the notification itself. Today's notification has no buttons; that is issue #64.</li>
-    <li>Pausing every notification for a while. Windows has its own Do not disturb.</li>
+    <li>Pausing every notification for a while. Windows has its own: Do not disturb on Windows 11, Focus assist on Windows 10.</li>
     <li>A summary when a mute ends. The emails are in the Inbox, unread, with their mark.</li>
     <li>Mutes travelling to another PC or into a settings backup. They stay on this PC.</li>
-    <li>Following Gmail's own Mute, which keeps a conversation out of the Inbox. Magpie's never moves mail.</li>
-    <li>The Mac. It shows no notification yet.</li>
+    <li>Following Gmail's own Mute, which sends later replies past the Inbox, to the archive. Magpie's never moves mail.</li>
+    <li>The Mac. It shows no new-mail notification yet.</li>
   </ol>
 </section>
 
@@ -550,12 +550,13 @@ svg.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-wid
   <h2 id="h-doubt">Doubts</h2>
   <ol class="plain">
     <li>The text of plan B5 (7 Oct 2026) is not in the repository. This design is made from the three paragraphs of issue #61. If the plan fixed the lengths, the words or the overlap rule, say so.</li>
-    <li>Nobody ran Magpie for this design. How the notification works today was read from the code, not tried. The Mac app has never been run by anyone.</li>
+    <li>Nobody ran Magpie for this design. How the notification works today was read from the code, not tried. Windows may play its own sound with a pop-up, also when Magpie's "Play a sound" is off; whether this PC does so was not tried. The Mac app has never been run by anyone.</li>
     <li>Queue item 52 has no row in the roadmap's queue table (it goes from 51 to 53). The row still has to be added.</li>
     <li>Follow up, Back from snooze and event pop-ups show even when "Show a notification for new mail" is off. That is how the code reads today. MU1 does not change it.</li>
-    <li>In Gmail the word "Mute" means the conversation skips the Inbox. Here it never moves mail; the bar says "Nothing else changes." Another word would be "Quiet".</li>
+    <li>In Gmail the word "Mute" means later replies skip the Inbox and go to the archive, and its key is M too. Here it never moves mail; the bar says "Nothing else changes." Another word would be "Quiet".</li>
     <li>A sender is one exact address. Another address of the same person is another sender. A conversation whose subject is changed becomes a new one in Gmail, and that one is not muted.</li>
-    <li>Windows can hold notifications back too. That is outside Magpie; both apply.</li>
+    <li>Windows can hold notifications back too (Do not disturb on Windows 11, Focus assist on Windows 10). That is outside Magpie; both apply.</li>
+    <li>What Gmail and Windows do is taken from Google's and Microsoft's help pages, read 26 Dec 2026, and was not tried. The written design names the four pages.</li>
     <li>No new permission, cost, licence or library. Nothing leaves this PC.</li>
   </ol>
 </section>

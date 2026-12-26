@@ -60,7 +60,7 @@ Read from the code of this branch (`main` at 27.1.0). Nothing was run.
 | 4 | Rule action **Skip notification**. Rules run before the notification; a rule that marks read, moves, deletes, snoozes or sets aside is quiet too | `Mail/Rules.cs` `RuleActionKind.SkipNotification`; `MailEngine.RunRules` / `ApplyRule` (the `quiet` set) | 1.2.0 |
 | 5 | A rule that reads the email's text waits for the text; the notification waits with it | `MailStore.DeferRules` in `Storage/MailStore.Rules.cs` (`pending_rules.notify`); `MailEngine.ProcessDeferredRulesAsync` — the second place that raises `NewMail` | 4.0.1 |
 | 6 | Gatekeeper: mail from a new or a blocked sender is kept out of the Inbox and is not announced | `MailEngine.RunGatekeeper` | 1.2.0 |
-| 7 | Other pop-ups: **Follow up** (a reminder is due), **Back from snooze**, an event starts soon, Couldn't send, Magpie updated. They do not look at the new-mail switch and play no sound | `App.xaml.cs` (handlers of `ReminderDue`, `SnoozeWoke`, `EventReminderDue`, `SendFailed`); `MailEngine.TimersAsync`, `CheckReminders` | 1.0.0 (events 3.0.0) |
+| 7 | Other pop-ups: **Follow up** (a reminder is due), **Back from snooze**, an event starts soon, Couldn't send, Magpie updated. They do not look at the new-mail switch, and Magpie plays no sound of its own for them. Windows may add its own sound to any pop-up (doubt 2) | `App.xaml.cs` (handlers of `ReminderDue`, `SnoozeWoke`, `EventReminderDue`, `SendFailed`); `MailEngine.TimersAsync`, `CheckReminders` | 1.0.0 (events 3.0.0) |
 | 8 | Unread numbers: the sidebar, and the tip of the notification-area icon, "Magpie — 3 unread". There is no badge on the taskbar button and the taskbar never flashes | `ViewModels/MainViewModel.cs` (the count refresh ends in `AppServices.Tray?.SetTooltip`); no `TaskbarItemInfo` anywhere in `windows/Magpie.App` | 1.0.0 (folder numbers 1.1.0) |
 | 9 | One conversation has one key on every copy: Gmail's own thread ID (`gm:…`), elsewhere the first email's Message-ID (`r:…`). Copies in several folders show once. Two keys can be joined later | `Mail/Threading.cs` `Resolve`; `messages.thread_key`; `MailStore.ListThreads`, `MergeThreads` | 1.0.0; copies shown once since 1.1.1 |
 | 10 | The Snooze and Remind menus, their times and "Pick date & time…" | `common/src/Magpie.Core/TimePresets.cs` `For` / `Describe`; `Services/ReaderMenus.cs`; `Views/PickTimeDialog` | 1.0.0 |
@@ -70,7 +70,7 @@ Read from the code of this branch (`main` at 27.1.0). Nothing was run.
 | 14 | Named groups of people, for writing to: pinned and recent recipient groups | `Settings/RecipientGroupSettings.cs`; `Mail/RecipientGroups.cs` | 24.0.0 |
 | 15 | Removing an account: its rows leave the store by a fixed list of tables; its rules keep naming it by its address | `MailEngine.RemoveAccount`; `MailStore.DeleteAccount` | The rules part: 12.0.0 (design SY1) |
 | 16 | A table added without a new schema number (the number is 11) | `Storage/MailStore.DraftGroups.cs` `EnsureDraftGroupSchema`; `MailStore.SchemaVersion` | 26.0.0 |
-| 17 | Mac: no notification of any kind | Nothing in `macOS/Magpie.Mac` listens to `MailEngine.NewMail`, `SnoozeWoke` or `ReminderDue` | 8.0.0 |
+| 17 | Mac: no notification for new mail, Follow up or Back from snooze. Only a failed send tells you, with a line inside the window | Nothing in `macOS/Magpie.Mac` listens to `MailEngine.NewMail`, `SnoozeWoke`, `ReminderDue` or `EventReminderDue`; `macOS/Magpie.Mac/ViewModels/MainViewModel.cs` listens to `SendFailed` only | 8.0.0 |
 | 18 | Mute | Not there. A search for "mute" in `common/src`, `windows/Magpie.App` and `macOS/Magpie.Mac` finds only colour names | — |
 
 Also open and not built: issue #64 [Q55], buttons on the new-mail notification (design SW1 of 3 Nov 2026, not approved). MU1 does not need it.
@@ -166,7 +166,7 @@ For the recommended picks (1-A, 2-A, 3-A, 4-A, 5-A). The example times are for S
 | The bar of ticked emails | Yes | **Mute ▾**: the same lengths for every ticked conversation, and Unmute. Hidden in Trash and Spam. It mutes conversations, never senders |
 | Ctrl+K | Yes | Mute conversation (M) · Unmute conversation · Mute this sender · Muted conversations and senders |
 | Settings | Yes | Settings → Notifications: the **Muted** list with Unmute, and three switches (section 7). Four lines in Settings search. **M** on the Keyboard shortcuts page. Mute in the lists of toolbar buttons and row buttons in Settings → Appearance |
-| Mac | No | The Mac app shows no notification today: nothing in `macOS/Magpie.Mac` listens to `MailEngine.NewMail`. There is nothing to mute. The rule is in Core, so it holds on the Mac from the day the Mac gets notifications. The Mac gets the new version number with nothing new to see |
+| Mac | No | The Mac app shows no new-mail notification today: nothing in `macOS/Magpie.Mac` listens to `MailEngine.NewMail`. There is nothing to mute. The rule is in Core, so it holds on the Mac from the day the Mac gets notifications. The Mac gets the new version number with nothing new to see |
 
 ## 7. Settings it adds
 
@@ -191,31 +191,40 @@ If you pick 1-C the second switch starts Off. If you pick 1-B the third starts O
 | 4 | Muting a sender in every account with one click | The issue wants mutes per account. Mute the sender once from an email in each account |
 | 5 | "Always tell me" on one conversation of a muted sender | Question 4, option B. Can be added later |
 | 6 | A **Mute** button on the notification itself | Today's notification is a tray balloon without buttons (`TrayIcon.ShowBalloon`). Goes with issue #64 [Q55] |
-| 7 | Pausing every notification for a while (do not disturb) | Another feature; Windows has its own |
+| 7 | Pausing every notification for a while (do not disturb) | Another feature; Windows has its own: Do not disturb on Windows 11, Focus assist on Windows 10 (source 3) |
 | 8 | A summary when a mute ends ("3 emails came while muted") | The emails are in the Inbox, unread, with their mark |
 | 9 | Mutes travelling to another PC (accounts copy, SY1) or into a settings backup (EX1) | They are kept in `mail.db`, which neither carries. A mute is short-lived |
-| 10 | Following Gmail's own Mute | Gmail's Mute keeps a conversation out of the Inbox. Magpie's never moves mail. The two are not connected |
+| 10 | Following Gmail's own Mute | Gmail's Mute sends later replies past the Inbox, to the archive (source 1). Magpie's never moves mail. The two are not connected |
 | 11 | A rule action "Mute" | The rule action Skip notification does this for rules |
 | 12 | "Unmute all" in the list | The list is short; every line has Unmute |
-| 13 | Mac | It shows no notification yet |
+| 13 | Mac | It shows no new-mail notification yet |
 
 ## 9. Doubts and lacunas
 
 | SrNo. | Doubt | What it means |
 |---|---|---|
 | 1 | The text of plan B5 (7 Oct 2026) is not in the repository | If the plan fixed the lengths, the words or the overlap rule, this design may differ from it. Say so and it is changed |
-| 2 | Nobody ran Magpie here | Everything in section 3 is read from the code. The pop-up, its sound and "not while the window is active" were not tried. The Mac app has never been run by anyone |
+| 2 | Nobody ran Magpie here | Everything in section 3 is read from the code. The pop-up, its sound and "not while the window is active" were not tried. Windows may play its own sound with a pop-up, also when Magpie's **Play a sound** is off: Magpie does not ask Windows to keep it quiet (source 4). Whether this PC does so was not tried. A muted email shows no pop-up, so neither sound plays. The Mac app has never been run by anyone |
 | 3 | Two things are called "B5" | In `docs/ROADMAP-1.2.0.md` design B5 is Rules / filters (approved 28 Sep 2026). The issue's "Feature Design Plan B5" of 7 Oct 2026 is another paper |
 | 4 | Queue item 52 has no row in the queue table of `docs/ROADMAP-1.2.0.md` (it goes from 51 to 53) | This branch does not touch the roadmap. The row for Q52 / MU1 still has to be added |
 | 5 | Follow up, Back from snooze and event pop-ups show even when "Show a notification for new mail" is off | That is how the code reads today (`App.xaml.cs`). MU1 does not change it. Say if it should |
-| 6 | The word "Mute" means something else in Gmail (the conversation skips the Inbox) | Someone used to Gmail may expect muted mail to vanish. The bar says "Nothing else changes." Another word would be "Quiet" |
-| 7 | A sender is one exact address | Another address of the same person, or the same person through a mailing list, is another sender. A conversation whose subject someone changes becomes a new conversation in Gmail, and that one is not muted |
+| 6 | The word "Mute" means something else in Gmail: later replies skip the Inbox and go to the archive (source 1). Gmail's key for it is M too | Someone used to Gmail may expect muted mail to vanish. The bar says "Nothing else changes." Another word would be "Quiet" |
+| 7 | A sender is one exact address | Another address of the same person, or the same person through a mailing list, is another sender. A conversation whose subject someone changes becomes a new conversation in Gmail (source 2), and that one is not muted |
 | 8 | Outside Gmail the conversation key is made from Message-IDs | If an account is removed and added again and the server lists its emails in another order, the key can come out differently in rare cases. The mute then matches nothing and simply stays in the list until it ends |
-| 9 | Windows can hold notifications back too (Do not disturb) | Outside Magpie. Both apply; Magpie cannot see it |
+| 9 | Windows can hold notifications back too: Do not disturb on Windows 11, Focus assist on Windows 10 (source 3) | Outside Magpie. Both apply; Magpie cannot see it |
 | 10 | The PC's clock | A mute ends by the PC's clock. Changing the clock moves the end |
 | 11 | Privacy | Nothing leaves this PC. The list in Settings shows subjects and addresses on screen. The rows sit in `mail.db`, protected as the mail itself is |
 | 12 | Permissions, costs, licences | None. No new library, no new sign-in permission, no service |
 | 13 | Anything that could make it impossible | Nothing found. Both places that raise `NewMail` are in `MailEngine`, so one check covers them |
+
+Sources for what other products do (read 26 Dec 2026; not tried in Gmail or on a Windows PC):
+
+| SrNo. | Fact | Page |
+|---|---|---|
+| 1 | Gmail's Mute: later replies skip the Inbox and go to the archive. An email sent to you alone, to a Google Group you are in, or one that puts you in To or Cc still shows in the Inbox. The key is M | Gmail Help, "Mute Gmail messages" — https://support.google.com/mail/answer/16594169 |
+| 2 | Gmail starts a new conversation when the subject line changes | Gmail Help, "Group emails into conversations" — https://support.google.com/mail/answer/5900 |
+| 3 | Windows 11 has Do not disturb; Windows 10 has Focus assist | Microsoft Support, "Make it easier to focus on tasks" — https://support.microsoft.com/en-us/windows/make-it-easier-to-focus-on-tasks-0d259fd9-e9d0-702c-c027-007f0e78eaf2 |
+| 4 | A pop-up from the notification-area icon has a sound of Windows' own unless the app asks for none (`NIIF_NOSOUND`). `TrayIcon.ShowBalloon` does not ask | Microsoft Learn, "NOTIFYICONDATAW structure" — https://learn.microsoft.com/windows/win32/api/shellapi/ns-shellapi-notifyicondataw |
 
 ## 10. Build notes
 
@@ -228,13 +237,13 @@ For after approval. Nothing here is built.
 | 3 | Store | `common/src/Magpie.Core/Storage/MailStore.Mutes.cs`: table `mutes` (id, account_id, account_email, kind, target, label, until — empty for "until I unmute" —, created; one row per account_email + kind + target). Created on every start by `EnsureMuteSchema`, like `draft_groups`. **The schema number stays 11.** `SaveMute`, `DeleteMute`, `GetMutes`, `DeleteExpiredMutes`, `RepointMutes`. `MergeThreads` also updates `mutes`. `DeleteAccount` leaves `mutes` alone. `ListQuery.Muted` for the sidebar list |
 | 4 | Core, changed | `MailEngine`: `Mute(…)`, `Unmute(id)`, `Mutes()` (kept in memory, read again on a change), `MuteCoverFor(row)`, event `MutesChanged`, private `Announce(rows)` in front of both `NewMail` calls, `DeleteExpiredMutes` in the 30-second pass, `RepointMutes` in `AddAccount` and `AddAccounts`, the switch in front of `SnoozeWoke` and `ReminderDue`. `Appearance.ToolbarIds` and `RowActionsSettings.ActionIds` get `mute`. `HoverMenus`: S10 and E13 |
 | 5 | Windows | New `Services/MuteActions.cs`, `ViewModels/ThreadMute.cs`, `ViewModels/SettingsMute.cs`. Changed: `ToolbarButtonVm.Defs`, `Services/Icons.cs` (icon `mute`, a light and a dark colour pair), `Services/ReaderActions.cs`, `Views/ReaderHeadView.xaml` (`MuteBar`), `MainWindow.xaml` (`MuteMark`, `BulkMute`), `MainWindow.xaml.cs` (key M, the right-click line, the bulk case), `ViewModels/MainViewModel.cs` (`ThreadItem.IsMuted`, `RunOnAsync`, the sidebar line when switched on), `Views/ThreadWindow.cs` (key M), `MainWindow.Productivity.cs`, `Services/ReaderHover.cs`, `Services/SubjectCard.cs`, `Views/SettingsWindow.xaml` (`RowMuted`, `RowMuteMark`, `RowMuteSidebar`, `RowMuteReminders`, the key on the shortcuts page), `SettingsViewModel.Index` (four rows), `SettingsChanges.Snapshot()` and `SaveCore`. Every menu line uses Magpie's menu templates. `App.xaml.cs` needs no change for new mail |
-| 6 | Mac | No Mac work. Core is shared, so the Mac build carries the rule; it has no notification to silence and no place to mute from |
+| 6 | Mac | No Mac work. Core is shared, so the Mac build carries the rule; it has no new-mail notification to silence and no place to mute from |
 | 7 | Tests | One file, `common/tests/Magpie.Core.Tests/Release<version>Tests.cs`, Core only, no network. (a) Silencing: an email in a muted conversation is not announced, and is still stored, unread, in the Inbox, counted and found by search. (b) The same for a muted sender; another sender, and the same sender in another account, are announced. (c) Running out: a mute whose time has passed does not silence — with the time given to the check, and again after the store is closed and opened (a restart). (d) "Until I unmute" survives a restart; Unmute ends it. (e) Overlap: the later end wins, no end beats a date, unmuting one leaves the other. (f) A removed account: the rows stay, do not silence another account, and apply again when the address comes back. (g) `MergeThreads` moves a mute. (h) The delayed-rule path is filtered too. (i) Every word: the menu lines, the bar, the tips, the list lines. (j) An old settings.json loads with the three defaults |
 | 8 | Windows smoke test | New `windows/build/ProductivitySmoke/MuteSmoke.cs`, both themes: a muted conversation shows `MuteMark` on its row and `MuteBar` with Unmute in the reader and in the email window; the Mute menu has its six lines; Settings → Notifications shows `RowMuted` with a line; Unmute removes the bar. The pop-up itself cannot be checked by the smoke test |
 | 9 | Checks | `windows/build/xaml_check.py`, the missing-assembly check, `theme-parity` if a brush is added (none is planned), `common/scripts/features_check.py` |
 | 10 | Version (design VB1) | A new feature: **New → x**. `release_prep.py apply` works the number out (28.0.0 if it is the next release after 27.1.0). Every platform is built for the new number |
 | 11 | `CHANGELOG.md` | Under `### New`: what the user gets — mute a conversation or a sender, the lengths, where Unmute is, that nothing is marked read or moved |
 | 12 | `docs/FEATURES.md` row | Area "Mute" — "Mute a conversation or a sender for an hour, a day, a week or until you unmute: new emails still arrive and stay unread, only the notification and its sound stay away" — Since: the new version — Windows Yes — Mac Not yet |
-| 13 | `CLAUDE.md` | One row in "Where things are" for MU1 |
+| 13 | Project notes | One row for MU1 in the "Where things are" table of the project notes at the top of the repository |
 | 14 | Roadmap | The queue row for 52 with the design id MU1 and this file; the #77 table, piece 1, marked built |
 | 15 | Issue #61 | With pick 5-A or 5-B the release does not finish the issue: priority and groups stay. Either the issue stays open for piece 8, or a new `[Q…]` issue is opened for them and #61 is closed by the release. Krishna says which |
