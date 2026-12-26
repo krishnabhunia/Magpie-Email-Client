@@ -4,7 +4,7 @@
 
 SW1 was "five small wins" in one release. This design was checked against `main` (release 27.1.0). The options and their letters are SW1's, so an answer given to SW1 still means the same here.
 
-Canvas: `docs/designs/DF1-drag-to-folders.html` (the same content, with pictures and a line of picks to copy).
+Canvas: [open the canvas](https://claude.ai/artifact/BfaaPJVeZFE5xjKeSZWkpf) (yours alone until you share it) · the same page as a file: `docs/designs/DF1-drag-to-folders.html` (the same content, with pictures and a line of picks to copy).
 
 ## 1. What you need to decide
 
@@ -72,7 +72,7 @@ SW1 was drawn against 14.0.0. `main` is 27.1.0 now.
 | 6 | Emails with one address | 19.0.0 (14 Nov 2026) | **Harder:** a list whose rows are single emails, from every folder. A move works on whole conversations |
 | 7 | An email in its own window | 21.0.0, 21.0.1 (23 Nov 2026) | Neutral: it has no list and no sidebar. Its rule for "which folders does Move work on" (`EmailWindow.ActionFolders`) is the model for section 9, row 2 |
 | 8 | Krishna's rule: every design shows the connections table | 6 Dec 2026 | Section 6 is new |
-| 9 | Krishna's rule when approving RG6–RG8, DR1 and SE1: "the recommended option is the default, the other options are settings" | 6 Dec 2026 | Section 7: the two options not picked stay as a choice in Settings |
+| 9 | How the option boards were built after your "Build" of 6 Dec 2026 (RG6–RG8, DR1, SE1): "the recommended option is the default, the other options are settings" — the words of `docs/ROADMAP-1.2.0.md`, not a rule you wrote down | 6 Dec 2026 | Section 7: the two options not picked stay as a choice in Settings |
 | 10 | Not changed, and SW1 assumed it: a "label only" action | — | **Still missing** (row 7 above). SW1's option b says label-only "stays in the right-click menu"; there is no such line. Reason for add-on F |
 | 11 | Not changed, and SW1 drew it differently: Undo | — | SW1's picture showed a note "Moved 2 to Receipts · Undo" after the move. Magpie's Undo for the list is the wait on the bar (row 5 above). DF1 uses the wait: no new kind of Undo |
 | 12 | Q53 (#62) built on its own as OW1 | 21.0.0 (23 Nov 2026) | SW1 is no longer one release of five. DF1 is Q54 alone |
@@ -194,7 +194,7 @@ Option b differs in rows 3, 6 and 7 only: no second line, Ctrl does nothing. Opt
 
 ## 7. Settings it adds
 
-Following the rule of 6 Dec 2026: the recommended option is the default, the other options are choices.
+Following the way the option boards of 6 Dec 2026 were built: the recommended option is the default, the other options are choices. Say so if you do not want that here.
 
 | Name as shown | Where in Settings | Default | Search keywords |
 |---|---|---|---|
