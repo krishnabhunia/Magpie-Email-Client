@@ -81,7 +81,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 90 | Version picker look: confirm screen (From → To + steps), beta-skips-a-release note, "On this PC" marks | [VP1 revision 2](designs/VP1-r2-version-picker.html) · [canvas](https://claude.ai/artifact/YBNNkzwQd8ZS2imrV2Ef2c) (first: VP1, version picker mock-ups, Evict + Magpie) | Approved 30 Oct 2026 · Built in 14.1.0 (PR #131) · **Reverted** at Krishna's request, 5 Nov 2026 (only PR #131's changes; the version manager, beta tags and release notes from other PRs stay) · Revision 2 shown + approved 25 Dec 2026 (**A + A**; the two tabs do not come back) · **Built in 27.1.0** | [#130](https://github.com/krishnabhunia/Magpie-email-client/issues/130) |
 | 91 | Complete compose experience (60 approved features): combine Balanced (A), Focus (B) and Studio (C) | [CW2 hybrid design](designs/CW2-compose-hybrid.md) | Approved 5 Nov 2026. Built on Windows in 15.0.0–16.1.0 (PRs #136, #145, #147). Claude's parallel CW1 build (PR #137, [CW1 design](designs/CW1-compose.html)) was dropped in favour of it (Krishna, 9 Nov 2026: "main wins, port the gaps"); PR #137 now adds only the CW1 pieces main lacked — Settings → General → Writing emails and the per-account Replies go to. Windows not yet tried. | [#132](https://github.com/krishnabhunia/Magpie-email-client/issues/132) |
 | 92 | Attach cloud files with recipient access review | CW2 phase 3 | Approved as part of the 60-feature scope; requires provider permissions and separate end-to-end checks. | [#133](https://github.com/krishnabhunia/Magpie-email-client/issues/133) |
-| 93 | S/MIME and PGP signing/encryption | CW2 phase 3 | Approved as a capability goal; keys, recipient support and security validation require their own design and tests. | [#134](https://github.com/krishnabhunia/Magpie-email-client/issues/134) |
+| 93 | S/MIME and PGP signing/encryption | CW2 phase 3 | Approved as a capability goal (5 Nov 2026, in the 60-feature compose scope) · Built in 16.0.0 (Windows, PR #145, merged 9 Nov 2026; the first published release with it is 16.1.0): sign, encrypt and open protected emails with S/MIME or OpenPGP, using keys you import ([how it works and its limits](SECURE-MAIL.md)) — checked by unit tests and the CI smoke test only, not yet tried on Windows; nothing on the Mac · Queue item 64 / issue [#73](https://github.com/krishnabhunia/Magpie-Email-Client/issues/73) (7 Oct 2026, "no design yet") asked for the same and is covered by this — checked against `main` on 26 Dec 2026 (see "#64" below) | [#134](https://github.com/krishnabhunia/Magpie-email-client/issues/134) |
 | 94 | Delivery-status notifications | CW2 phase 3 | Approved as a capability goal; SMTP support is not universal, so the UI must explain supported vs unsupported behaviour. | [#135](https://github.com/krishnabhunia/Magpie-email-client/issues/135) |
 | 95 | Short test-version names `x.y.z-betaNNN` reserved in CI, and an Info window (This build · What's implemented · What's new · Under the hood) on Windows and Mac, with `docs/FEATURES.md` | BT1 A · BT2 · IN1 (canvas "Short beta tags + Info panel — Magpie · Evict · Remindly") | Approved 5 Nov 2026 · Short test names already shipped on main (14.2.0, PR #141); the Info window is built for 18.0.0 and replaces the separate What's New button (one ⓘ, Krishna 9 Nov 2026) — Windows and Mac UI not yet run by anyone (cloud session) | [#138](https://github.com/krishnabhunia/Magpie-email-client/issues/138) |
 | 96 | Reader: see every To, Cc and Bcc address of an email (Bcc kept for sent emails) | RC1 · [screens](https://claude.ai/artifact/RwNgody6QKpE8g59GD4N5i) | Reported with a screenshot + designs shown + approved 13 Nov 2026 — **B** (Details card) · Built in 19.0.0 (Windows; the card is in the shared reading page, so Mac too) — not yet tried on Windows or a Mac | [#153](https://github.com/krishnabhunia/Magpie-email-client/issues/153) |
@@ -228,6 +228,46 @@ Issue #93 lists six things. Each was looked up in the repository at 27.0.0; noth
 | 6 | The same "Update to vx.y.z" button and version label on the Mac | Yes (8.0.0) | `macOS/Magpie.Mac/MainWindow.axaml` `VersionLabel`, `UpdatePolicy` button text |
 
 Left over from plan PX1: part C (Mac parity) — queue #119, issue #197.
+
+## #64 — PGP / S-MIME signing and encryption: checked against `main` (26 Dec 2026)
+
+Issue #73 (queue #64) was queued on 7 Oct 2026 as a later idea, with no design. On 5 Nov 2026 the same thing was approved inside the
+compose scope (queue #93, issue #134, "CW2 phase 3"). It was built in 16.0.0 (PR #145), and #134 was closed when Krishna merged that PR on
+9 Nov 2026. 16.0.0 and 16.1.0 were merged half a minute apart, so the first published release that has it is 16.1.0. Queue #64 has no row
+in the table above; row 93 carries it. What #73 asks for, and what `main` does on Windows:
+
+| # | #73 asks for | On `main` | There? |
+|---|---|---|---|
+| 1 | Sign with a local key | While writing: **Studio** → **Options** → **Message security** → **S/MIME** or **OpenPGP** → **Sign message**. The key is your own private key for the From address, imported from a file in **Message security keys…** (Settings → Accounts, or **Manage security keys…** in Options) and kept on this PC, locked for your Windows user. The email and its attachments are signed before it goes into the outbox (`ComposeViewModel.SignMessage`, `SecureMailKeys.Import`, `SecureMailService.PrepareOutgoing`) | Yes |
+| 2 | Encrypt with a local key | The same place: **Encrypt message**. Every To and Cc address needs a public key that you imported and confirmed by its whole fingerprint (**Confirm fingerprint and select…**); your own key is added, so your Sent copy stays readable. A missing, changed or out-of-date key stops the send — nothing goes out unprotected — and the keys are checked again just before sending. Encrypting with Bcc is refused (`ComposeViewModel.EncryptMessage`, `SecureMailKeys.Select`, `PrepareOutgoing`, `SecureMailService.ValidateQueued`) | Yes |
+| 3 | Verify incoming signatures | **Security…** on an opened email, in the main window and in an email's own window, opens the **Message security** window. It answers four questions separately: is the signature valid, does the signer match From, was that fingerprint confirmed on this PC, is the key in date. It also decrypts an encrypted email with your imported private key, in memory only (`ThreadViewModel.OpenSecurityAsync`, `SecureMailService.Open`, `Views/SecureMessageWindow.cs`) | Yes — when you press **Security…** |
+
+Not there (the issue does not ask for these by name; each would need its own design first):
+
+- **The Mac.** No keys window, no Sign / Encrypt choices, no Message security window (`docs/FEATURES.md`, row 45: "Not yet"). A draft that
+  already asks for signing or encryption keeps that choice when it is edited on the Mac. The **Security…** button is drawn on the Mac too,
+  because it is part of the shared reading page (`HtmlRenderer.BuildConversation`), and pressing it does nothing there
+  (`ReaderViewModel.OnPageMessage` has no line for it) — read from the code; nobody has run the Mac app.
+- **Making a new key.** Keys are only imported; Magpie makes none. The keys window has **Choose file and import…**,
+  **Confirm fingerprint and select…**, **Export public key…** and **Remove…**, nothing else.
+- **Finding keys by itself.** No key servers, nothing read from the Windows certificate store or from GnuPG's files, and a key that
+  arrives in an email is not kept. Every key is a file you choose.
+- **Checking by itself.** A signed or encrypted email has no mark in the list or in the reading pane, and **Security…** is on every
+  opened email, signed or not. A signature is checked only when you press it.
+- **Who stands behind a certificate.** Whether a certificate comes from a trusted authority, and whether it has been withdrawn (no online
+  check), is not looked at — the window says so. Trust is the fingerprint you confirmed yourself.
+- **Other kinds of key.** Only RSA keys of 2048 bits or more can be imported (`SecureKeyParser.ReadCertificate`, `StrongRsa`); keys of
+  another kind are refused with a plain message.
+
+The whole list of what is supported and what is not: `docs/SECURE-MAIL.md`.
+
+Read in `common/src/Magpie.Core/Security/` (`SecureMailService.cs`, `SecureMailKeys.cs`, `SecureMailOptions.cs`, `MemoryOpenPgpContext.cs`),
+`MailEngine.QueueSend`, `windows/Magpie.App/ViewModels/ComposeSecurity.cs`, `ThreadSecurity.cs`, `Views/SecureMailKeysWindow.cs`,
+`SecureMessageWindow.cs`, `ComposeWindow.xaml`, `SettingsWindow.xaml` and `macOS/Magpie.Mac/ViewModels/ReaderViewModel.cs`.
+Tests: `common/tests/Magpie.Core.Tests/SecureMailTests.cs` (16, S/MIME and OpenPGP) and `Release1600Tests.cs`; the Windows smoke test
+`windows/build/ProductivitySmoke/SecureMailSmoke.cs`. The unit-test step and the Windows smoke step both passed in CI on the 27.1.0 pull
+request (25 Dec 2026). Nothing was run for this check (cloud session, no .NET, no Windows), and there is no record that anybody has
+signed, encrypted or checked a real email with it by hand.
 
 ## #53 OW1 — An email in its own window (shown 23 Nov 2026, built as **A**)
 
