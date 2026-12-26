@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PT1 — Print an email (Magpie, queue Q57, issue #66)</title>
+<meta name="claude:search" content="Design PT1 for Magpie Mail: printing an email. Saving an email as an email file or as a PDF is already built, so this design covers the Print command, the one part of the request that is left. It asks three questions: what goes on paper for a conversation, where Print sits, and which print window opens. Shown on 26 Dec 2026 and waiting for an answer; nothing is built.">
+<style>
+:root{
+  --bg:#F7F6F2;--side:#EDEBE5;--card:#FFFFFF;--border:#DCD8CF;--divider:#ECE9E2;--head:#F2F0EB;
+  --fg:#14181C;--body:#23282E;--fg2:#5A6068;
+  --accent:#14606E;--accent-sub:#DFE9E9;--accent-border:#9FC3C8;--accent-fg:#14606E;--on-accent:#FFFFFF;
+  --sel:#E1ECEC;--ok:#1B6B2E;--ok-sub:#E3F1E6;--warn:#8A5300;--warn-sub:#FDF1DC;
+  --ctl:#FFFFFF;--ctl-border:#C9C4B9;--shadow:rgba(20,24,28,.12);
+  --paper:#FFFFFF;--ink:#111111;--ink2:#5A6068;--inkbar:#D5D2CB;--inkrule:#8E8A82;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417;--side:#15191D;--card:#1E2328;--border:#2C3238;--divider:#22272C;--head:#181C20;
+    --fg:#E8E6E1;--body:#D9D6D0;--fg2:#9AA1A8;
+    --accent:#1F7F8C;--accent-sub:#1B2A2E;--accent-border:#2F5A61;--accent-fg:#6CC3CF;--on-accent:#FFFFFF;
+    --sel:#1B2A2E;--ok:#5CC27A;--ok-sub:#1C3324;--warn:#E0A04A;--warn-sub:#3A2E1A;
+    --ctl:#1E2328;--ctl-border:#3A4148;--shadow:rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:28px;line-height:1.2;font-weight:600;color:var(--fg);margin:10px 0 8px}
+h2{font-size:19px;line-height:1.3;font-weight:600;color:var(--fg);margin:40px 0 6px}
+h3{font-size:15px;font-weight:600;color:var(--fg);margin:0 0 8px}
+p{margin:0 0 10px}
+.sub{color:var(--fg2);margin:0 0 14px;max-width:860px}
+b,strong{color:var(--fg);font-weight:600}
+code{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:.92em;background:var(--head);border:1px solid var(--divider);border-radius:4px;padding:0 4px}
+
+.ids{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;font-size:13px}
+.ids li{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:2px 10px;color:var(--fg2)}
+.ids li.id{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;letter-spacing:.3px}
+.lead{font-size:16.5px;color:var(--body);max-width:860px}
+.status{border-left:4px solid var(--warn);background:var(--warn-sub);color:var(--fg);padding:10px 14px;border-radius:0 8px 8px 0;max-width:860px;margin:14px 0}
+.three{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.three li{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.three .ic{flex:none;width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center}
+.three .done .ic{background:var(--ok-sub);color:var(--ok)}
+.three .todo .ic{background:var(--warn-sub);color:var(--warn)}
+.three .t{font-weight:600;color:var(--fg);display:block}
+.three .s{font-size:13px;color:var(--fg2);display:block}
+
+.tbl{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:13.5px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--divider)}
+th{background:var(--head);color:var(--fg);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{width:1%;white-space:nowrap;text-align:right;color:var(--fg2);padding-right:8px}
+table.conn th:first-child,table.conn td:first-child{text-align:left;color:var(--fg);font-weight:600;padding-right:12px}
+.yes,.no{display:inline-block;border-radius:10px;padding:0 9px;font-weight:700;font-size:12.5px}
+.yes{background:var(--ok-sub);color:var(--ok)}
+.no{background:var(--head);color:var(--fg2);border:1px solid var(--border)}
+.said{color:var(--fg)}
+
+.qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.qhead h2{margin-bottom:0}
+.newtag{background:var(--warn-sub);color:var(--warn);font-size:12px;font-weight:700;border-radius:10px;padding:1px 9px;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:6px}
+.opt{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;text-align:left;background:var(--card);border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;display:flex;flex-direction:column;min-width:0;width:100%;position:relative}
+.opt:hover{border-color:var(--accent-border)}
+.opt:focus-visible{outline:3px solid var(--accent-fg);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 4px 16px var(--shadow)}
+.oh{display:flex;align-items:center;gap:10px;min-width:0}
+.letter{flex:none;width:30px;height:30px;border-radius:15px;background:var(--head);border:1px solid var(--ctl-border);color:var(--fg);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.opt[aria-pressed="true"] .letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ot{font-weight:600;color:var(--fg);font-size:15.5px;line-height:1.25;min-width:0}
+.rec{margin-left:auto;flex:none;background:var(--ok-sub);color:var(--ok);font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 9px;white-space:nowrap}
+.pts{display:block;margin-top:2px}
+.pts>span{display:block;position:relative;padding-left:14px;font-size:13.5px;line-height:1.45;margin-top:5px;color:var(--body)}
+.pts>span::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--fg2)}
+.state{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:12px;font-size:12.5px;font-weight:600;color:var(--fg2)}
+.state svg{display:none}
+.opt[aria-pressed="true"] .state{color:var(--accent-fg)}
+.opt[aria-pressed="true"] .state svg{display:block}
+.state::after{content:"Click to pick"}
+.opt[aria-pressed="true"] .state::after{content:"Your pick"}
+
+.mock{display:block;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin:12px 0 8px;min-width:0}
+.cap{display:block;font-size:12px;color:var(--fg2);margin-top:8px}
+.sheets{display:flex;gap:8px;align-items:stretch}
+.sheet{flex:1 1 0;min-width:0;display:block;background:var(--paper);color:var(--ink);border:1px solid var(--inkbar);border-radius:2px;padding:7px 7px 12px;box-shadow:0 1px 4px rgba(0,0,0,.22);font-size:10.5px;line-height:1.35}
+.sheet .pg{display:block;color:var(--ink2);font-size:9.5px;text-align:right}
+.sheet .who{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .d{display:block;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .r{display:block;height:1px;background:var(--inkrule);margin:5px 0}
+.sheet .t{display:block;height:4px;border-radius:2px;background:var(--inkbar);margin:4px 0}
+.sheet .t.w8{width:80%}.sheet .t.w6{width:60%}.sheet .t.w4{width:45%}
+.sheet.off{background:transparent;border:1px dashed var(--ctl-border);box-shadow:none;color:var(--fg2);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;padding:8px 4px}
+.dlg{display:block;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 14px var(--shadow);padding:10px 12px;font-size:12.5px;color:var(--body);min-width:0}
+.dlg .dt{display:block;font-weight:600;color:var(--fg);margin-bottom:6px}
+.rad{display:flex;gap:8px;align-items:center;padding:3px 0}
+.dot{flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--fg2);background:var(--ctl)}
+.dot.on{border:4px solid var(--accent)}
+.btns{display:flex;gap:6px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.b{display:inline-block;border:1px solid var(--ctl-border);background:var(--ctl);color:var(--fg);border-radius:6px;padding:3px 10px;font-size:11.5px;white-space:nowrap}
+.b.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tb{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:var(--card);color:var(--body);border-radius:6px;padding:3px 7px;font-size:11.5px;white-space:nowrap}
+.tb.dim{color:var(--fg2);border-style:dashed}
+.tb.new{border-color:var(--accent);background:var(--accent-sub);color:var(--accent-fg);font-weight:700}
+.tb svg,.mi svg{flex:none}
+.menu{display:block;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 14px var(--shadow);padding:4px;margin:6px 0 0 auto;font-size:12px;max-width:236px}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 8px;border-radius:5px;color:var(--body)}
+.mi .k{color:var(--fg2);white-space:nowrap}
+.mi.new{background:var(--sel);color:var(--fg);font-weight:700}
+.mi.new .k{font-weight:400}
+.mi .l{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.msep{display:block;height:1px;background:var(--divider);margin:4px 2px}
+.mhead{display:block;font-size:10.5px;letter-spacing:.5px;color:var(--fg2);padding:4px 8px 2px}
+.win{display:block;border:1px solid var(--ctl-border);border-radius:8px;overflow:hidden;background:var(--card);min-width:0}
+.wt{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-bottom:1px solid var(--border);color:var(--body);font-size:11px;padding:4px 8px}
+.wt .x{flex:none;display:flex}
+.wt .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wbar{display:flex;align-items:center;gap:8px;background:var(--head);border-bottom:1px solid var(--border);font-size:11px;line-height:1.35;padding:5px 8px;color:var(--body)}
+.wbar .sp{flex:1 1 0;min-width:0}
+.wbar .wb{flex:none;display:flex;gap:6px}
+.wbody{display:block;padding:10px;background:var(--side)}
+.pv{display:flex;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 14px var(--shadow);padding:8px;min-width:0}
+.pv .sheet{flex:0 0 42%}
+.pf{flex:1 1 0;min-width:0;display:block;font-size:11px;color:var(--body)}
+.pf .fl,.dlg .fl{display:block;color:var(--fg2);font-size:10.5px;margin-top:5px}
+.pf .fv{display:block;border:1px solid var(--ctl-border);background:var(--ctl);color:var(--fg);border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl{display:block;border:1px solid var(--ctl-border);background:var(--ctl);border-radius:4px;padding:2px;margin:3px 0 6px}
+.pl span{display:block;padding:1px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .on{background:var(--sel);color:var(--fg);font-weight:600}
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:10px 0 18px}
+.fig{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0}
+.paper{background:var(--paper);color:var(--ink);border:1px solid var(--inkbar);border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.22);padding:18px 18px 22px;font-size:13px;line-height:1.5}
+.paper dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0}
+.paper dt{color:var(--ink2)}
+.paper dd{margin:0;min-width:0}
+.paper dd.subj{font-weight:700}
+.paper hr{border:0;border-top:1px solid var(--inkrule);margin:12px 0}
+.paper p{margin:0 0 8px;color:var(--ink)}
+.paper .pic{border:1px solid var(--inkbar);background:#F2F0EB;color:var(--ink2);font-size:12px;border-radius:2px;padding:14px 8px;text-align:center;margin:8px 0}
+.paper .pic.out{background:transparent;border-style:dashed}
+.notes{margin:12px 0 0;padding-left:18px;font-size:13.5px}
+.notes li{margin:4px 0}
+.set{border:1px solid var(--border);border-radius:10px;background:var(--bg);padding:12px}
+.set .sh{font-size:11.5px;letter-spacing:.6px;color:var(--fg2);font-weight:600;margin:0 0 8px}
+.set .row{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:8px}
+.set .rt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.set .nm{font-weight:600;color:var(--fg)}
+.set .dd{border:1px solid var(--ctl-border);background:var(--ctl);color:var(--fg);border-radius:6px;padding:3px 10px;font-size:13px;display:inline-flex;gap:8px;align-items:center}
+.set .hp{font-size:12.5px;color:var(--fg2);margin:6px 0 0}
+.set .ch{font-size:12.5px;color:var(--fg2);margin:8px 0 0}
+.set .ch b{font-weight:600}
+
+.left{margin:10px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
+.left li{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13.5px;min-width:0}
+.left li b{display:block}
+
+.picks{margin-top:44px;background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:18px}
+.picks h2{margin:0 0 8px}
+.pline{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:17px;font-weight:700;color:var(--fg);background:var(--accent-sub);border:1px solid var(--accent-border);border-radius:8px;padding:10px 12px;margin:0 0 8px}
+.pwords{color:var(--fg2);font-size:13.5px;margin:0 0 12px}
+.copyrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#copyBtn{font:inherit;font-weight:600;background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:8px;padding:8px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+#copyBtn:focus-visible{outline:3px solid var(--accent-fg);outline-offset:2px}
+#copyNote{font-size:13.5px;color:var(--fg);min-height:1.4em}
+.foot{margin-top:26px;font-size:12.5px;color:var(--fg2)}
+@media (max-width:520px){
+  .wrap{padding:18px 14px 48px}
+  h1{font-size:24px}
+  h2{font-size:18px;margin-top:32px}
+  .pline{font-size:14.5px}
+  .rec{font-size:11px;padding:2px 7px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <ul class="ids">
+    <li class="id">PT1</li>
+    <li>26 Dec 2026</li>
+    <li>Queue Q57</li>
+    <li>Issue #66</li>
+    <li>Windows</li>
+  </ul>
+  <h1>Print an email</h1>
+  <p class="lead">Issue #66 asked for three things in the reader: Print…, Save as .eml and Save as PDF. The two saves are in Magpie since 25.0.0. This design is for <b>Print…</b>, the one line that is left.</p>
+  <p class="status"><b>Design shown 26 Dec 2026 — waiting for your answer. Nothing is built.</b> This is the Q57 part of design SW1 (3 Nov 2026), checked again against the code of 27.1.0 on 26 Dec 2026. SW1's options a, b and c keep their letters, so an answer written for SW1 still means the same.</p>
+  <ul class="three">
+    <li class="done"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><span class="t">Save as .eml</span><span class="s">In Magpie since 25.0.0 (6 Dec 2026): Save, type "Email file (.eml)"</span></span></li>
+    <li class="done"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><span class="t">Save as PDF</span><span class="s">In Magpie since 25.0.0 (6 Dec 2026): Save, type "PDF (.pdf)"</span></span></li>
+    <li class="todo"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg></span><span><span class="t">Print…</span><span class="s">Not in Magpie. No email can be printed today, and Ctrl+P is free. This design.</span></span></li>
+  </ul>
+</header>
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <p class="sub">Three picks. The one you pick is what Magpie does from the start; the others become settings (the way your "Build" of 6 Dec 2026 was carried out), except Place C, which would not be built.</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Q57</b> — what goes on paper when the open email is part of a conversation? (SW1's own question)</td><td><b>a</b> the whole conversation · <b>b</b> only the current email · <b>c</b> ask each time</td><td><b>a</b> — it is what Save as PDF already does</td></tr>
+        <tr><td>2</td><td><b>Place</b> — where does Print… sit? (new since SW1)</td><td><b>A</b> in More actions, with a toolbar button you can switch on · <b>B</b> a Print button on the toolbar from the start · <b>C</b> a line inside Save ▾</td><td><b>A</b> — closest to SW1's "More menu"; B is one tick away</td></tr>
+        <tr><td>3</td><td><b>Window</b> — which print window opens? (new since SW1)</td><td><b>A</b> the one with a preview of the pages · <b>B</b> Windows' own print window</td><td><b>A</b> — you see the pages before paper is used</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-q1">
+  <div class="qhead"><h2 id="h-q1">1 · Q57 — what goes on paper for a conversation</h2></div>
+  <p class="sub">The letters and titles are SW1's. Save was built as <b>a</b>: one PDF holds every email of the conversation, oldest first. The example is a conversation of 3 emails with Anita Rao of Northwind Travel.</p>
+  <div class="cards" role="group" aria-labelledby="h-q1">
+
+    <button type="button" class="opt" data-q="Q57" data-v="a" data-say="Print puts the whole conversation on paper" aria-pressed="true">
+      <span class="oh"><span class="letter">a</span><span class="ot">Whole conversation</span><span class="rec">Recommended</span></span>
+      <span class="mock">
+        <span class="sheets">
+          <span class="sheet"><span class="pg">page 1</span><span class="who">Anita Rao</span><span class="d">21 Dec 2026</span><span class="r"></span><span class="t"></span><span class="t w8"></span><span class="t w6"></span><span class="t"></span><span class="t w4"></span></span>
+          <span class="sheet"><span class="pg">page 2</span><span class="who">You</span><span class="d">22 Dec 2026</span><span class="r"></span><span class="t w8"></span><span class="t w4"></span></span>
+          <span class="sheet"><span class="pg">page 3</span><span class="who">Anita Rao</span><span class="d">23 Dec 2026</span><span class="r"></span><span class="t"></span><span class="t w6"></span><span class="t w8"></span></span>
+        </span>
+        <span class="cap">Every email, oldest first. Each one starts on a new page.</span>
+      </span>
+      <span class="pts">
+        <span>The same pages as Save as PDF. Nothing new to learn.</span>
+        <span>In the print window, the Pages box picks single emails.</span>
+        <span>A long conversation is many sheets if Pages is left alone.</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+    <button type="button" class="opt" data-q="Q57" data-v="b" data-say="Print puts only the newest email on paper" aria-pressed="false">
+      <span class="oh"><span class="letter">b</span><span class="ot">Only the current email</span></span>
+      <span class="mock">
+        <span class="sheets">
+          <span class="sheet off">21 Dec<br>not printed</span>
+          <span class="sheet off">22 Dec<br>not printed</span>
+          <span class="sheet"><span class="pg">page 1</span><span class="who">Anita Rao</span><span class="d">23 Dec 2026</span><span class="r"></span><span class="t"></span><span class="t w6"></span><span class="t w8"></span></span>
+        </span>
+        <span class="cap">One email: the newest of the conversation.</span>
+      </span>
+      <span class="pts">
+        <span>Short printouts. What many people mean by "print this email".</span>
+        <span>Not what Save as PDF does.</span>
+        <span>An older email of the conversation cannot be printed alone.</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+    <button type="button" class="opt" data-q="Q57" data-v="c" data-say="Print asks each time: this email or the whole conversation" aria-pressed="false">
+      <span class="oh"><span class="letter">c</span><span class="ot">Ask each time</span></span>
+      <span class="mock">
+        <span class="dlg">
+          <span class="dt">Print</span>
+          <span class="rad"><span class="dot"></span>This email</span>
+          <span class="rad"><span class="dot on"></span>Whole conversation (3 emails)</span>
+          <span class="btns"><span class="b pri">Print…</span><span class="b">Cancel</span></span>
+        </span>
+        <span class="cap">A small question before the print window.</span>
+      </span>
+      <span class="pts">
+        <span>Never the wrong one.</span>
+        <span>One more click on every print of a conversation.</span>
+        <span>Not asked when there is only one email.</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+  </div>
+</section>
+
+<section aria-labelledby="h-q2">
+  <div class="qhead"><h2 id="h-q2">2 · Place — where Print… sits</h2><span class="newtag">new since SW1</span></div>
+  <p class="sub">SW1 had one "More" menu for Print and the two saves. Save has its own button since 25.0.0, so the place of Print has to be chosen again. In every option Print… is also in the right-click menu, on the bar of ticked emails, on Ctrl+P and in Ctrl+K.</p>
+  <div class="cards" role="group" aria-labelledby="h-q2">
+
+    <button type="button" class="opt" data-q="place" data-v="A" data-say="Print… is under More actions, with a toolbar button you can switch on" aria-pressed="true">
+      <span class="oh"><span class="letter">A</span><span class="ot">In More actions, button on request</span><span class="rec">Recommended</span></span>
+      <span class="mock">
+        <span class="tbar">
+          <span class="tb">Move</span><span class="tb">New window</span><span class="tb">Same people</span><span class="tb"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>Save ▾</span>
+          <span class="tb new"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>
+        </span>
+        <span class="menu">
+          <span class="mi"><span class="l">Mark as unread</span><span class="k">U</span></span>
+          <span class="mi"><span class="l">Reply all</span><span class="k">A</span></span>
+          <span class="mi"><span class="l">Forward</span><span class="k">F</span></span>
+          <span class="mi new"><span class="l"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>Print…</span><span class="k">Ctrl+P</span></span>
+          <span class="msep"></span>
+          <span class="mi"><span class="l">Customise toolbar…</span></span>
+        </span>
+      </span>
+      <span class="pts">
+        <span>Closest to SW1. The toolbar does not grow.</span>
+        <span>One tick in Settings → Toolbar &amp; buttons makes it a button.</span>
+        <span>No new setting: that list already has the ticks.</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+    <button type="button" class="opt" data-q="place" data-v="B" data-say="Print is a toolbar button from the start" aria-pressed="false">
+      <span class="oh"><span class="letter">B</span><span class="ot">A toolbar button from the start</span></span>
+      <span class="mock">
+        <span class="tbar">
+          <span class="tb">Move</span><span class="tb">New window</span><span class="tb">Same people</span><span class="tb"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>Save ▾</span>
+          <span class="tb new"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>Print</span>
+          <span class="tb"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>
+        </span>
+        <span class="cap">A twelfth button, after Save. Tip: "Print this email (Ctrl+P)".</span>
+      </span>
+      <span class="pts">
+        <span>Seen at once, no menu to open.</span>
+        <span>One more button for something most people do rarely.</span>
+        <span>A narrow reading pane wraps the toolbar sooner.</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+    <button type="button" class="opt" data-q="place" data-v="C" data-say="Print… is a line inside Save ▾" aria-pressed="false">
+      <span class="oh"><span class="letter">C</span><span class="ot">A line inside Save ▾</span></span>
+      <span class="mock">
+        <span class="tbar">
+          <span class="tb">Same people</span><span class="tb new"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></svg>Save ▾</span>
+        </span>
+        <span class="menu">
+          <span class="mi"><span class="l">Save to “Magpie emails”</span><span class="k">Ctrl+S</span></span>
+          <span class="mi"><span class="l">Save as…</span><span class="k">Ctrl+Shift+S</span></span>
+          <span class="mi new"><span class="l"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>Print…</span><span class="k">Ctrl+P</span></span>
+          <span class="msep"></span>
+          <span class="mi"><span class="l">Saving emails settings…</span></span>
+        </span>
+      </span>
+      <span class="pts">
+        <span>One place for everything that takes an email out of Magpie.</span>
+        <span>Print is not saving; people look for it on its own.</span>
+        <span>The ▾ is gone when Save is set to "Always ask where" or "Only save to my folder".</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+  </div>
+</section>
+
+<section aria-labelledby="h-q3">
+  <div class="qhead"><h2 id="h-q3">3 · Window — which print window opens</h2><span class="newtag">new since SW1</span></div>
+  <p class="sub">In both options the print window is not Magpie's, and Magpie adds no print settings of its own in the first build. Magpie's part is a plain window titled Print that shows the page; the print window opens on top of it.</p>
+  <div class="cards" role="group" aria-labelledby="h-q3">
+
+    <button type="button" class="opt" data-q="window" data-v="A" data-say="the print window has a preview of the pages" aria-pressed="true">
+      <span class="oh"><span class="letter">A</span><span class="ot">With a preview of the pages</span><span class="rec">Recommended</span></span>
+      <span class="mock">
+        <span class="win">
+          <span class="wt"><span class="n">Print – Trip to Jaipur — itinerary</span><span class="x"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg></span></span>
+          <span class="wbar"><span class="sp">This is what goes on paper: 3 emails, each starting on a new page.</span><span class="wb"><span class="b pri">Print…</span><span class="b">Close</span></span></span>
+          <span class="wbody">
+            <span class="pv">
+              <span class="sheet"><span class="pg">1 of 3</span><span class="who">Anita Rao</span><span class="d">21 Dec 2026</span><span class="r"></span><span class="t"></span><span class="t w8"></span><span class="t w6"></span><span class="t"></span></span>
+              <span class="pf">
+                <span class="fl">Printer</span><span class="fv">Office printer</span>
+                <span class="fl">Copies</span><span class="fv">1</span>
+                <span class="fl">Pages</span><span class="fv">All</span>
+                <span class="btns"><span class="b pri">Print</span><span class="b">Cancel</span></span>
+              </span>
+            </span>
+          </span>
+        </span>
+        <span class="cap">The inner window is Microsoft's, the one Edge shows. Its words are not Magpie's.</span>
+      </span>
+      <span class="pts">
+        <span>The pages are seen before paper is used; the page count is known.</span>
+        <span>Picking single pages is easy.</span>
+        <span>Its look can change when Microsoft changes it.</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+    <button type="button" class="opt" data-q="window" data-v="B" data-say="the print window is Windows' own" aria-pressed="false">
+      <span class="oh"><span class="letter">B</span><span class="ot">Windows' own print window</span></span>
+      <span class="mock">
+        <span class="win">
+          <span class="wt"><span class="n">Print – Trip to Jaipur — itinerary</span><span class="x"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg></span></span>
+          <span class="wbar"><span class="sp">This is what goes on paper: 3 emails, each starting on a new page.</span><span class="wb"><span class="b pri">Print…</span><span class="b">Close</span></span></span>
+          <span class="wbody">
+            <span class="dlg">
+              <span class="dt">Print</span>
+              <span class="fl">Select Printer</span>
+              <span class="pl"><span class="on">Office printer</span><span>Microsoft Print to PDF</span></span>
+              <span class="rad"><span class="dot on"></span>All pages</span>
+              <span class="btns"><span class="b pri">Print</span><span class="b">Cancel</span></span>
+            </span>
+          </span>
+        </span>
+        <span class="cap">The small Windows window. No sheets to look at.</span>
+      </span>
+      <span class="pts">
+        <span>Familiar. Every option of the printer through its Preferences.</span>
+        <span>No preview; the number of pages is not known before printing.</span>
+        <span>The fallback if the preview cannot be used inside Magpie.</span>
+      </span>
+      <span class="state" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </button>
+
+  </div>
+</section>
+
+<section aria-labelledby="h-how">
+  <h2 id="h-how">How it behaves</h2>
+  <p class="sub">For the recommended picks. Words in quotes are exactly what Magpie would show.</p>
+  <div class="two">
+    <div class="fig">
+      <h3>What is on the paper</h3>
+      <div class="paper">
+        <dl>
+          <dt>From</dt><dd>Anita Rao &lt;anita@northwind.example&gt;</dd>
+          <dt>To</dt><dd>You &lt;you@example.com&gt;</dd>
+          <dt>Cc</dt><dd>Dev Mehta &lt;dev@northwind.example&gt;</dd>
+          <dt>Date</dt><dd>Mon 21 Dec 2026, 09:12</dd>
+          <dt>Subject</dt><dd class="subj">Trip to Jaipur — itinerary</dd>
+          <dt>Attachments</dt><dd>itinerary.pdf, tickets.pdf</dd>
+        </dl>
+        <hr>
+        <p>Hello, here is the plan for the three days. The train leaves at 06:10 on Friday.</p>
+        <div class="pic">A picture inside the email: always printed</div>
+        <div class="pic out">A picture from the internet: printed only when the reader shows it</div>
+      </div>
+      <ul class="notes">
+        <li>The page a PDF is made from today. Always dark text on white, whatever Magpie's theme.</li>
+        <li>Attachments are not printed; their names stand in one line.</li>
+        <li>Nothing of Magpie's is on it: no buttons, tags, AI summary or banners.</li>
+        <li>Printing never fetches a picture the reader would not fetch.</li>
+      </ul>
+    </div>
+    <div class="fig">
+      <h3>Settings → General</h3>
+      <div class="set">
+        <p class="sh">PRINTING</p>
+        <div class="row">
+          <div class="rt"><span class="nm">Print a conversation as</span><span class="dd">Every email in it <span aria-hidden="true">▾</span></span></div>
+          <p class="hp">Each email starts on a new page. An email that is not part of a conversation is printed as it is.</p>
+          <p class="ch">Choices: <b>Every email in it</b> · <b>Only the newest email</b> · <b>Ask each time</b></p>
+        </div>
+        <div class="row">
+          <div class="rt"><span class="nm">Print window</span><span class="dd">With a preview <span aria-hidden="true">▾</span></span></div>
+          <p class="hp">With a preview shows the pages before you print. Windows' own is the small window with the list of printers.</p>
+          <p class="ch">Choices: <b>With a preview</b> · <b>Windows' own</b></p>
+        </div>
+        <p class="hp">Print… is under More actions above an email, in the right-click menu and on the bar of ticked emails (Ctrl+P). To have a Print button on the toolbar, tick it in Toolbar &amp; buttons.</p>
+      </div>
+      <ul class="notes">
+        <li>Your pick for Q57 and for Window is what each row starts with.</li>
+        <li>Place needs no row here: the tick is in Toolbar &amp; buttons.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tbl">
+    <table>
+      <thead><tr><th>SrNo.</th><th>What happens</th><th>Exact words on screen</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>More actions above an email has a Print line, in the main reading pane and in an email's own window.</td><td class="said">Print… · Ctrl+P</td></tr>
+        <tr><td>2</td><td>Ticked in Settings → Toolbar &amp; buttons, it is a toolbar button.</td><td class="said">Print · tip "Print this email (Ctrl+P)"</td></tr>
+        <tr><td>3</td><td>The right-click menu of the list has the line under Save email, in every folder, Trash and Spam too.</td><td class="said">Print… · with several ticked: Print the ticked emails…</td></tr>
+        <tr><td>4</td><td>The bar of ticked emails has a button after Save.</td><td class="said">Print · tip "Print the ticked emails (Ctrl+P)"</td></tr>
+        <tr><td>5</td><td>Ctrl+P prints the ticked emails when any are ticked, else the open email — the rule Ctrl+S has. Main window and an email's own window. Not in a compose window.</td><td class="said">—</td></tr>
+        <tr><td>6</td><td>Ctrl+K has two lines.</td><td class="said">Print email — "The open email, or the ticked ones, on paper." · Printing settings</td></tr>
+        <tr><td>7</td><td>Which emails: exactly the ones Save would take. One copy of each email, oldest first; a reply still being written is left out.</td><td class="said">—</td></tr>
+        <tr><td>8</td><td>An email that is not whole on this PC is fetched first, and a short note says so.</td><td class="said">"Getting the whole email…" · "Getting 12 emails ready to print…"</td></tr>
+        <tr><td>9</td><td>Some emails cannot be fetched: Print goes on with the others and says so. None can be fetched: a message, no Print window.</td><td class="said">"1 email could not be fetched — it is not on these pages." · "The email could not be fetched — check the connection and try again."</td></tr>
+        <tr><td>10</td><td>Pictures from the internet were left out because the reader does not show them.</td><td class="said">"Pictures from the internet are left out, as in the email. To print them, press Load images above the email first."</td></tr>
+        <tr><td>11</td><td>Magpie's Print window opens over the window Print was started from and shows the page. The print window opens on top by itself.</td><td class="said">Title "Print – Trip to Jaipur — itinerary" · "This is what goes on paper: 3 emails, each starting on a new page." · Print… · Close</td></tr>
+        <tr><td>12</td><td>After Print or Cancel in the print window, Magpie's Print window is still there: Print… opens the print window again, Close or Esc closes it.</td><td class="said">Print… · Close</td></tr>
+        <tr><td>13</td><td>Many emails: above 20 Magpie asks first; above 100 it does not start.</td><td class="said">"Print 37 emails? Each one starts on a new page." · "Print takes up to 100 emails at a time — 137 are ticked. Tick fewer and print again."</td></tr>
+        <tr><td>14</td><td>Microsoft Edge WebView2 is not on the PC.</td><td class="said">"Printing needs Microsoft Edge WebView2, which is not on this PC. Save the email as a web page (.html) and print that instead."</td></tr>
+        <tr><td>15</td><td>Nothing is kept: no list of what was printed, no mark on a printed email. The page file is deleted when the Print window closes.</td><td class="said">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-conn">
+  <h2 id="h-conn">Connections</h2>
+  <p class="sub">Every place Print reaches, and every place it does not, with the reason.</p>
+  <div class="tbl">
+    <table class="conn">
+      <thead><tr><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+      <tbody>
+        <tr><td>New message</td><td><span class="no">No</span></td><td>Printing what you are writing is left out of the first build: the page Print uses is made from an email that exists (header lines with a date, the email file), not from the editor. Ctrl+P does nothing in a compose window, as today.</td></tr>
+        <tr><td>Reply</td><td><span class="no">No</span></td><td>As New message. The email you are replying to can be printed from the reader as always; a printed email shows its quoted text as the email has it.</td></tr>
+        <tr><td>Reply all</td><td><span class="no">No</span></td><td>As Reply.</td></tr>
+        <tr><td>Forward</td><td><span class="no">No</span></td><td>As Reply.</td></tr>
+        <tr><td>Drafts</td><td><span class="no">No</span></td><td>A draft kept on this PC has only Open draft and Delete draft in its right-click menu, and it is left out of the emails Print takes; Ctrl+P on it does nothing. A reply still being written inside a conversation is not printed with the conversation. A conversation that is only drafts on the server prints as it is — the same rule as Save.</td></tr>
+        <tr><td>The email window</td><td><span class="yes">Yes</span></td><td>More actions → Print…, the Print toolbar button when it is ticked, and Ctrl+P. The Print window opens over the email window. It has the same head as the main reading pane, so there is no second build.</td></tr>
+        <tr><td>Right-click on an email</td><td><span class="yes">Yes</span></td><td>Print… under Save email, in every folder, Trash and Spam too. With several emails ticked: "Print the ticked emails…". Not in the right-click menu inside the email's text and not on a row's hover buttons.</td></tr>
+        <tr><td>The bar of ticked emails</td><td><span class="yes">Yes</span></td><td>A Print button after Save; also Ctrl+P. All ticked emails are one print job, each email on a new page; Magpie asks above 20 emails and stops at 100.</td></tr>
+        <tr><td>Ctrl+K</td><td><span class="yes">Yes</span></td><td>Print email (Ctrl+P; "Open an email first." when nothing is open) and Printing settings.</td></tr>
+        <tr><td>Settings</td><td><span class="yes">Yes</span></td><td>General → PRINTING: "Print a conversation as" and "Print window". Toolbar &amp; buttons: a Print row in the list of toolbar buttons, switched off at first. Keyboard shortcuts: the Ctrl+P line. Three new search rows.</td></tr>
+        <tr><td>Mac</td><td><span class="no">No</span></td><td>Not in the first build. The Mac app has no way from this page to paper yet (it makes no PDF either), the print call of its web view control has not been looked at, and nobody has run the Mac app yet — a print window has to be seen to be trusted. ⌘P is free there for File → Print… later.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-left">
+  <h2 id="h-left">Left out of the first build</h2>
+  <ul class="left">
+    <li><b>Printing from a compose window</b>A new message, a reply, a forward or a draft. The print page is made from an email that exists.</li>
+    <li><b>The Mac</b>No way from page to paper there yet, and nobody has run the Mac app.</li>
+    <li><b>Print settings of Magpie's own</b>Page numbers, a footer, margins, font size, background colours. The print window's own boxes do most of this.</li>
+    <li><b>Straight to the printer, no window</b>One wrong key would use paper.</li>
+    <li><b>"Print this email" on each email's Details card</b>Would print one older email alone. The Pages box and the setting cover it for now.</li>
+    <li><b>More ways in</b>The right-click menu inside the email's text, the subject card, a row's hover buttons.</li>
+    <li><b>Printing attachments</b>Names only, as the PDF.</li>
+    <li><b>Several short replies on one sheet</b>Each email starts a new page because the PDF does.</li>
+    <li><b>Printing only the selected text</b>The print page is not the page you select in.</li>
+    <li><b>A remembered window size; a "Sent to the printer" line</b>The first is a nicety. The second cannot be known: Magpie is not told whether you printed or cancelled.</li>
+    <li><b>Calendar events, contacts, the Headers window</b>Not asked.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-doubt">
+  <h2 id="h-doubt">Doubts</h2>
+  <p class="sub">What is not verified, and what was found on the way.</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Nothing here has been seen running.</b> Nobody can run the Windows or the Mac app in this session.</td><td>The code facts were read in the code of 27.1.0. Everything about the print window itself needs a try on your PC before you merge: that the preview draws inside Magpie's Print window, that Windows' own window appears on the screen, that Ctrl+P reaches Magpie when the cursor is in the email's text. The test machine has no printer.</td></tr>
+        <tr><td>2</td><td>The print window tells Magpie nothing back — not "printed", not "cancelled".</td><td>No "Sent to the printer" line, and Magpie's Print window cannot know when to close by itself. If a try shows it can be told, it closes by itself; if not, Esc closes it.</td></tr>
+        <tr><td>3</td><td>Not checked: whether the preview window has a link to Windows' own print window when it runs inside Magpie.</td><td>That is why "Windows' own" is a setting and not left to that link.</td></tr>
+        <tr><td>4</td><td>Background colours.</td><td>The PDF is made with backgrounds on. On paper they follow the print window's own "Background graphics" box, so paper can differ from the PDF until that box is ticked.</td></tr>
+        <tr><td>5</td><td>If "Headers and footers" is ticked in the print window, its footer shows an odd address that starts with https://magpie.local/.</td><td>Harmless. It is how Magpie hands pages to its web view.</td></tr>
+        <tr><td>6</td><td><b>A gap found in Save.</b> Save as PDF leaves pictures from the internet out even after Load images was pressed for the open conversation.</td><td>Print follows the reader, as SW1 said. To keep paper and PDF the same, the build would give Save the same rule: one "Fixed" line in the same release. Say so if Save should stay as it is.</td></tr>
+        <tr><td>7</td><td>Ctrl+S is skipped today while the cursor is in the email's text in the main window.</td><td>Print is asked for most right there, so Ctrl+P is made to work there. Giving Ctrl+S the same would be a separate small fix.</td></tr>
+        <tr><td>8</td><td>Old web view parts.</td><td>The print window needs Microsoft Edge WebView2 109 or newer; the page needs 111, as the PDF does. Windows 10 and 11 keep it up to date by themselves. On a PC that froze an old one, Print says "The print window could not be opened. Save the email as a PDF and print that instead."</td></tr>
+        <tr><td>9</td><td>The limits (ask above 20 emails, stop at 100) are guesses.</td><td>A real try will say what one page with every email and its pictures carries comfortably.</td></tr>
+        <tr><td>10</td><td>Each email on a new page uses a sheet for every short reply.</td><td>The same as the PDF today. Changing it changes both; it is in the list of what is left out.</td></tr>
+        <tr><td>11</td><td>What leaves this PC.</td><td>The print job goes to the printer you pick; a network or cloud printer is outside the PC by its nature, and Windows keeps the job in its print queue until it is printed. Magpie sends nothing anywhere else.</td></tr>
+        <tr><td>12</td><td>Outside permissions, costs, licences.</td><td>None. No new library, no service, no sign-in, no fee.</td></tr>
+        <tr><td>13</td><td>The queue table of the roadmap has no row for queue item 57.</td><td>This design leaves the roadmap alone, because several designs are prepared side by side. The row has to be added when they are brought together.</td></tr>
+        <tr><td>14</td><td>Nothing found that makes the design impossible.</td><td>The riskiest part is doubt 1. If the preview cannot be used inside Magpie's window, Window B is the fallback with the same build.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="picks" aria-labelledby="h-picks">
+  <h2 id="h-picks">Your picks</h2>
+  <p class="pline" id="picksOut">PT1 approved: Q57-a, place-A, window-A</p>
+  <p class="pwords" id="picksWords">Print puts the whole conversation on paper · Print… is under More actions, with a toolbar button you can switch on · the print window has a preview of the pages</p>
+  <div class="copyrow">
+    <button type="button" id="copyBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy my picks</button>
+    <span id="copyNote" role="status" aria-live="polite"></span>
+  </div>
+</section>
+
+<p class="foot">"Q57-a" is SW1's own token. "place" and "window" are the two questions that are new since SW1. The written design, with the code places and the build notes, is PT1-print.md beside this page. People and companies in the pictures are invented.</p>
+
+</div>
+<script>
+(function () {
+  var order = ['Q57', 'place', 'window'];
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.opt'));
+  var out = document.getElementById('picksOut');
+  var words = document.getElementById('picksWords');
+  var note = document.getElementById('copyNote');
+
+  function picked(q) {
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute('data-q') === q && cards[i].getAttribute('aria-pressed') === 'true') return cards[i];
+    }
+    return null;
+  }
+  function show() {
+    var parts = [], say = [];
+    order.forEach(function (q) {
+      var c = picked(q);
+      if (c) { parts.push(q + '-' + c.getAttribute('data-v')); say.push(c.getAttribute('data-say')); }
+    });
+    out.textContent = 'PT1 approved: ' + parts.join(', ');
+    words.textContent = say.join(' · ');
+    note.textContent = '';
+  }
+  function pick(card, remember) {
+    var q = card.getAttribute('data-q');
+    cards.forEach(function (c) {
+      if (c.getAttribute('data-q') === q) c.setAttribute('aria-pressed', c === card ? 'true' : 'false');
+    });
+    show();
+    if (remember) { try { localStorage.setItem('pt1-' + q, card.getAttribute('data-v')); } catch (e) { } }
+  }
+  cards.forEach(function (c) { c.addEventListener('click', function () { pick(c, true); }); });
+  order.forEach(function (q) {
+    try {
+      var v = localStorage.getItem('pt1-' + q);
+      var c = v ? document.querySelector('.opt[data-q="' + q + '"][data-v="' + v + '"]') : null;
+      if (c) pick(c, false);
+    } catch (e) { }
+  });
+  show();
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var text = out.textContent;
+    function selectIt() {
+      try {
+        var r = document.createRange();
+        r.selectNodeContents(out);
+        var s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      } catch (e) { }
+      note.textContent = 'Selected. Press Ctrl+C to copy.';
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function () { note.textContent = 'Copied.'; }, selectIt);
+    } catch (e) { selectIt(); }
+  });
+})();
+</script>
+</body>
+</html>
