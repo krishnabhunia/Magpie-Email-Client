@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NB1 — Buttons on the new-email notification (Magpie, queue 55, issue #64)</title>
+<meta name="claude:search" content="Design NB1 for Magpie Mail: buttons on the Windows notification for a new email, so an email can be archived, deleted or answered without opening the app. It compares three button sets and two ways of showing the notification, with the recommended picks marked. It lists how each button behaves, the awkward cases, the places the feature reaches and what is left out of the first build.">
+<style>
+:root{
+  --bg:#F7F6F2; --title:#14181C; --title-fg:#F1EFE9; --title-muted:#B9B6AE; --side:#EDEBE5;
+  --card:#FFFFFF; --border:#DCD8CF; --ctl-border:#C9C4B9; --hover:#F2F0EB;
+  --fg:#14181C; --body:#23282E; --fg2:#5A6068;
+  --accent:#14606E; --accent-text:#14606E; --accent-sub:#DFE9E9; --accent-border:#9FC3C8; --on-accent:#FFFFFF;
+  --ok:#1B6B2E; --ok-sub:#E3F1E6; --warn:#8A5300; --warn-sub:#FDF1DC; --danger:#B3261E; --danger-sub:#FBE9E7;
+  --shadow:0 4px 16px rgba(20,24,28,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --title:#0B0D0F; --title-fg:#E8E6E1; --title-muted:#9AA1A8; --side:#15191D;
+    --card:#1E2328; --border:#2C3238; --ctl-border:#3A4148; --hover:#262C32;
+    --fg:#E8E6E1; --body:#D9D6D0; --fg2:#9AA1A8;
+    --accent:#1F7F8C; --accent-text:#6CC3CF; --accent-sub:#1B2A2E; --accent-border:#2F5A61; --on-accent:#FFFFFF;
+    --ok:#5CC27A; --ok-sub:#1C3324; --warn:#E0A04A; --warn-sub:#3A2E1A; --danger:#E0645A; --danger-sub:#3A2220;
+    --shadow:0 4px 16px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5}
+.top{background:var(--title);color:var(--title-fg);padding:22px 16px 20px}
+.wrap{width:min(1120px,100%);margin:0 auto}
+.top h1{margin:10px 0 6px;font-size:24px;line-height:1.25;font-weight:600}
+.top p{margin:0;color:var(--title-muted);max-width:820px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:24px;padding:1px 10px;border-radius:12px;border:1px solid #4A5158;color:var(--title-fg);font-size:13px;font-weight:600;white-space:nowrap}
+.chip.id{background:#1F7F8C;border-color:#1F7F8C;color:#FFFFFF}
+main{padding:8px 16px 56px}
+section{margin-top:30px}
+h2{margin:0 0 4px;font-size:19px;font-weight:600;color:var(--fg)}
+h3{margin:22px 0 8px;font-size:15.5px;font-weight:600;color:var(--fg)}
+p{margin:6px 0}
+.sub{color:var(--fg2);margin:0 0 12px;max-width:860px}
+.note{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--warn-sub);color:var(--warn);font-size:14px;max-width:900px}
+.tag{display:inline-flex;align-items:center;min-height:20px;padding:0 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.tag.new{background:var(--warn-sub);color:var(--warn)}
+.tag.rec{background:var(--accent);color:var(--on-accent)}
+.tag.yes{background:var(--ok-sub);color:var(--ok)}
+.tag.no{background:var(--side);color:var(--fg2);border:1px solid var(--border)}
+.tag.part{background:var(--warn-sub);color:var(--warn)}
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:0}
+th{background:var(--side);color:var(--fg);font-weight:600;white-space:nowrap}
+td:first-child,th:first-child{width:1%;white-space:nowrap;color:var(--fg2)}
+table.w{min-width:660px}
+table.w2{min-width:760px}
+td b{color:var(--fg)}
+code{font-family:Consolas,'Cascadia Mono',monospace;font-size:13px;overflow-wrap:anywhere}
+.said{font-weight:600;color:var(--fg)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0 14px}
+@media (max-width:900px){.cards,.cards.two,.figs{grid-template-columns:minmax(0,1fr)}}
+button.opt{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;margin:0;padding:14px;text-align:left;font:inherit;color:var(--body);background:var(--card);border:2px solid var(--border);border-radius:12px;cursor:pointer;box-shadow:var(--shadow)}
+button.opt:hover{border-color:var(--ctl-border)}
+button.opt:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+button.opt[aria-pressed="true"]{border-color:var(--accent-text);background:var(--accent-sub)}
+.opt span{display:block}
+.opt .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opt .letter{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:14px;border:2px solid var(--accent-text);color:var(--accent-text);font-weight:700;font-size:15px}
+.opt[aria-pressed="true"] .letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.opt .ttl{display:inline;font-size:16px;font-weight:600;color:var(--fg)}
+.opt .tag{display:inline-flex}
+.opt .state{display:none;margin-left:auto;font-size:12.5px;font-weight:600;color:var(--accent-text);white-space:nowrap}
+.opt[aria-pressed="true"] .state{display:inline-flex;align-items:center;gap:4px}
+.opt .pts{display:flex;flex-direction:column;gap:5px;font-size:14px}
+.opt .pt{position:relative;padding-left:16px}
+.opt .pt::before{content:"";position:absolute;left:3px;top:9px;width:5px;height:5px;border-radius:3px;background:var(--fg2)}
+.desk{display:block;padding:14px 12px;border-radius:8px;background:linear-gradient(135deg,#27566B 0%,#3A4F7A 55%,#5B4A7D 100%)}
+.wt{display:block;margin-left:auto;max-width:340px;padding:11px 12px 12px;border-radius:8px;background:#2B2B2B;color:#F3F3F3;border:1px solid #454545;box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:13px;line-height:1.4}
+.wt .app{display:flex;align-items:center;gap:7px;font-size:12px;color:#D0D0D0;margin-bottom:7px}
+.wt .app svg{flex:none}
+.wt .app .when{margin-left:auto;color:#C2C2C2}
+.wt .who{font-weight:600;font-size:14px;color:#FFFFFF}
+.wt .line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#F3F3F3}
+.wt .dim{color:#CFCFCF}
+.wt .acct{font-size:11.5px;color:#C2C2C2;margin-top:3px}
+.wt .btns{display:flex;gap:6px;margin-top:10px}
+.wt .btns span{flex:1 1 0;min-width:0;padding:5px 4px;border-radius:4px;background:#3D3D3D;border:1px solid #555555;color:#FFFFFF;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt .box{display:flex;align-items:center;gap:8px;margin-top:10px;padding:5px 8px;border-radius:4px;background:#1F1F1F;border:1px solid #6A6A6A;color:#C8C8C8}
+.wt .box .ph{flex:1 1 auto;min-width:0}
+.pc,.opt .pc{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:8px;background:var(--side);border:1px solid var(--border);font-size:13.5px}
+.pc .row{display:flex;gap:8px;align-items:baseline}
+.pc .k{flex:none;width:92px;color:var(--fg2);font-size:12.5px}
+.pc .v{flex:1 1 auto;min-width:0;color:var(--fg);font-weight:600}
+.fig{min-width:0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.fig .cap{margin:0 0 8px;font-size:13px;color:var(--fg2)}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;background:#14181C;color:#F1EFE9;font-size:13.5px}
+.bar .u{margin-left:auto;color:#9FE3EC;font-weight:600}
+.srow{display:flex;flex-direction:column;gap:6px}
+.srow .lab{font-weight:600;color:var(--fg)}
+.srow .dd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--ctl-border);border-radius:6px;background:var(--card);color:var(--fg);font-size:14px}
+.srow .hint{font-size:13px;color:var(--fg2)}
+ol.plain{margin:6px 0 0;padding-left:22px;max-width:900px}
+ol.plain li{margin:3px 0}
+.picks{margin-top:10px;padding:16px;border:2px solid var(--accent-text);border-radius:12px;background:var(--card)}
+#line{margin:8px 0 12px;padding:10px 12px;border-radius:8px;background:var(--side);border:1px solid var(--border);color:var(--fg);font-family:Consolas,'Cascadia Mono',monospace;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#copy{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer}
+#copy:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+#msg{display:inline-block;margin-left:10px;color:var(--fg);font-size:14px}
+#hint{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--warn-sub);color:var(--warn);font-size:14px}
+footer{margin-top:26px;color:var(--fg2);font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="chips">
+      <span class="chip id">NB1</span>
+      <span class="chip">26 Dec 2026</span>
+      <span class="chip">Queue 55</span>
+      <span class="chip">Issue #64</span>
+      <span class="chip">Windows</span>
+    </div>
+    <h1>Buttons on the new-email notification</h1>
+    <p>Archive, delete or answer a new email from its Windows notification, without opening Magpie. This is the Q55 part of design SW1 of 3 Nov 2026, checked again on 26 Dec 2026 against Magpie 27.1.0. Design shown 26 Dec 2026 — waiting for your answer. Nothing is built.</p>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <p class="sub">Two picks. The first is SW1's own question with the same letters, so an answer you gave to SW1 still means the same.</p>
+  <div class="tscroll">
+    <table class="w">
+      <thead><tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Q55 — which buttons</b></td><td>a Archive · Delete · Reply<br>b a reply box, then Archive · Delete<br>c Mark read · Archive · Delete</td><td><b>a</b>, as in SW1. a becomes the default and c the second choice of one setting (your rule of 6 Dec 2026). b only if you pick it</td></tr>
+        <tr><td>2</td><td><b>How Magpie shows it</b> <span class="tag new">new since SW1</span></td><td>A Windows' own notification, no new library<br>B the library SW1 named</td><td><b>A</b> for a and c. Option b needs B</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Not verified: nobody could run Magpie or see a Windows notification while this was written. What Windows does is taken from Microsoft's pages, or marked "not verified" under Doubts.</p>
+
+  <h3>What changed since SW1 (3 Nov 2026)</h3>
+  <div class="tscroll">
+    <table class="w">
+      <thead><tr><th>SrNo.</th><th>Magpie has now</th><th>Effect</th><th>What it means here</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Send with Magpie (23.0.0): a second start can do its work without showing the window, and Magpie writes and removes its own registry entries</td><td><span class="tag yes">Easier</span></td><td>The buttons can use the same two things, so no library is needed for a and c</td></tr>
+        <tr><td>2</td><td>The start-up screen (14.0.0)</td><td><span class="tag part">Harder</span></td><td>A button pressed while Magpie is not running must start it quietly, or the start-up screen flashes</td></tr>
+        <tr><td>3</td><td>The email window and its fix (21.0.0, 21.0.1): Delete on a copy already in Trash or Spam is for good</td><td><span class="tag part">Harder</span></td><td>A notification button acts on the Inbox only</td></tr>
+        <tr><td>4</td><td>Reply windows link saved groups and apply the writing defaults (26.0.0)</td><td><span class="tag yes">Already done</span></td><td>The Reply button gets both for free</td></tr>
+        <tr><td>5</td><td>SW1 said "act at once" and "shows in Magpie's toast with Undo"</td><td><span class="tag part">Settled</span></td><td>Magpie's Undo for Archive and Delete is an 8-second wait. The buttons use that same wait</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-q1">
+  <h2 id="h-q1">Question 1 — Q55: which buttons</h2>
+  <p class="sub">In every option a click on the notification itself opens that email in Magpie. Rule-muted, snoozed and held-at-the-door mail stays silent, as today. Delete always means Trash.</p>
+  <div class="cards" role="group" aria-label="Question 1: which buttons">
+    <button type="button" class="opt" data-q="q55" data-v="a" aria-pressed="true">
+      <span class="head"><span class="letter">a</span><span class="ttl">Archive · Delete · Reply</span><span class="tag rec">Recommended</span><span class="state"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+      <span class="desk"><span class="wt">
+        <span class="app"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#1F7F8C"/><path d="M3.5 11.5V5l4.5 4 4.5-4v6.5" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Magpie<span class="when">now</span></span>
+        <span class="who">Anita Rao</span>
+        <span class="line">Lunch on Friday?</span>
+        <span class="line dim">Are you free at 1? The place near the office has a table…</span>
+        <span class="btns"><span>Archive</span><span>Delete</span><span>Reply</span></span>
+      </span></span>
+      <span class="pts">
+        <span class="pt">Archive and Delete work without opening Magpie.</span>
+        <span class="pt">Reply opens Magpie's reply window on that email: signature, quoted text, From and groups as you know them.</span>
+        <span class="pt">Undo is Magpie's own 8-second wait, shown in Magpie.</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" data-q="q55" data-v="b" aria-pressed="false">
+      <span class="head"><span class="letter">b</span><span class="ttl">A reply box, then Archive · Delete</span><span class="state"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+      <span class="desk"><span class="wt">
+        <span class="app"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#1F7F8C"/><path d="M3.5 11.5V5l4.5 4 4.5-4v6.5" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Magpie<span class="when">now</span></span>
+        <span class="who">Anita Rao</span>
+        <span class="line">Lunch on Friday?</span>
+        <span class="box"><span class="ph">Type a reply…</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h10M8.5 4l4 4-4 4" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="btns"><span>Archive</span><span>Delete</span></span>
+      </span></span>
+      <span class="pts">
+        <span class="pt">You type in the notification. It is sent from the account the email came to, with your signature and the quoted email.</span>
+        <span class="pt">You cannot see or change To or From. Enter sends.</span>
+        <span class="pt">Undo send exists only inside Magpie, for 10 seconds.</span>
+        <span class="pt">Needs way B in question 2. Not in the first build unless you pick it.</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" data-q="q55" data-v="c" aria-pressed="false">
+      <span class="head"><span class="letter">c</span><span class="ttl">Mark read · Archive · Delete</span><span class="state"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+      <span class="desk"><span class="wt">
+        <span class="app"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#1F7F8C"/><path d="M3.5 11.5V5l4.5 4 4.5-4v6.5" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Magpie<span class="when">now</span></span>
+        <span class="who">Anita Rao</span>
+        <span class="line">Lunch on Friday?</span>
+        <span class="line dim">Are you free at 1? The place near the office has a table…</span>
+        <span class="btns"><span>Mark read</span><span>Archive</span><span>Delete</span></span>
+      </span></span>
+      <span class="pts">
+        <span class="pt">Three one-press actions. No window ever opens.</span>
+        <span class="pt">No Reply: to answer, click the notification and reply in Magpie.</span>
+        <span class="pt">The simplest to build. With pick a it is the second choice in Settings.</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-q2">
+  <h2 id="h-q2">Question 2 — how Magpie shows it <span class="tag new">new since SW1</span></h2>
+  <p class="sub">SW1 said "Needs one new free library". Magpie's build already has the Windows notification types, and since 23.0.0 it has the rest. The pictures show what each way puts on your PC.</p>
+  <div class="cards two" role="group" aria-label="Question 2: how Magpie shows the notification">
+    <button type="button" class="opt" data-q="way" data-v="A" aria-pressed="true">
+      <span class="head"><span class="letter">A</span><span class="ttl">Windows' own notification, no new library</span><span class="tag rec">Recommended</span><span class="state"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+      <span class="pc">
+        <span class="row"><span class="k">Magpie.exe</span><span class="v">Nothing added</span></span>
+        <span class="row"><span class="k">Registry</span><span class="v">2 entries under your Windows user: Magpie's name and icon, and the link type magpie-mail:</span></span>
+        <span class="row"><span class="k">A press</span><span class="v">Starts Magpie.exe for a moment; it hands the press to the running Magpie and ends</span></span>
+        <span class="row"><span class="k">Clean-up</span><span class="v">Magpie removes both entries; so does the uninstaller</span></span>
+      </span>
+      <span class="pts">
+        <span class="pt">The same for the portable and the installed copy.</span>
+        <span class="pt">Each button carries a one-time code, never the email's ids.</span>
+        <span class="pt">Cannot carry typed words, so no option b.</span>
+        <span class="pt">Two points need a try on your PC (Doubts 1 and 2).</span>
+      </span>
+    </button>
+
+    <button type="button" class="opt" data-q="way" data-v="B" aria-pressed="false">
+      <span class="head"><span class="letter">B</span><span class="ttl">The library SW1 named</span><span class="state"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+      <span class="pc">
+        <span class="row"><span class="k">Magpie.exe</span><span class="v">Plus Microsoft's notification toolkit: MIT licence, about 160 KB, newest version of 1 Nov 2022</span></span>
+        <span class="row"><span class="k">Registry</span><span class="v">2 entries under your Windows user, and a folder for the icon</span></span>
+        <span class="row"><span class="k">A press</span><span class="v">Goes straight to the running Magpie, with typed words</span></span>
+        <span class="row"><span class="k">Clean-up</span><span class="v">Only Magpie's own EXE can do it, so the uninstaller must run Magpie once more</span></span>
+      </span>
+      <span class="pts">
+        <span class="pt">Needed for option b.</span>
+        <span class="pt">Microsoft's page describes this exact case.</span>
+        <span class="pt">A moved portable EXE becomes a new app to Windows and leaves the old entries.</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-how">
+  <h2 id="h-how">How it behaves</h2>
+  <p class="sub">For the recommended picks, Q55-a with way A. The written design has every row with its place in the code.</p>
+  <div class="figs">
+    <div class="fig">
+      <p class="cap">Four or more emails together: one summary</p>
+      <div class="desk"><div class="wt">
+        <span class="app"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#1F7F8C"/><path d="M3.5 11.5V5l4.5 4 4.5-4v6.5" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Magpie<span class="when">now</span></span>
+        <div class="who">5 new emails</div>
+        <div class="line">Anita Rao: Lunch on Friday?</div>
+        <div class="line">Northwind Travel: Your booking is confirmed</div>
+        <div class="line">Omar Haddad: Minutes of Tuesday</div>
+        <div class="btns"><span>Open Magpie</span><span>Mark all read</span></div>
+      </div></div>
+    </div>
+    <div class="fig">
+      <p class="cap">In Magpie, for 8 seconds after Delete is pressed</p>
+      <div class="bar"><span>Deleting 1 conversation · 8 s</span><span class="u">Undo</span></div>
+      <p class="cap" style="margin:10px 0 0">The bar Magpie already shows for the buttons on email rows. Nothing has happened until the time is up.</p>
+    </div>
+    <div class="fig">
+      <p class="cap">Settings → Notifications, the one new row</p>
+      <div class="srow">
+        <span class="lab">Buttons on the notification</span>
+        <span class="dd"><span>Archive · Delete · Reply</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="hint">Act on a new email from its notification, without opening Magpie. Delete moves it to Trash.</span>
+      </div>
+    </div>
+  </div>
+  <div class="tscroll">
+    <table class="w2">
+      <thead><tr><th>SrNo.</th><th>Behaviour</th><th>Exact words on screen</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>A new email that gets a balloon today gets a Windows notification instead. The same rules decide whether one is shown</td><td>Sender, subject, the first words when they are on this PC; with two or more accounts the account's address</td></tr>
+        <tr><td>2</td><td>One to three emails together get one notification each. Four or more get one summary</td><td><span class="said">5 new emails</span> · <span class="said">Open Magpie</span> · <span class="said">Mark all read</span></td></tr>
+        <tr><td>3</td><td>Archive and Delete act on the conversation in that account's Inbox, as the same buttons on its row. Magpie's window does not open</td><td><span class="said">Archive</span> · <span class="said">Delete</span></td></tr>
+        <tr><td>4</td><td>Undo is Magpie's 8-second wait, inside Magpie only</td><td><span class="said">Deleting 1 conversation · 8 s</span> · <span class="said">Undo</span></td></tr>
+        <tr><td>5</td><td>A mistaken Delete after the wait: Magpie → Trash → the conversation. It returns to the Inbox</td><td><span class="said">Restore</span></td></tr>
+        <tr><td>6</td><td>Delete is never for good: only the Inbox is passed, and an account without a Trash folder gets no Delete button</td><td>—</td></tr>
+        <tr><td>7</td><td>Reply shows Magpie on that conversation and opens the reply window in front. A reply to the sender</td><td><span class="said">Reply</span></td></tr>
+        <tr><td>8</td><td>Magpie closed to the notification area: the press reaches it and its window stays hidden</td><td>—</td></tr>
+        <tr><td>9</td><td>Magpie not running: Archive, Delete and Mark read start it quietly — no start-up screen, no window — and it stays in the notification area. Reply starts it the normal way</td><td>—</td></tr>
+        <tr><td>10</td><td>An old notification pressed later: if the email has left the Inbox, nothing happens. Windows keeps a notification at most three days</td><td><span class="said">That email is no longer in the Inbox.</span></td></tr>
+        <tr><td>11</td><td>A notification goes away by itself when its email is read, archived or deleted in Magpie or on your phone</td><td>—</td></tr>
+        <tr><td>12</td><td>Several accounts: each notification acts in the account the email came to. A removed account: nothing happens</td><td><span class="said">This account is no longer in Magpie.</span></td></tr>
+        <tr><td>13</td><td>Offline: done on this PC at once, sent to the server at the next connection</td><td>—</td></tr>
+        <tr><td>14</td><td>A sender not yet let in (Gatekeeper): not announced, as today, so never a button</td><td>—</td></tr>
+        <tr><td>15</td><td>Do not disturb in Windows: the notification waits in Windows' notification centre. Magpie does not go around it</td><td>—</td></tr>
+        <tr><td>16</td><td>Windows gives an error: Magpie shows today's balloon instead. Never worse than today</td><td>the balloon's words of today</td></tr>
+        <tr><td>17</td><td>Privacy: nothing leaves this PC. Windows keeps sender, subject and first words in its notification centre</td><td>—</td></tr>
+        <tr><td>18</td><td>A crafted magpie-mail: link does nothing: only a one-time code that Magpie made itself is accepted, once, for three days</td><td>—</td></tr>
+        <tr><td>19</td><td>The test button in Settings shows the chosen buttons. A press changes nothing</td><td><span class="said">That was the test notification. Nothing was changed.</span></td></tr>
+        <tr><td>20</td><td>Follow up, Back from snooze, calendar reminders and failed sends stay balloons, without buttons</td><td>as today</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-cn">
+  <h2 id="h-cn">Connections</h2>
+  <p class="sub">Every place, also where it does not reach.</p>
+  <div class="tscroll">
+    <table class="w">
+      <thead><tr><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+      <tbody>
+        <tr><td>New message</td><td><span class="tag no">No</span></td><td>A notification is about an email that arrived. The tray's New message stays as it is</td></tr>
+        <tr><td>Reply</td><td><span class="tag yes">Yes (a)</span></td><td>The Reply button opens the normal reply window: signature, quoted email, From, writing defaults, group link. Option c has no Reply button</td></tr>
+        <tr><td>Reply all</td><td><span class="tag no">No</span></td><td>The third button is Reply, to the sender. For Reply all, click the notification and use Reply all in Magpie</td></tr>
+        <tr><td>Forward</td><td><span class="tag no">No</span></td><td>Forwarding needs a recipient; it is not a one-press action</td></tr>
+        <tr><td>Drafts</td><td><span class="tag part">Partly</span></td><td>No notification for a draft. A reply started from the notification is saved as a draft like any reply</td></tr>
+        <tr><td>The email window</td><td><span class="tag part">Partly</span></td><td>A click on the notification opens the main window, as today. An open email window follows what the button did, as it follows every change</td></tr>
+        <tr><td>Right-click on an email</td><td><span class="tag no">No</span></td><td>Archive, Delete, Mark as read and Reply are already there. Nothing is added</td></tr>
+        <tr><td>The bar of ticked emails</td><td><span class="tag part">Shares the Undo</span></td><td>A press shows in that same bar. A ticked action still waiting goes ahead when a notification button is pressed</td></tr>
+        <tr><td>Ctrl+K</td><td><span class="tag yes">Yes</span></td><td>One new command, Notification settings. No commands for the buttons themselves</td></tr>
+        <tr><td>Settings</td><td><span class="tag yes">Yes</span></td><td>Settings → Notifications gets the row Buttons on the notification: Archive · Delete · Reply (default), Mark read · Archive · Delete, No buttons (as before). Found by Settings search</td></tr>
+        <tr><td>Mac</td><td><span class="tag no">No</span></td><td>Magpie for Mac shows no notification today, so there is nothing to put buttons on</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-out">
+  <h2 id="h-out">Left out of the first build</h2>
+  <ol class="plain">
+    <li>Option b, the reply box in the notification, unless you pick it.</li>
+    <li>Buttons on the other notices: Follow up, Back from snooze, calendar reminders, failed sends.</li>
+    <li>A notification while Magpie is fully closed. Nothing checks for mail then.</li>
+    <li>Undo on the notification itself. It would pop up after every press.</li>
+    <li>Choosing your own three buttons or their order.</li>
+    <li>Snooze, Pin, Spam, Move or Delete for good as buttons.</li>
+    <li>A switch to hide the first words of the email.</li>
+    <li>Opening the email in its own window from the notification.</li>
+    <li>Magpie for Mac and Android.</li>
+  </ol>
+</section>
+
+<section aria-labelledby="h-doubt">
+  <h2 id="h-doubt">Doubts</h2>
+  <div class="tscroll">
+    <table class="w">
+      <thead><tr><th>SrNo.</th><th>Doubt</th><th>What I suggest</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><b>Way A without a Start-menu shortcut is not verified.</b> Microsoft's older pages ask for a shortcut; the registry entry used here is what Microsoft's own library writes instead</td><td>If Windows refuses, the balloon is shown. Try the test version on your PC, portable and installed. If it fails, way B</td></tr>
+        <tr><td>2</td><td><b>A press starts a second Magpie.exe for a moment — not seen by eye.</b> Whether Windows shows a busy cursor or asks once which app opens the link is not known</td><td>Same try. Way B has no second start</td></tr>
+        <tr><td>3</td><td><b>Whether a notification of way A stays in Windows' notification centre</b> after it leaves the screen is not verified</td><td>Same try</td></tr>
+        <tr><td>4</td><td><b>Three</b> is my number for "one notification each". SW1 only said "several"</td><td>Say a number</td></tr>
+        <tr><td>5</td><td><b>The 8-second wait instead of "at once".</b> A press followed by Exit Magpie, a crash or a power cut inside those seconds may be lost</td><td>Keep; make Exit finish a waiting action. Say "at once" for no Undo</td></tr>
+        <tr><td>6</td><td><b>The buttons act on the conversation</b>, not only on the email shown: Delete also moves earlier Inbox emails of it to Trash</td><td>Keep, for one meaning of Delete everywhere</td></tr>
+        <tr><td>7</td><td><b>The first words of the email are on the notification</b> (SW1's picture had them; today's balloon does not). They can be read over your shoulder</td><td>Keep as SW1 showed. Say if you want sender and subject only</td></tr>
+        <tr><td>8</td><td><b>The portable copy writes two registry entries</b> on each PC it runs on, and they stay when the EXE is deleted</td><td>Keep; the File Explorer menu does the same. "No buttons (as before)" removes them</td></tr>
+        <tr><td>9</td><td><b>A quiet start leaves Magpie running</b> in the notification area, also when you had closed it for good</td><td>Keep: it has to run to send the change</td></tr>
+        <tr><td>10</td><td><b>The CI test cannot press a real notification.</b> It checks what Magpie hands to Windows and what a link does</td><td>Try on your PC before you merge, as SW1 said</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-picks">
+  <h2 id="h-picks">Your picks</h2>
+  <div class="picks">
+    <p style="margin:0">This line follows the cards you selected above. Copy it into the issue or the chat.</p>
+    <div id="line" tabindex="0" aria-label="Your picks">NB1 approved: Q55-a, 2-A</div>
+    <p id="hint" hidden>Option b needs way B: a link cannot carry typed words.</p>
+    <button type="button" id="copy"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v-1h-8v8h1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Copy my picks</button>
+    <span id="msg" role="status" aria-live="polite"></span>
+  </div>
+  <footer>The words, the rules, the code places and Microsoft's pages are in NB1-notification-buttons.md beside this file. The people and emails in the pictures are made up.</footer>
+</section>
+
+</div>
+</main>
+
+<script>
+(function () {
+  var picks = { q55: 'a', way: 'A' };
+  var line = document.getElementById('line');
+  var msg = document.getElementById('msg');
+  var hint = document.getElementById('hint');
+  function text() { return 'NB1 approved: Q55-' + picks.q55 + ', 2-' + picks.way; }
+  function show() {
+    line.textContent = text();
+    hint.hidden = !(picks.q55 === 'b' && picks.way === 'A');
+    msg.textContent = '';
+  }
+  var cards = document.querySelectorAll('button.opt');
+  for (var i = 0; i < cards.length; i++) {
+    cards[i].addEventListener('click', function () {
+      var q = this.getAttribute('data-q');
+      var group = document.querySelectorAll('button.opt[data-q="' + q + '"]');
+      for (var j = 0; j < group.length; j++) group[j].setAttribute('aria-pressed', group[j] === this ? 'true' : 'false');
+      picks[q] = this.getAttribute('data-v');
+      show();
+    });
+  }
+  document.getElementById('copy').addEventListener('click', function () {
+    function selectIt() {
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(line);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) { /* nothing more to try */ }
+      msg.textContent = 'Selected. Press Ctrl+C to copy.';
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text()).then(function () { msg.textContent = 'Copied.'; }, selectIt);
+      } else {
+        selectIt();
+      }
+    } catch (e) { selectIt(); }
+  });
+  show();
+})();
+</script>
+</body>
+</html>
