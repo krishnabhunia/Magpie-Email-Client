@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TR1 — Translate an email you received (Magpie, queue 60, issue 69)</title>
+<meta name="claude:search" content="Design TR1 for Magpie Mail: translate an email you received, using the AI provider you set up. Five choices with option cards: where the translation shows, when Magpie translates, how much one click translates, whether translations are kept on this PC, and which language. It also shows what is sent and what is not, the permission wording, the places it reaches and the doubts. Nothing is built yet.">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#F7F6F2;--card:#FFFFFF;--card-hover:#FAF9F6;--border:#DCD8CF;--divider:#ECE9E2;--header:#F2F0EB;
+  --fg:#14181C;--body:#23282E;--fg2:#5A6068;--ctl-border:#C9C4B9;--ctl-hover:#F2F0EB;
+  --accent:#14606E;--accent-text:#14606E;--accent-sub:#DFE9E9;--accent-border:#9FC3C8;--accent-tint:#F9FDF9;--on-accent:#FFFFFF;
+  --ai:#4B3F86;--ai-text:#3B3070;--ai-sub:#F4F2FB;--ai-badge:#EDE8F7;--ai-border:#C7BEE8;
+  --warn:#8A5300;--warn-sub:#FDF1DC;--ok:#1B6B2E;--ok-sub:#E3F1E6;--danger:#B3261E;--danger-sub:#FBE9E7;
+  --title:#14181C;--title-fg:#F1EFE9;--title-muted:#B9B6AE;--title-line:#5A6470;
+  --toggle-off:#C9C4B9;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417;--card:#1E2328;--card-hover:#252B31;--border:#2C3238;--divider:#22272C;--header:#181C20;
+    --fg:#E8E6E1;--body:#D9D6D0;--fg2:#9AA1A8;--ctl-border:#3A4148;--ctl-hover:#262C32;
+    --accent:#1F7F8C;--accent-text:#6CC3CF;--accent-sub:#1B2A2E;--accent-border:#2F5A61;--accent-tint:#172226;--on-accent:#FFFFFF;
+    --ai:#6A5BC7;--ai-text:#C4BCF2;--ai-sub:#221F33;--ai-badge:#2A2640;--ai-border:#4A4270;
+    --warn:#E0A04A;--warn-sub:#3A2E1A;--ok:#5CC27A;--ok-sub:#1C3324;--danger:#E0645A;--danger-sub:#3A2220;
+    --title:#0B0D0F;--title-fg:#E8E6E1;--title-muted:#9AA1A8;--title-line:#4A535C;
+    --toggle-off:#4A5158;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.i.f{fill:currentColor;stroke:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* header */
+.top{background:var(--title);color:var(--title-fg);padding:22px 0 24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.chips li{border:1px solid var(--title-line);border-radius:999px;padding:2px 11px;font-size:13px;color:var(--title-fg)}
+.chips li.id{background:var(--title-fg);color:var(--title);border-color:var(--title-fg);font-weight:700}
+h1{margin:0 0 8px;font-size:27px;line-height:1.2;font-weight:600;color:var(--title-fg)}
+.lede{margin:0;max-width:780px;color:var(--title-muted);font-size:15.5px}
+.state{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0;padding:6px 12px;border-radius:8px;background:var(--warn-sub);color:var(--warn);font-size:14px;font-weight:600}
+
+main{padding:4px 0 64px}
+section{margin-top:38px}
+h2{margin:0 0 6px;font-size:20px;line-height:1.25;font-weight:600;color:var(--fg)}
+h3{margin:22px 0 8px;font-size:15.5px;font-weight:600;color:var(--fg)}
+p{margin:0 0 12px}
+.sub{color:var(--fg2);max-width:840px;margin:0 0 14px}
+a{color:var(--accent-text)}
+b,strong{color:var(--fg);font-weight:600}
+
+/* tables */
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.tscroll::before{content:"Slide the table sideways to see the rest.";display:none;position:sticky;left:0;padding:6px 12px;font-size:12.5px;color:var(--fg2);border-bottom:1px solid var(--divider)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--divider)}
+th{background:var(--header);color:var(--fg);font-weight:600;font-size:13px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th.n,td.n{width:1%;white-space:nowrap;text-align:right;color:var(--fg2);padding-right:6px}
+td .w{color:var(--fg);font-weight:600}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.tag.yes{background:var(--ok-sub);color:var(--ok)}
+.tag.no{background:var(--header);color:var(--fg2);border:1px solid var(--border)}
+.q-say{display:block;color:var(--fg);font-weight:600}
+
+/* option cards */
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:stretch}
+.opt{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;text-align:left;margin:0;min-width:0;
+  display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card);cursor:pointer}
+.opt:hover{background:var(--card-hover);border-color:var(--ctl-border)}
+.opt:focus-visible{outline:3px solid var(--accent-border);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-tint)}
+.opt-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.letter{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:50%;border:1.5px solid var(--ctl-border);font-weight:700;color:var(--fg);background:var(--card)}
+.opt[aria-pressed="true"] .letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.opt-title{font-size:16px;font-weight:600;color:var(--fg);flex:1 1 120px;min-width:0}
+.rec{padding:2px 9px;border-radius:999px;background:var(--accent-sub);color:var(--accent-text);font-size:12px;font-weight:700;white-space:nowrap}
+.picked{display:none;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--accent-text);white-space:nowrap}
+.opt[aria-pressed="true"] .picked{display:inline-flex}
+.pts{display:block}
+.pt{display:block;position:relative;padding-left:18px;margin-top:6px;font-size:13.5px;line-height:1.45;color:var(--body)}
+.pt:first-child{margin-top:0}
+.pt::before{content:"";position:absolute;left:3px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--fg2)}
+.pt.pro::before{background:var(--ok)}
+.pt.con::before{background:var(--warn);border-radius:1px;height:3px;top:.7em;width:9px;left:2px}
+.verdict{display:block;font-size:13px;color:var(--fg2);border-top:1px solid var(--divider);padding-top:10px;margin-top:auto}
+
+/* mock-ups of Magpie */
+.mock{display:block;min-width:0;border:1px solid var(--border);border-radius:8px;background:var(--bg);padding:10px;font-size:12.5px;line-height:1.45;color:var(--body);overflow:hidden}
+.mock span{min-width:0}
+.m-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.m-av{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:50%;background:var(--accent-sub);color:var(--accent-text);font-size:10.5px;font-weight:700}
+.m-name{font-weight:600;color:var(--fg)}
+.m-date{margin-left:auto;color:var(--fg2);font-size:11.5px;white-space:nowrap}
+.m-acts{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.m-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:var(--card);border-radius:5px;padding:2px 7px;font-size:11.5px;color:var(--body);white-space:nowrap}
+.m-btn.hot{border-color:var(--ai);color:var(--ai-text);background:var(--ai-sub);font-weight:600}
+.m-btn svg.i{width:12px;height:12px}
+.m-tr{display:block;margin-top:8px;border:1px solid var(--ai-border);background:var(--ai-sub);border-radius:7px;padding:8px 9px;color:var(--body)}
+.m-tr-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ai-text);font-weight:600;font-size:12px;margin-bottom:4px}
+.m-tr-h svg.i{width:13px;height:13px}
+.m-kept{font-weight:400}
+.m-sub{display:block;font-weight:600;color:var(--fg)}
+.m-txt{display:block}
+.m-note{display:block;margin-top:5px;color:var(--fg2);font-size:11.5px}
+.m-orig{display:block;margin-top:8px;padding:8px 9px;border:1px solid var(--border);border-radius:7px;background:var(--card)}
+.m-lab{display:block;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--fg2);margin-bottom:2px}
+.m-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px 9px;border-radius:7px;background:var(--ai-sub);border:1px solid var(--ai-border);color:var(--ai-text);font-size:12px}
+.m-link{color:var(--ai-text);font-weight:600;text-decoration:underline}
+.m-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.m-cols .m-orig,.m-cols .m-tr{margin-top:0}
+.m-warn{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:2px 8px;border-radius:999px;background:var(--warn-sub);color:var(--warn);font-size:11.5px;font-weight:600}
+.m-ok{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:2px 8px;border-radius:999px;background:var(--ok-sub);color:var(--ok);font-size:11.5px;font-weight:600}
+.m-mail{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);margin-top:5px}
+.m-mail:first-child{margin-top:0}
+.m-mail .m-name{font-size:12px}
+.m-chip{margin-left:auto;padding:1px 7px;border-radius:999px;background:var(--ai-badge);color:var(--ai-text);font-size:11px;font-weight:600;white-space:nowrap}
+.m-chip.none{background:transparent;color:var(--fg2);border:1px dashed var(--ctl-border);font-weight:400}
+.m-meter{display:block;margin-top:8px}
+.m-bar{display:block;height:6px;border-radius:3px;background:var(--divider);overflow:hidden}
+.m-bar span{display:block;height:6px;background:var(--ai)}
+.m-meter-t{display:block;margin-top:3px;font-size:11.5px;color:var(--fg2)}
+.m-menu{display:block;margin-top:6px;border:1px solid var(--border);border-radius:7px;background:var(--card);padding:4px;max-width:230px}
+.m-mi{display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:5px;font-size:12px;color:var(--body)}
+.m-mi.on{background:var(--accent-sub);color:var(--accent-text);font-weight:600}
+.m-mi svg.i{width:12px;height:12px}
+.m-set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--card)}
+.m-field{border:1px solid var(--ctl-border);border-radius:5px;padding:2px 8px;background:var(--card);color:var(--fg);white-space:nowrap}
+
+/* bigger pieces in "How it behaves" */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.panel{border:1px solid var(--border);border-radius:10px;background:var(--card);padding:14px 16px;min-width:0}
+.panel h3{margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.panel ul{margin:0;padding-left:18px}
+.panel li{margin:4px 0}
+.panel.sent{border-color:var(--warn)}
+.panel.sent h3{color:var(--warn)}
+.panel.stay{border-color:var(--ok)}
+.panel.stay h3{color:var(--ok)}
+.note{border-left:4px solid var(--warn);background:var(--warn-sub);color:var(--body);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0 0}
+.note b{color:var(--warn)}
+.dlg{border:1px solid var(--border);border-radius:10px;background:var(--card);overflow:hidden;min-width:0}
+.dlg-bar{padding:7px 14px;border-bottom:1px solid var(--divider);background:var(--header);font-size:12.5px;color:var(--fg2)}
+.dlg-in{padding:16px}
+.dlg-h{margin:0 0 6px;font-size:18px;font-weight:600;color:var(--fg)}
+.dlg-box{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+.dlg-lab{font-size:11px;letter-spacing:.05em;color:var(--fg2);font-weight:700;margin:0 0 3px}
+.dlg-box p{margin:0;font-size:13.5px}
+.dlg-cap{font-size:13px;color:var(--fg2);margin:12px 0 0}
+.dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.fake{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ctl-border);border-radius:8px;padding:6px 14px;font-size:13.5px;color:var(--fg);background:var(--card)}
+.fake.ai{background:var(--ai);border-color:var(--ai);color:#FFFFFF;font-weight:600}
+.reader{border:1px solid var(--border);border-radius:10px;background:var(--card);padding:16px;min-width:0}
+.reader .m-av{width:32px;height:32px;font-size:12px}
+.reader .m-row{font-size:14px}
+.reader .m-date{font-size:12.5px}
+.reader .m-btn{font-size:12.5px;padding:3px 9px}
+.reader .m-tr{padding:12px 14px;font-size:14px;margin-top:12px}
+.reader .m-tr-h{font-size:13px;margin-bottom:6px}
+.reader .m-tr-h svg.i{width:15px;height:15px}
+.reader .m-note{font-size:12.5px;margin-top:8px}
+.reader .m-orig{padding:12px 14px;font-size:14px;margin-top:12px}
+.reader .m-lab{font-size:11px}
+.reader .m-acts.in{margin-top:10px}
+.settings{border:1px solid var(--border);border-radius:10px;background:var(--card);min-width:0}
+.s-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 14px;border-bottom:1px solid var(--divider)}
+.s-row:last-child{border-bottom:0}
+.s-row div{min-width:0}
+.s-name{font-weight:600;color:var(--fg);font-size:14px}
+.s-cap{font-size:12.5px;color:var(--fg2)}
+.tg{flex:none;width:36px;height:20px;border-radius:10px;background:var(--toggle-off);position:relative}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#FFFFFF}
+.tg.on{background:var(--ai)}
+.tg.on::after{left:18px}
+.s-val{flex:none;border:1px solid var(--ctl-border);border-radius:6px;padding:3px 10px;font-size:13px;color:var(--fg);white-space:nowrap}
+.s-acts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:11px 14px;font-size:13.5px}
+.s-acts span{color:var(--accent-text);font-weight:600;text-decoration:underline}
+
+.cols{columns:2 320px;column-gap:28px;margin:0;padding-left:20px}
+.cols li{margin:0 0 7px;break-inside:avoid}
+
+/* picks */
+.picks{border:1px solid var(--accent);border-radius:12px;background:var(--card);padding:16px 18px}
+#picksOut{margin:0 0 12px;font-size:18px;font-weight:600;color:var(--fg);overflow-wrap:anywhere}
+.btnrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{appearance:none;-webkit-appearance:none;font:inherit;font-weight:600;border-radius:8px;min-height:40px;padding:8px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;gap:8px}
+.btn.quiet{background:var(--card);color:var(--fg);border-color:var(--ctl-border);font-weight:400}
+.btn:hover{filter:brightness(1.06)}
+.btn.quiet:hover{background:var(--ctl-hover);filter:none}
+.btn:focus-visible{outline:3px solid var(--accent-border);outline-offset:2px}
+#picksStatus{font-size:14px;color:var(--fg2);min-height:1.5em}
+footer{margin-top:28px;color:var(--fg2);font-size:13px}
+
+@media (max-width:700px){
+  .tscroll::before{display:block}
+}
+@media (max-width:560px){
+  .wrap{padding:0 14px}
+  h1{font-size:23px}
+  h2{font-size:18.5px}
+  section{margin-top:32px}
+  .opt{padding:12px}
+  .btn{min-height:44px}
+  #picksOut{font-size:16.5px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <ul class="chips" aria-label="About this design">
+      <li class="id">TR1</li>
+      <li>26 Dec 2026</li>
+      <li>Queue 60</li>
+      <li>Issue #69</li>
+      <li>Windows</li>
+    </ul>
+    <h1>Translate an email you received</h1>
+    <p class="lede">A <b style="color:inherit">Translate</b> button on every email you receive shows it in your language above the original, using the AI provider you set up. The text of someone else's email leaves this PC when you click, so this page says exactly what is sent, what is asked first and how you take it back.</p>
+    <p class="state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Design shown — waiting for your answer. Nothing is built.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="decide" aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <p class="sub">Five choices. The recommended card of each is already selected below; change any of them, then copy the line at the end of the page.</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th class="n">SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><a href="#q1">Where does the translation show?</a></td><td>A above the original · B in place of the text · C side by side</td><td><span class="w">A</span> is the default. B becomes a choice in Settings. C is left out.</td></tr>
+        <tr><td class="n">2</td><td><a href="#q2">When does Magpie translate?</a></td><td>A only when you click · B also an offer on emails in another script · C by itself</td><td><span class="w">A</span>. B is a switch in Settings, off. C is not built.</td></tr>
+        <tr><td class="n">3</td><td><a href="#q3">How much does one click translate?</a></td><td>A the one email · B the whole conversation</td><td><span class="w">A</span>. B is left out of the first build.</td></tr>
+        <tr><td class="n">4</td><td><a href="#q4">Are translations kept?</a></td><td>A kept on this PC, with a limit · B never kept · C kept with no limit</td><td><span class="w">A</span> is the default. B is the same switch turned off.</td></tr>
+        <tr><td class="n">5</td><td><a href="#q5">Which language?</a></td><td>A Windows language, Settings and a ▾ · B asked on every click · C only the one in Settings</td><td><span class="w">A</span>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub" style="margin-top:12px">Not a question, because the rest of Magpie's AI already works this way: Translate is off until you switch it on, it has its own permission, and a model on this PC never asks.</p>
+</section>
+
+<!-- ───────── Question 1 ───────── -->
+<section id="q1" aria-labelledby="h-q1">
+  <h2 id="h-q1">1 · Where does the translation show?</h2>
+  <p class="sub">The issue says "shows the translation above the original". The example is an invented email from Northwind Travel to Anita Rao, written in French.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-q="1" data-o="A" aria-pressed="true" aria-labelledby="q1a" aria-describedby="q1ad">
+      <span class="opt-head"><span class="letter">A</span><span class="opt-title" id="q1a">Above the original</span><span class="rec">Recommended</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-row"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-date">12 Dec</span></span>
+        <span class="m-tr"><span class="m-tr-h"><svg class="i f"><use href="#i-spark"/></svg>Translation · English</span><span class="m-sub">Subject: Your booking for 14 January</span><span class="m-txt">Hello Ms Rao, your booking for 14 January is confirmed.</span></span>
+        <span class="m-orig"><span class="m-lab">The original, as it came</span><span class="m-txt">Bonjour Madame Rao, votre réservation du 14 janvier est confirmée.</span></span>
+      </span>
+      <span class="pts" id="q1ad">
+        <span class="pt pro">The issue's own words. You compare line by line.</span>
+        <span class="pt pro">Pictures, tables and links stay in the original, right below.</span>
+        <span class="pt con">A long email becomes twice as long to scroll.</span>
+      </span>
+      <span class="verdict">The default.</span>
+    </button>
+    <button type="button" class="opt" data-q="1" data-o="B" aria-pressed="false" aria-labelledby="q1b" aria-describedby="q1bd">
+      <span class="opt-head"><span class="letter">B</span><span class="opt-title" id="q1b">In place of the text</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-row"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-date">12 Dec</span></span>
+        <span class="m-line"><svg class="i f"><use href="#i-spark"/></svg>Translated into English · <span class="m-link">Show original</span></span>
+        <span class="m-orig"><span class="m-sub">Subject: Your booking for 14 January</span><span class="m-txt">Hello Ms Rao, your booking for 14 January is confirmed.</span></span>
+      </span>
+      <span class="pts" id="q1bd">
+        <span class="pt pro">One text on screen; good for long emails.</span>
+        <span class="pt con">Easy to forget these are not the sender's own words.</span>
+        <span class="pt con">Pictures and tables are out of sight until you ask.</span>
+      </span>
+      <span class="verdict">With A picked, this becomes a choice in Settings.</span>
+    </button>
+    <button type="button" class="opt" data-q="1" data-o="C" aria-pressed="false" aria-labelledby="q1c" aria-describedby="q1cd">
+      <span class="opt-head"><span class="letter">C</span><span class="opt-title" id="q1c">Side by side</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-row"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-date">12 Dec</span></span>
+        <span class="m-cols">
+          <span class="m-orig"><span class="m-lab">Original</span><span class="m-txt">Bonjour Madame Rao, votre réservation…</span></span>
+          <span class="m-tr"><span class="m-tr-h">English</span><span class="m-txt">Hello Ms Rao, your booking…</span></span>
+        </span>
+      </span>
+      <span class="pts" id="q1cd">
+        <span class="pt pro">Best for comparing.</span>
+        <span class="pt con">The reading pane is narrow; under about 900 px it stacks and becomes A.</span>
+        <span class="pt con">Needs its own layout in the reading page.</span>
+      </span>
+      <span class="verdict">Left out of the first build unless you pick it.</span>
+    </button>
+  </div>
+</section>
+
+<!-- ───────── Question 2 ───────── -->
+<section id="q2" aria-labelledby="h-q2">
+  <h2 id="h-q2">2 · When does Magpie translate?</h2>
+  <p class="sub">Without sending the text, Magpie cannot know the language of an email. It can only look at the letters on this PC: it tells Greek, Hindi, Bengali, Chinese, Japanese, Arabic or Russian letters from English ones. It cannot tell French, German or Spanish from English.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-q="2" data-o="A" aria-pressed="true" aria-labelledby="q2a" aria-describedby="q2ad">
+      <span class="opt-head"><span class="letter">A</span><span class="opt-title" id="q2a">Only when you click Translate</span><span class="rec">Recommended</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-row"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-date">12 Dec</span></span>
+        <span class="m-acts"><span class="m-btn">Reply</span><span class="m-btn">Reply all</span><span class="m-btn">Forward</span><span class="m-btn">Security…</span><span class="m-btn hot"><svg class="i"><use href="#i-globe"/></svg>Translate</span></span>
+        <span class="m-ok"><svg class="i"><use href="#i-pc"/></svg>Nothing leaves this PC until the click</span>
+      </span>
+      <span class="pts" id="q2ad">
+        <span class="pt pro">Nothing is sent, and nothing costs, without a click.</span>
+        <span class="pt pro">Matches the words of the permission.</span>
+        <span class="pt con">You have to notice the button.</span>
+      </span>
+      <span class="verdict">The default. The offer of B stays a switch in Settings, off.</span>
+    </button>
+    <button type="button" class="opt" data-q="2" data-o="B" aria-pressed="false" aria-labelledby="q2b" aria-describedby="q2bd">
+      <span class="opt-head"><span class="letter">B</span><span class="opt-title" id="q2b">Also offer it on emails in another script</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-row"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-date">12 Dec</span></span>
+        <span class="m-line">This email is written in another script. <span class="m-link">Translate into English</span></span>
+        <span class="m-orig"><span class="m-txt" lang="el">Καλημέρα κυρία Rao, η κράτησή σας επιβεβαιώθηκε.</span></span>
+      </span>
+      <span class="pts" id="q2bd">
+        <span class="pt pro">The offer itself sends nothing and costs nothing.</span>
+        <span class="pt con">Script, not language: a French or German email gets no offer.</span>
+        <span class="pt con">If you read English and Bengali, every Bengali email gets the line.</span>
+      </span>
+      <span class="verdict">Pick this and the offer is on from the start.</span>
+    </button>
+    <button type="button" class="opt" data-q="2" data-o="C" aria-pressed="false" aria-labelledby="q2c" aria-describedby="q2cd">
+      <span class="opt-head"><span class="letter">C</span><span class="opt-title" id="q2c">Translate by itself</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-row"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-date">12 Dec</span></span>
+        <span class="m-tr"><span class="m-tr-h"><svg class="i f"><use href="#i-spark"/></svg>Translating into English…</span><span class="m-txt">Good morning Ms Rao, your booking is…</span></span>
+        <span class="m-warn"><svg class="i"><use href="#i-up"/></svg>Sent when the email opened</span>
+      </span>
+      <span class="pts" id="q2cd">
+        <span class="pt pro">No click at all.</span>
+        <span class="pt con">Other people's emails are sent without you deciding each time.</span>
+        <span class="pt con">Every opened email costs; a wrong guess costs for nothing.</span>
+      </span>
+      <span class="verdict">Not recommended. Not built unless you pick it.</span>
+    </button>
+  </div>
+</section>
+
+<!-- ───────── Question 3 ───────── -->
+<section id="q3" aria-labelledby="h-q3">
+  <h2 id="h-q3">3 · How much does one click translate?</h2>
+  <p class="sub">A conversation holds emails from several people. Each email is its own request to the provider.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-q="3" data-o="A" aria-pressed="true" aria-labelledby="q3a" aria-describedby="q3ad">
+      <span class="opt-head"><span class="letter">A</span><span class="opt-title" id="q3a">The one email you clicked</span><span class="rec">Recommended</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-mail"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-chip none">not sent</span></span>
+        <span class="m-mail"><span class="m-av">LM</span><span class="m-name">Léa Martin</span><span class="m-chip none">not sent</span></span>
+        <span class="m-mail"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-chip">Translated</span></span>
+        <span class="m-ok"><svg class="i"><use href="#i-up"/></svg>1 request</span>
+      </span>
+      <span class="pts" id="q3ad">
+        <span class="pt pro">The least that can leave this PC.</span>
+        <span class="pt pro">One request; up to four for a very long email.</span>
+        <span class="pt con">A long conversation needs a click per email.</span>
+      </span>
+      <span class="verdict">The first build.</span>
+    </button>
+    <button type="button" class="opt" data-q="3" data-o="B" aria-pressed="false" aria-labelledby="q3b" aria-describedby="q3bd">
+      <span class="opt-head"><span class="letter">B</span><span class="opt-title" id="q3b">The whole conversation</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-mail"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-chip">Translated</span></span>
+        <span class="m-mail"><span class="m-av">LM</span><span class="m-name">Léa Martin</span><span class="m-chip">Translated</span></span>
+        <span class="m-mail"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-chip">Translated</span></span>
+        <span class="m-warn"><svg class="i"><use href="#i-up"/></svg>3 requests, every sender's words</span>
+      </span>
+      <span class="pts" id="q3bd">
+        <span class="pt pro">One click for everything.</span>
+        <span class="pt con">Sends emails you did not look at.</span>
+        <span class="pt con">A conversation of 20 emails is 20 requests or more.</span>
+      </span>
+      <span class="verdict">Left out of the first build unless you pick it. It can come later as "Translate the other 4 emails".</span>
+    </button>
+  </div>
+</section>
+
+<!-- ───────── Question 4 ───────── -->
+<section id="q4" aria-labelledby="h-q4">
+  <h2 id="h-q4">4 · Are translations kept?</h2>
+  <p class="sub">The plan of 7 Oct 2026 (issue #77) asks for a store with a size limit. Kept translations would lie in Magpie's mail file on this PC, beside the emails themselves.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-q="4" data-o="A" aria-pressed="true" aria-labelledby="q4a" aria-describedby="q4ad">
+      <span class="opt-head"><span class="letter">A</span><span class="opt-title" id="q4a">Kept on this PC, with a limit</span><span class="rec">Recommended</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-tr" style="margin-top:0"><span class="m-tr-h"><svg class="i f"><use href="#i-spark"/></svg>Translation · English · <span class="m-kept">kept on this PC since 12 Dec 2026</span></span><span class="m-txt">Hello Ms Rao, your booking for 14 January is confirmed.</span></span>
+        <span class="m-meter"><span class="m-bar"><span style="width:5%"></span></span><span class="m-meter-t">23 of 500 kept · each for 90 days</span></span>
+      </span>
+      <span class="pts" id="q4ad">
+        <span class="pt pro">Opening the email again sends nothing and costs nothing.</span>
+        <span class="pt pro">Works offline. Goes with the email, the account, or Clear kept translations.</span>
+        <span class="pt con">A second copy of the email's meaning lies on this PC.</span>
+      </span>
+      <span class="verdict">The default: the newest 500, each for 90 days after you last looked.</span>
+    </button>
+    <button type="button" class="opt" data-q="4" data-o="B" aria-pressed="false" aria-labelledby="q4b" aria-describedby="q4bd">
+      <span class="opt-head"><span class="letter">B</span><span class="opt-title" id="q4b">Never kept</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-tr" style="margin-top:0"><span class="m-tr-h"><svg class="i f"><use href="#i-spark"/></svg>Translating into English…</span><span class="m-txt">Hello Ms Rao, your booking…</span></span>
+        <span class="m-warn"><svg class="i"><use href="#i-up"/></svg>Sent again on every look</span>
+      </span>
+      <span class="pts" id="q4bd">
+        <span class="pt pro">Nothing extra on this PC.</span>
+        <span class="pt con">Every look sends the email again and costs again.</span>
+        <span class="pt con">Nothing offline.</span>
+      </span>
+      <span class="verdict">With A picked, this is the same switch turned off.</span>
+    </button>
+    <button type="button" class="opt" data-q="4" data-o="C" aria-pressed="false" aria-labelledby="q4c" aria-describedby="q4cd">
+      <span class="opt-head"><span class="letter">C</span><span class="opt-title" id="q4c">Kept with no limit</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-tr" style="margin-top:0"><span class="m-tr-h"><svg class="i f"><use href="#i-spark"/></svg>Translation · English · <span class="m-kept">kept on this PC</span></span><span class="m-txt">Hello Ms Rao, your booking…</span></span>
+        <span class="m-meter"><span class="m-bar"><span style="width:100%"></span></span><span class="m-meter-t">4,812 kept · no limit</span></span>
+      </span>
+      <span class="pts" id="q4cd">
+        <span class="pt pro">Never translated twice.</span>
+        <span class="pt con">The mail file grows without limit.</span>
+        <span class="pt con">The 7 Oct plan asks for a limit.</span>
+      </span>
+      <span class="verdict">Not recommended.</span>
+    </button>
+  </div>
+</section>
+
+<!-- ───────── Question 5 ───────── -->
+<section id="q5" aria-labelledby="h-q5">
+  <h2 id="h-q5">5 · Which language does it translate into?</h2>
+  <p class="sub">Magpie has two language lists today: ten languages for translating a selection while you write, and the list of AI writing. TR1 would use one list of thirteen, plus one you type.</p>
+  <div class="opts">
+    <button type="button" class="opt" data-q="5" data-o="A" aria-pressed="true" aria-labelledby="q5a" aria-describedby="q5ad">
+      <span class="opt-head"><span class="letter">A</span><span class="opt-title" id="q5a">Windows language, Settings, and a ▾</span><span class="rec">Recommended</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-acts" style="margin-top:0"><span class="m-btn">Copy</span><span class="m-btn hot">English <svg class="i"><use href="#i-down"/></svg></span><span class="m-btn">Translate again</span><span class="m-btn">Hide</span></span>
+        <span class="m-menu">
+          <span class="m-mi on"><svg class="i"><use href="#i-check"/></svg>Windows language (English)</span>
+          <span class="m-mi">Hindi</span>
+          <span class="m-mi">Bengali</span>
+          <span class="m-mi">Other language…</span>
+        </span>
+      </span>
+      <span class="pts" id="q5ad">
+        <span class="pt pro">One click for the usual case; no setup.</span>
+        <span class="pt pro">Another language for one email is two clicks away.</span>
+        <span class="pt con">Windows in English but you want Hindi: one setting, once.</span>
+      </span>
+      <span class="verdict">The default.</span>
+    </button>
+    <button type="button" class="opt" data-q="5" data-o="B" aria-pressed="false" aria-labelledby="q5b" aria-describedby="q5bd">
+      <span class="opt-head"><span class="letter">B</span><span class="opt-title" id="q5b">Asked on every click</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-acts" style="margin-top:0"><span class="m-btn">Forward</span><span class="m-btn">Security…</span><span class="m-btn hot"><svg class="i"><use href="#i-globe"/></svg>Translate <svg class="i"><use href="#i-down"/></svg></span></span>
+        <span class="m-menu">
+          <span class="m-mi">English</span>
+          <span class="m-mi">Hindi</span>
+          <span class="m-mi">Bengali</span>
+          <span class="m-mi">Other language…</span>
+        </span>
+      </span>
+      <span class="pts" id="q5bd">
+        <span class="pt pro">No setting to know about.</span>
+        <span class="pt con">Two clicks every time, for a choice that is nearly always the same.</span>
+      </span>
+      <span class="verdict">Not built with A; the ▾ covers it.</span>
+    </button>
+    <button type="button" class="opt" data-q="5" data-o="C" aria-pressed="false" aria-labelledby="q5c" aria-describedby="q5cd">
+      <span class="opt-head"><span class="letter">C</span><span class="opt-title" id="q5c">Only the one in Settings</span><span class="picked"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Your pick</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="m-set"><span>Translate into</span><span class="m-field">English</span></span>
+        <span class="m-acts"><span class="m-btn">Copy</span><span class="m-btn">Translate again</span><span class="m-btn">Hide</span></span>
+      </span>
+      <span class="pts" id="q5cd">
+        <span class="pt pro">Simplest.</span>
+        <span class="pt con">A second language needs a trip to Settings each time.</span>
+      </span>
+      <span class="verdict">Not built with A; the ▾ is small.</span>
+    </button>
+  </div>
+</section>
+
+<!-- ───────── How it behaves ───────── -->
+<section id="behaves" aria-labelledby="h-behaves">
+  <h2 id="h-behaves">How it behaves</h2>
+  <p class="sub">With the recommended picks. The pictures are drawings of the affected parts, in Magpie's colours; they are not the app.</p>
+
+  <h3>What leaves this PC, and what does not</h3>
+  <div class="two">
+    <div class="panel sent">
+      <h3><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Sent to your AI provider</h3>
+      <ul>
+        <li>The subject of that one email.</li>
+        <li>Its text, as plain text.</li>
+        <li>The language to translate into.</li>
+        <li>Whatever is written inside the text: names, addresses, phone numbers, a signature.</li>
+      </ul>
+    </div>
+    <div class="panel stay">
+      <h3><svg class="i" aria-hidden="true"><use href="#i-pc"/></svg>Stays on this PC</h3>
+      <ul>
+        <li>The names and addresses in From, To, Cc and Bcc, and the date.</li>
+        <li>Attachments and pictures.</li>
+        <li>The other emails of the conversation.</li>
+        <li>The older emails quoted under a reply, where Magpie recognises them.</li>
+        <li>Everything about your accounts.</li>
+        <li>Any encrypted email: it is never sent.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note"><b>These are someone else's words.</b> The sender did not agree to this. With a model on this PC nothing leaves it; with a cloud provider, its own privacy terms decide what it keeps. Taking the permission back stops what is sent from then on, nothing more.</p>
+
+  <h3>The permission, asked once per connection</h3>
+  <div class="two">
+    <div class="dlg" role="img" aria-label="Drawing of the permission window">
+      <div class="dlg-bar">Magpie — AI</div>
+      <div class="dlg-in">
+        <p class="dlg-h">Translate with your AI provider?</p>
+        <p style="margin:0;font-size:13.5px">To translate, Magpie sends this email to the AI provider you set up. These are someone else's words.</p>
+        <div class="dlg-box"><p class="dlg-lab">WHAT IS SENT</p><p>The subject and the text of this one email, and the language to translate into. Not sent: the names and addresses in From, To, Cc and Bcc, the date, attachments, pictures and the other emails of the conversation. The older emails quoted under this one are left out where Magpie recognises them. Names, addresses and numbers written inside the text are part of the text and are sent.</p></div>
+        <div class="dlg-box"><p class="dlg-lab">WHERE</p><p>Your model at api.example.com. Its own privacy terms apply.</p></div>
+        <p class="dlg-cap">Magpie sends an email only when you click Translate on it. You can turn this off, or take this permission back, any time in Settings → AI features.</p>
+        <div class="dlg-btns"><span class="fake">Not now</span><span class="fake ai">Allow</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Taking it back</h3>
+      <ul>
+        <li><b>Translate emails</b> off: the button leaves every open email at once.</li>
+        <li><b>Forget the permission to translate</b> (new): Magpie asks again before the next one.</li>
+        <li><b>Forget the permissions I gave</b> (there today): every AI feature asks again.</li>
+        <li><b>Enable AI features</b> off: nothing is sent to any model.</li>
+        <li><b>Clear kept translations</b> removes what is kept on this PC.</li>
+      </ul>
+      <p class="s-cap" style="margin:10px 0 0">The permission is its own: allowing Rewrite or Summarise does not allow Translate. A new connection or a new address asks again. Another PC asks again.</p>
+    </div>
+  </div>
+
+  <h3>A translated email</h3>
+  <div class="two">
+    <div class="reader" role="img" aria-label="Drawing of an email with its translation above the original">
+      <div class="m-row"><span class="m-av">NT</span><span class="m-name">Northwind Travel</span><span class="m-date">12 Dec 2026, 09:14</span></div>
+      <div class="m-acts"><span class="m-btn">Reply</span><span class="m-btn">Reply all</span><span class="m-btn">Forward</span><span class="m-btn">Security…</span><span class="m-btn hot">Hide translation</span></div>
+      <div class="m-tr">
+        <span class="m-tr-h"><svg class="i f" aria-hidden="true"><use href="#i-spark"/></svg>Translation · English</span>
+        <span class="m-sub">Subject: Your booking for 14 January</span>
+        <span class="m-txt">Hello Ms Rao,<br>Your booking for 14 January is confirmed. The train leaves Lyon at 9:40 and reaches Paris at 11:38. Please show this message at departure.<br>Kind regards,<br>Northwind Travel</span>
+        <span class="m-note">Translated by AI. It can be wrong: check anything important against the original below.</span>
+        <span class="m-acts in"><span class="m-btn"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</span><span class="m-btn">English <svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span><span class="m-btn">Translate again</span><span class="m-btn">Hide</span></span>
+      </div>
+      <div class="m-orig">
+        <span class="m-lab">The original, unchanged</span>
+        <span class="m-sub" lang="fr">Objet : Votre réservation du 14 janvier</span>
+        <span class="m-txt" lang="fr">Bonjour Madame Rao,<br>Votre réservation pour le 14 janvier est confirmée. Le train part de Lyon à 9 h 40 et arrive à Paris à 11 h 38. Merci de présenter ce message au départ.<br>Cordialement,<br>Northwind Travel</span>
+      </div>
+    </div>
+    <div class="settings" role="img" aria-label="Drawing of the new lines in Settings, AI features">
+      <div class="s-row"><div><div class="s-name">Translate emails</div><div class="s-cap">Adds Translate to every email you receive. Sends that one email's subject and text to the model when you click Translate.</div></div><span class="tg on"></span></div>
+      <div class="s-row"><div><div class="s-name">Translate into</div></div><span class="s-val">Windows language (English)</span></div>
+      <div class="s-row"><div><div class="s-name">Where a translation shows</div></div><span class="s-val">Above the original</span></div>
+      <div class="s-row"><div><div class="s-name">Keep translations on this PC</div><div class="s-cap">The newest 500, each for 90 days. A kept translation opens at once and sends nothing.</div></div><span class="tg on"></span></div>
+      <div class="s-row"><div><div class="s-name">Translate the older emails quoted in a reply too</div><div class="s-cap">Sends the quoted emails as well. Off: only the new text is sent.</div></div><span class="tg"></span></div>
+      <div class="s-row"><div><div class="s-name">Offer to translate emails in another script</div><div class="s-cap">Magpie looks at the letters on this PC. It cannot tell French or German from English.</div></div><span class="tg"></span></div>
+      <div class="s-acts"><span>Clear kept translations</span><span>Forget the permission to translate</span></div>
+    </div>
+  </div>
+
+  <h3>The rules</h3>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th class="n">SrNo.</th><th>Behaviour</th><th>Exact words on screen</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>Off until you switch it on, in Settings → AI features. Not part of the quick setup (Off · A · B · C).</td><td><span class="w">Translate emails</span></td></tr>
+        <tr><td class="n">2</td><td>The button is on every open email you received, after the Security… button. Not on emails you sent, not on drafts. Hidden while AI or the switch is off.</td><td><span class="w">Translate</span> · tooltip "Translate this email into English"</td></tr>
+        <tr><td class="n">3</td><td>The first click with a cloud connection asks for permission. A model on this PC never asks. <span class="w">Not now</span> sends nothing.</td><td><span class="w">Translate with your AI provider?</span> · <span class="w">Not now</span> / <span class="w">Allow</span></td></tr>
+        <tr><td class="n">4</td><td>While it works, the block fills as the answer arrives. Stop throws away what came so far.</td><td>"Translating into English…" · <span class="w">Stop</span> · status bar "AI: translating email…"</td></tr>
+        <tr><td class="n">5</td><td>The translation: heading, subject, text, a note and four buttons. The email's own button now hides it.</td><td><span class="w">Translation · English</span> · "Translated by AI. It can be wrong: check anything important against the original below." · <span class="w">Copy</span> · <span class="w">English ▾</span> · <span class="w">Translate again</span> · <span class="w">Hide</span> · <span class="w">Hide translation</span></td></tr>
+        <tr><td class="n">6</td><td>Text only in the first build: paragraphs are kept; bold, tables, pictures and links are not rebuilt. Web addresses in the translation cannot be clicked.</td><td>—</td></tr>
+        <tr><td class="n">7</td><td>The ▾ translates this one email into another language. Settings is not changed.</td><td>Windows language (English) · English · Hindi · Bengali · Marathi · Tamil · Telugu · Gujarati · Arabic · Chinese (Mandarin) · French · German · Japanese · Spanish · <span class="w">Other language…</span> "Type a language, up to 60 characters."</td></tr>
+        <tr><td class="n">8</td><td>A kept translation shows at once when you open the email again, and sends nothing. Hide is remembered for that email.</td><td><span class="w">Translation · English · kept on this PC since 12 Dec 2026</span> · <span class="w">Show translation</span></td></tr>
+        <tr><td class="n">9</td><td>The newest 500 are kept, each for 90 days after you last looked. A translation goes with its email when that is deleted for good, and with its account.</td><td><span class="w">Clear kept translations</span> · "23 kept · about 180 KB" · "Kept translations cleared."</td></tr>
+        <tr><td class="n">10</td><td>Older emails quoted under a reply are left out; a setting sends them too.</td><td>"The older emails quoted under this one were not translated."</td></tr>
+        <tr><td class="n">11</td><td>A very long email goes in parts of about 6,000 characters, at most four. The rest is not sent.</td><td>"This email is long: it was sent in 3 parts." · "This email is very long. Magpie translated the first part of it."</td></tr>
+        <tr><td class="n">12</td><td>If the text is not on this PC yet, Magpie gets it first.</td><td>"Getting this email's text…" · "Magpie could not get this email's text. Try again when you are online." · <span class="w">Try again</span></td></tr>
+        <tr><td class="n">13</td><td>An encrypted email is never sent. The Security… window has no Translate.</td><td>"This email is encrypted. Magpie does not send decrypted text to an AI provider, so it cannot be translated here."</td></tr>
+        <tr><td class="n">14</td><td>A signed email that anyone can read is translated like any other.</td><td>"The signature covers the original, not this translation."</td></tr>
+        <tr><td class="n">15</td><td>An email that is only a picture.</td><td>"There is no text to translate in this email. Text inside pictures and attachments is not read."</td></tr>
+        <tr><td class="n">16</td><td>No provider set up, the provider cannot be reached, a refused key, no credit: said in the block, in the words Magpie uses today.</td><td>"Translating needs an AI provider. Your mail keeps working without one." · <span class="w">Set up AI provider</span> · <span class="w">Try again</span></td></tr>
+        <tr><td class="n">17</td><td>Magpie can check only the script of the answer, not its meaning.</td><td>"This does not look like Hindi." · <span class="w">Translate again</span></td></tr>
+        <tr><td class="n">18</td><td>The email cannot give Magpie orders: its text is sent as quoted data, and the answer is shown as plain text.</td><td>—</td></tr>
+        <tr><td class="n">19</td><td>Several accounts use the one AI connection in use. Gmail copies of one email in several folders share one translation. Trash and Spam: by hand only.</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────── Connections ───────── -->
+<section id="connections" aria-labelledby="h-conn">
+  <h2 id="h-conn">Connections</h2>
+  <p class="sub">Every place the feature could reach. A place it does not reach is listed with the reason.</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th class="n">SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><span class="w">New message</span></td><td><span class="tag no">No</span></td><td>There is no received email in it. Translating what you write is already there: select text → Translate (16.0.0). TR1 does not change it.</td></tr>
+        <tr><td class="n">2</td><td><span class="w">Reply</span></td><td><span class="tag no">No</span></td><td>The reply quotes the original, never the translation: the other person gets back their own words. Writing the reply in their language is already there (AI writing → Language → Match original).</td></tr>
+        <tr><td class="n">3</td><td><span class="w">Reply all</span></td><td><span class="tag no">No</span></td><td>The same as Reply.</td></tr>
+        <tr><td class="n">4</td><td><span class="w">Forward</span></td><td><span class="tag no">No</span></td><td>The original is forwarded. Adding the translation under a forward is left out of the first build.</td></tr>
+        <tr><td class="n">5</td><td><span class="w">Drafts</span></td><td><span class="tag no">No</span></td><td>A draft is your own text; Translate is not shown on drafts or on emails you sent.</td></tr>
+        <tr><td class="n">6</td><td><span class="w">The email window</span></td><td><span class="tag yes">Yes</span></td><td>The same page and the same button. A kept translation shows in the window and in the main reading pane alike.</td></tr>
+        <tr><td class="n">7</td><td><span class="w">Right-click on an email</span></td><td><span class="tag yes">Yes</span></td><td>Translate in the list's right-click menu opens the conversation and translates its newest received email. Shown only while Translate emails is on.</td></tr>
+        <tr><td class="n">8</td><td><span class="w">The bar of ticked emails</span></td><td><span class="tag no">No</span></td><td>One click would send many people's emails at once, and the cost could not be seen beforehand. Left out on purpose.</td></tr>
+        <tr><td class="n">9</td><td><span class="w">Ctrl+K</span></td><td><span class="tag yes">Yes</span></td><td>"Translate this email" (when it cannot run: "Open an email you received first.") and "Translation settings".</td></tr>
+        <tr><td class="n">10</td><td><span class="w">Settings</span></td><td><span class="tag yes">Yes</span></td><td>AI features: the switch Translate emails, and a card Translating emails with five lines and two actions.</td></tr>
+        <tr><td class="n">11</td><td><span class="w">Mac</span></td><td><span class="tag no">No</span></td><td>The Mac app has no AI features at all. The shared reading page keeps the button off there.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────── Left out ───────── -->
+<section id="leftout" aria-labelledby="h-left">
+  <h2 id="h-left">Left out of the first build</h2>
+  <ul class="cols">
+    <li><b>Side by side</b> (1-C): the reading pane is too narrow for it.</li>
+    <li><b>The whole conversation in one click</b> (3-B): it multiplies what leaves this PC and what it costs.</li>
+    <li><b>Translating by itself</b> (2-C), and "always translate emails from this sender".</li>
+    <li><b>The bar of ticked emails.</b></li>
+    <li><b>Formatting in the translation</b>: bold, tables, pictures, links you can click.</li>
+    <li><b>Text inside pictures and attachments</b> (PDF, Word).</li>
+    <li><b>The translation in a reply, a forward, a printed or saved email.</b> These carry the original.</li>
+    <li><b>A single key for Translate</b>: one wrong key would send an email. Ctrl+K has the command.</li>
+    <li><b>Searching inside translations.</b></li>
+    <li><b>Knowing the language, not only the script</b>: it needs a detection library or sending the text.</li>
+    <li><b>A price before sending</b>: Magpie does not know any provider's prices.</li>
+    <li><b>The decrypted text of an encrypted email.</b> The rule of 16.0.0 stays.</li>
+    <li><b>The Mac and Android.</b></li>
+    <li><b>The "Translate a selection" of 16.0.0</b> keeps Rewrite's switch and permission.</li>
+  </ul>
+</section>
+
+<!-- ───────── Doubts ───────── -->
+<section id="doubts" aria-labelledby="h-doubts">
+  <h2 id="h-doubts">Doubts</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th class="n">SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><span class="w">Nothing was run</span></td><td>Nobody can run the Windows or the Mac app here. The design comes from reading the code of 27.1.0; this page was looked at in a browser only.</td></tr>
+        <tr><td class="n">2</td><td><span class="w">The sender did not agree</span></td><td>For mail under a confidentiality agreement, or with other people's personal details, sending it to a third party may not be allowed. Magpie cannot know that; the decision stays yours for every email.</td></tr>
+        <tr><td class="n">3</td><td><span class="w">What the provider keeps</span></td><td>It depends on the provider's terms and your account with it. Magpie cannot see it, limit it or delete it.</td></tr>
+        <tr><td class="n">4</td><td><span class="w">Cost</span></td><td>Your key pays for every request; a very long email is up to four. Magpie shows no price.</td></tr>
+        <tr><td class="n">5</td><td><span class="w">A long answer can be cut short</span></td><td>Providers limit how long an answer may be, and today Magpie cannot see that an answer was cut. The part size is a starting number. Not tried with a real provider.</td></tr>
+        <tr><td class="n">6</td><td><span class="w">Magpie cannot check a translation</span></td><td>Names, numbers, dates, legal and medical words can come out wrong. The note under every translation says so.</td></tr>
+        <tr><td class="n">7</td><td><span class="w">Quoted older emails</span></td><td>Magpie recognises them by English marks ("On … wrote:"). A German or French mail program writes these in its own language, so the quoted part may be sent after all. Better: teach Magpie more of these marks in the same build.</td></tr>
+        <tr><td class="n">8</td><td><span class="w">Knowing that an email is encrypted</span></td><td>That check needs the whole message file, which may not be on this PC with text-only downloads. It needs a test before the button may send anything.</td></tr>
+        <tr><td class="n">9</td><td><span class="w">Windows language</span></td><td>It may not be the language you want to read in. One setting, once.</td></tr>
+        <tr><td class="n">10</td><td><span class="w">The numbers 500 and 90 days</span></td><td>My proposal. Worst case about 25 MB; usually far less.</td></tr>
+        <tr><td class="n">11</td><td><span class="w">Outside permissions and licences</span></td><td>None needed: no new library, no new sign-in. The only outside party is the AI provider you already set up.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub" style="margin-top:12px">Nothing found makes the design impossible. Doubts 5 and 8 could make the first build smaller.</p>
+</section>
+
+<!-- ───────── Picks ───────── -->
+<section id="picks" aria-labelledby="h-picks">
+  <h2 id="h-picks">Your picks</h2>
+  <p class="sub">This line follows the cards you selected. Copy it and send it back.</p>
+  <div class="picks">
+    <p id="picksOut" tabindex="-1">TR1 approved: 1-A, 2-A, 3-A, 4-A, 5-A</p>
+    <div class="btnrow">
+      <button type="button" class="btn" id="copyBtn"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy my picks</button>
+      <button type="button" class="btn quiet" id="resetBtn">Back to the recommended picks</button>
+    </div>
+    <p id="picksStatus" role="status" aria-live="polite"></p>
+  </div>
+  <footer>TR1 · Magpie Mail · the written design is in docs/designs/TR1-translate-email.md</footer>
+</section>
+
+</main>
+
+<script>
+(function () {
+  var KEY = 'magpie-tr1-picks';
+  var REC = { 1: 'A', 2: 'A', 3: 'A', 4: 'A', 5: 'A' };
+  var picks = {};
+  var out = document.getElementById('picksOut');
+  var status = document.getElementById('picksStatus');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.opt'));
+
+  function has(q, o) { return !!document.querySelector('.opt[data-q="' + q + '"][data-o="' + o + '"]'); }
+  function reset() { Object.keys(REC).forEach(function (q) { picks[q] = REC[q]; }); }
+  function line() { return 'TR1 approved: ' + Object.keys(REC).map(function (q) { return q + '-' + picks[q]; }).join(', '); }
+  function paint() {
+    cards.forEach(function (c) { c.setAttribute('aria-pressed', picks[c.getAttribute('data-q')] === c.getAttribute('data-o') ? 'true' : 'false'); });
+    out.textContent = line();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) { /* private mode: the picks last while the page is open */ } }
+
+  reset();
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved) Object.keys(REC).forEach(function (q) { if (typeof saved[q] === 'string' && has(q, saved[q])) picks[q] = saved[q]; });
+  } catch (e) { /* nothing remembered */ }
+  paint();
+
+  cards.forEach(function (c) {
+    c.addEventListener('click', function () {
+      picks[c.getAttribute('data-q')] = c.getAttribute('data-o');
+      status.textContent = '';
+      paint();
+      save();
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    reset(); paint(); save();
+    status.textContent = 'Back to the recommended picks.';
+  });
+
+  function selectLine() {
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(out);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) { /* the line is still readable */ }
+    status.textContent = 'Selected. Press Ctrl+C to copy.';
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var text = line();
+    try {
+      navigator.clipboard.writeText(text).then(function () { status.textContent = 'Copied: ' + text; }, selectLine);
+    } catch (e) {
+      selectLine();
+    }
+  });
+})();
+</script>
+</body>
+</html>
