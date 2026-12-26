@@ -56,6 +56,10 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 50 | Update button at the top-right of the title bar (always visible; replaces the green pill) | UB1 (HTML) | Approved 7 Oct 2026 — UB1-a · Built — not yet tried on Windows | [#59](https://github.com/krishnabhunia/Magpie-email-client/issues/59) |
 | 51 | Delete three ways: Shift+Del forever · past emails from a sender/domain keeping the last N · future auto-delete, one dialog | DX1 (HTML) | Approved 7 Oct 2026 — DX1-A + DX1-B1 · Built — not yet tried on Windows | [#60](https://github.com/krishnabhunia/Magpie-email-client/issues/60) |
 | 53 | Open an email in its own window: double-click, Enter, right-click → Open in new window, a New window toolbar button; the full toolbar and banners, Previous / Next, one window per email, size and place remembered | OW1 · [canvas](https://claude.ai/artifact/Ak2EzF73BzXtF37dQwzuAD) | Queued 7 Oct 2026 as "reader only" · asked again 23 Nov 2026 ("when I double click on an email it doesn't open in a new window") + designs A (full window) / B (simple window) / C (tabs) shown 23 Nov 2026 · "build under Q53" — **A** (the recommended one) · Built in 21.0.0 (Windows; no Mac window yet) — checked by build, static checks and the CI smoke test only, not yet seen by eye | [#62](https://github.com/krishnabhunia/Magpie-email-client/issues/62) |
+| 66 | RSS feeds in the sidebar: subscribe to feeds; items read like emails | RS1 · [canvas](https://claude.ai/artifact/S3ALzzMfQtJVcFybvNFh7w) (26 Dec 2026: options A–C, what a feed item can do, the rules for checking and keeping, the connections table) | Design shown 26 Dec 2026 — waiting for one pick: where feeds live (A a Feeds section in the sidebar, recommended · B its own page · C one Feeds line with chips). First build leaves out, each to be queued if wanted: the whole article inside Magpie, AI on feed items, rules for feeds, feeds behind a sign-in, the Mac. Nothing built | [#75](https://github.com/krishnabhunia/Magpie-email-client/issues/75) |
+| 67 | Chat (Google Chat / Teams) pane next to mail | CH1 · [canvas](https://claude.ai/artifact/Wh8w5UdsxwuueVaYfoAGUH) (26 Dec 2026: options A–C, what each service allows, how the pane behaves, the connections table) | Design shown 26 Dec 2026 — waiting for two answers: which way (A the chat site in a pane, recommended · B Magpie's own chat pane · C ways out only) and which chat with what kind of account (personal, or work / school). **Doubts:** option A stands or falls with whether Google Chat and Teams allow sign-in inside Magpie's web part — to be tried on Windows before anything is built; option B works only with work or school accounts on both services (written from memory of their rules, not re-checked). Nothing built | [#76](https://github.com/krishnabhunia/Magpie-email-client/issues/76) |
+| 68 | Rules, Templates, Signatures and Updates straight from the title bar | MA1 · [first canvas](https://claude.ai/artifact/72jbZUV3EfG8mJ7TCWPPDQ) (7 Oct 2026) · [revision 2](https://claude.ai/artifact/3kGakaQJyS2tzgaHzvJRSa) (26 Dec 2026: options A–D, keys K1 / K2, the connections table) | Revision 2 shown 26 Dec 2026 — waiting for two picks: where the way in sits (A one Menu button, recommended · B three buttons · C menu bar · D nothing new in the bar) and the keys (K1 Alt+M then a letter, recommended · K2 Ctrl+Shift letters). Nothing built | [#79](https://github.com/krishnabhunia/Magpie-email-client/issues/79) |
+| 68 (plan) | Desktop workspace plan of 7 Oct 2026, phases B and C: commands, quick actions, priority, tasks, privacy. The issue's title says Q68 too; the number was given twice on 7 Oct 2026 and is left as it is | The plan itself is not in the repository; `PRODUCTIVITY-WORKSPACE.md` covers only what #70 built | Checked against `main` on 26 Dec 2026 (table below the queue): 4 of its 11 parts are there, 5 partly, 2 not. Every part that is left needs its own design first | [#77](https://github.com/krishnabhunia/Magpie-email-client/issues/77) |
 | 70 | Superhuman-inspired local productivity workspace | [Workspace design](PRODUCTIVITY-WORKSPACE.md) | Approved 8 Oct 2026 · Implemented in feature PR with automated Windows checks; device smoke test pending | [#83](https://github.com/krishnabhunia/Magpie-email-client/issues/83) |
 | 71 | Sign in once on a new PC and every account comes along, added at the same time (like Spark desktop) | SY1 (HTML, below) | Approved 30 Oct 2026 — **A** (hidden "Magpie Sync" folder in the home mailbox) + **SA1** (sign-in apps built into each release) · Built (12.0.0, Windows) — not yet tried on Windows; Mac / Android later | [#85](https://github.com/krishnabhunia/Magpie-email-client/issues/85) |
 | 72 | Fix 7.0.0 startup crash from search button styles | Patch regression | Fixed in PR #89; full main-window construction checks pass; device verification pending | [#88](https://github.com/krishnabhunia/Magpie-email-client/issues/88) |
@@ -167,6 +171,48 @@ Connections (CN1):
 
 Tests: `common/tests/Magpie.Core.Tests/Release2710Tests.cs` (24); the Windows smoke test opens the list with the mark and the confirm screen three ways (`windows/build/ProductivitySmoke/Program.VersionManager.cs`).
 Not verified: nobody has seen the mark or the confirm screen on a real Windows PC (cloud session, no screen); a real downgrade from a saved copy was not run by hand.
+
+## #77 — The desktop workspace plan (7 Oct 2026, phases B and C): checked against `main` (26 Dec 2026)
+
+Issue #77 asks for eleven things. Each was looked up in the code at 27.1.0; nothing was run. #70 / issue #83 (7.0.0) built the first two and "Important (pinned)"; later releases added more. **The issue is not finished: 4 parts are there, 5 partly, 2 not.**
+
+| # | #77 asks for | On `main` | What is there | What is missing |
+|---|---|---|---|---|
+| 1 | Shared command palette | Yes (7.0.0) | Ctrl+K and the title-bar button: `CommandPaletteWindow`, `MainWindow.Productivity.cs` | Windows only; the Mac has none |
+| 2 | Local saved views | Yes (7.0.0) | Saved views in the sidebar, kept on this PC (`inbox_views`, up to 32): `MailStore.Productivity.cs`, `InboxViewDialog` | Windows only |
+| 3 | Attachment hub | Partly | Ctrl+K → Find attachments lists the conversations that carry a file (7.0.0); Contacts → a person → Attachments (9.0.0) | A list of the files themselves (name, kind, size, from whom) across all mail |
+| 4 | Reviewed manual quick actions with durable Undo | Partly | The row buttons and the bar of ticked emails; Undo for a set number of seconds (`StartPendingBulk` / `UndoBulk`); Delete forever and Delete emails from… ask first (6.0.0) | Quick actions you make yourself; a look at what an action will do before it runs; an Undo that is still there after a restart — today closing Magpie carries the waiting action out |
+| 5 | Priority / groups / mute | Partly | Important (pinned) and Other inbox (7.0.0); the "!" on emails sent as high priority (15.0.0); the rule action Skip notification (1.2.0) | **Mute a conversation is not there.** No list of priority senders. (The groups of 24.0.0–26.0.0 are groups of recipients for writing — a different thing) |
+| 6 | Today | No | Nearest: Reminders due (7.0.0) and the calendar's Day view | One view of today's mail, reminders, tasks and events |
+| 7 | Local linked tasks and private notes | No | Nearest: reminders and Set aside. A contact's note is synced to Google, so it is not a private note | All of it: the store has no table for tasks or notes |
+| 8 | Contact history | Yes (9.0.0, 19.0.0) | Contacts → a person → Conversations / Attachments / Events; "All emails with / from / you sent to" from the address card | Windows only |
+| 9 | Grouped templates with variable review | Yes (15.0.0, 16.0.0, 16.1.0) | Template categories, values filled in, and the finished subject and text shown before anything is inserted (`TemplatePreviewDialog`) | The review shows the finished text; it has no box per value. Windows only |
+| 10 | Translation with explicit consent and a bounded cache | Partly | While writing: select text → Translate, shown before it replaces anything (16.0.0); consent is asked per feature and provider | Translating an email you received. A switch and a consent of its own (it shares Rewrite's). No store of translations, so nothing to bound |
+| 11 | Local tracker protection | Partly | All remote pictures are held back until you allow them, also per sender (Windows and Mac) | Telling a tracker from a picture: once pictures are allowed, tracking pixels load too. No cleaning of tracking links, no count of what was blocked |
+
+The issue's acceptance lines:
+
+| # | Line | State |
+|---|---|---|
+| a | Cached / offline views; saved state survives a restart | Yes for what exists: saved views survive reopening (`Release700Tests`), and the on-screen check opens cached mail without one network call. Undo does not survive a restart (line 4) |
+| b | Duplicate Message-IDs cannot conflate different emails | Across accounts: yes (`Release600Tests`). **Inside one account: a doubt.** A conversation shows one email per Message-ID (`MailStore.Dedupe`), so two different emails that carry the same Message-ID would show as one. Read from the code; no test covers it |
+| c | Queued operations validate identities and do not bypass deletion review | Yes: a queued action remembers the mailbox generation and the Message-ID and is skipped when they no longer match (`Release401Tests`); Delete forever asks before anything is queued |
+| d | Light / dark, keyboard | Checked by machine only: the on-screen check opens the command list, the saved-view dialog and the main window in both themes. Not tried by a person |
+
+What is left, as pieces that can each be designed, approved and released on their own (proposed order — smallest and clearest first; nothing is built before its design is approved):
+
+| # | Piece | From line |
+|---|---|---|
+| 1 | Mute a conversation: new emails in it arrive quietly; nothing is marked read and nothing is removed | 5 |
+| 2 | Tracker protection: tracking pixels and tracking links are recognised and stopped even where pictures are allowed | 11 |
+| 3 | Private notes on an email, and tasks linked to an email — kept on this PC only | 7 |
+| 4 | Today: today's mail, reminders, tasks and events in one view (needs piece 3 for the tasks) | 6 |
+| 5 | Attachment hub: the files themselves in one list | 3 |
+| 6 | Translate an email you received, with its own consent and a store with a size limit | 10 |
+| 7 | Undo that survives a restart, and quick actions you make yourself with a look before they run | 4 |
+| 8 | Priority senders | 5 |
+
+Out of this issue by its own text: Remindly synchronisation (#72), Exchange / EWS, encryption, mail merge, RSS (#75) and chat (#76).
 
 ## #74 PX1 — Mac, repo layout, one workflow: checked against `main` (25 Dec 2026)
 
