@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DF1 — Drag emails onto folders, drop files on Magpie</title>
+<meta name="claude:search" content="Design DF1 for Magpie Mail, shown 26 Dec 2026: drag emails from the list onto a folder, a label, Archive, Trash or Spam in the sidebar, and drop files on the main window to start a new email. It keeps the three options of the earlier small-wins design for queue item 54 (issue 63), checks them against today's code and adds the connections table. Nothing is built; the page ends with a line of picks to copy.">
+<style>
+:root{
+  --bg:#F7F6F2; --title:#14181C; --title-fg:#F1EFE9; --side:#EDEBE5; --side-border:#DCD8CF;
+  --card:#FFFFFF; --border:#DCD8CF; --divider:#ECE9E2; --hover:#FAF9F6;
+  --fg:#14181C; --body:#23282E; --fg2:#5A6068;
+  --accent:#14606E; --accent-sub:#DFE9E9; --accent-border:#9FC3C8; --accent-fg:#14606E; --on-accent:#FFFFFF;
+  --danger:#B3261E; --ok:#1B6B2E; --ok-sub:#E3F1E6; --warn:#8A5300; --warn-sub:#FDF1DC; --ctl:#C9C4B9;
+  --undo:#9FE3EC;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --title:#0B0D0F; --title-fg:#E8E6E1; --side:#15191D; --side-border:#22272C;
+    --card:#1E2328; --border:#2C3238; --divider:#22272C; --hover:#252B31;
+    --fg:#E8E6E1; --body:#D9D6D0; --fg2:#9AA1A8;
+    --accent:#1F7F8C; --accent-sub:#1B2A2E; --accent-border:#2F5A61; --accent-fg:#6CC3CF; --on-accent:#FFFFFF;
+    --danger:#E0645A; --ok:#5CC27A; --ok-sub:#1C3324; --warn:#E0A04A; --warn-sub:#3A2E1A; --ctl:#3A4148;
+    --undo:#9FE3EC;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 56px}
+header.top{background:var(--title);color:var(--title-fg)}
+header.top .wrap{padding:22px 20px 20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.chips li{border:1px solid #4A525A;border-radius:999px;padding:2px 11px;font-size:12.5px;color:var(--title-fg)}
+.chips li.id{background:var(--accent);border-color:var(--accent);color:#FFFFFF;font-weight:600}
+h1{margin:0 0 6px;font-size:25px;line-height:1.25;font-weight:600;color:var(--title-fg)}
+header.top p{margin:0;max-width:820px;color:var(--title-fg)}
+header.top p.state{margin-top:10px;font-size:13.5px;color:#C9C6BE}
+h2{margin:38px 0 6px;font-size:19px;font-weight:600;color:var(--fg)}
+h3{margin:22px 0 4px;font-size:15.5px;font-weight:600;color:var(--fg)}
+p{margin:6px 0 10px}
+.lead{color:var(--fg2);max-width:860px}
+.new{display:inline-block;background:var(--warn-sub);color:var(--warn);border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;white-space:nowrap}
+code{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:12.5px;overflow-wrap:anywhere}
+q{quotes:'\201C' '\201D'}
+
+/* tables: each in a box that scrolls on its own */
+.tbl{overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--card);margin:10px 0 6px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:8px 11px;border-bottom:1px solid var(--divider)}
+th{font-weight:600;color:var(--fg);background:var(--hover);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{width:1%;white-space:nowrap;color:var(--fg2)}
+td.k{white-space:normal;color:var(--fg);font-weight:600;min-width:120px}
+table.conn th:first-child,table.conn td:first-child{width:auto;white-space:normal;color:var(--fg);font-weight:600;min-width:130px}
+.yes{color:var(--ok);font-weight:600;white-space:nowrap}
+.no{color:var(--fg2);font-weight:600;white-space:nowrap}
+.part{color:var(--warn);font-weight:600;white-space:nowrap}
+
+/* option cards */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0 4px}
+button.opt{display:flex;flex-direction:column;gap:10px;text-align:left;font:inherit;color:var(--body);background:var(--card);
+  border:2px solid var(--border);border-radius:10px;padding:13px 13px 14px;cursor:pointer;min-width:0}
+button.opt:hover{border-color:var(--accent-border)}
+button.opt:focus-visible{outline:3px solid var(--accent-fg);outline-offset:2px}
+button.opt[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(var(--accent-sub),var(--accent-sub)) top/100% 46px no-repeat,var(--card)}
+.o-head{display:flex;align-items:center;gap:9px;min-height:22px}
+.o-letter{flex:none;width:26px;height:26px;border-radius:13px;border:2px solid var(--ctl);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13.5px;color:var(--fg)}
+button.opt[aria-pressed="true"] .o-letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.o-title{font-weight:600;color:var(--fg);font-size:14.5px;line-height:1.25;flex:1;min-width:0}
+.o-badge{flex:none;background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:11.5px;font-weight:600;padding:1px 9px}
+.o-state{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fg2);margin-top:auto;padding-top:4px}
+.o-state svg{width:15px;height:15px;display:none;color:var(--accent-fg)}
+button.opt[aria-pressed="true"] .o-state{color:var(--accent-fg);font-weight:600}
+button.opt[aria-pressed="true"] .o-state svg{display:block}
+.o-state .on,.o-state .off{display:none}
+button.opt[aria-pressed="true"] .o-state .on{display:inline}
+button.opt[aria-pressed="false"] .o-state .off{display:inline}
+.o-li{display:block;position:relative;padding-left:14px;font-size:13.5px;line-height:1.4;margin-top:3px}
+.o-li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:3px;background:var(--fg2)}
+.o-list{display:block}
+
+/* small pictures of Magpie */
+.mock{display:block;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:var(--card);font-size:11.5px;line-height:1.3;color:var(--body);position:relative}
+.m-title{display:flex;align-items:center;gap:6px;background:var(--title);color:var(--title-fg);padding:4px 8px;font-size:11.5px}
+.m-body{display:flex;min-height:176px}
+.m-side{flex:none;width:46%;background:var(--side);border-right:1px solid var(--side-border);padding:5px 4px;display:flex;flex-direction:column;gap:1px}
+.m-nav{display:flex;align-items:center;gap:5px;padding:2px 5px;border-radius:5px;border:1.5px solid transparent;white-space:nowrap;overflow:hidden;color:var(--body)}
+.m-nav svg,.m-row svg,.m-title svg,.m-menu svg,.m-chip svg{width:13px;height:13px;flex:none}
+.m-nav.sub{padding-left:15px}
+.m-nav.drop{border:1.5px dashed var(--accent);background:var(--accent-sub);color:var(--accent-fg);font-weight:600}
+.m-nav.deny{color:var(--danger)}
+.m-acct{display:block;padding:5px 5px 1px;font-size:10.5px;font-weight:600;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-list{flex:1;min-width:0;display:flex;flex-direction:column}
+.m-row{display:flex;gap:5px;align-items:flex-start;padding:4px 6px;border-bottom:1px solid var(--divider);min-width:0}
+.m-row.tick{background:var(--accent-sub)}
+.m-box{flex:none;width:11px;height:11px;border:1.5px solid var(--ctl);border-radius:2px;margin-top:2px;background:var(--card)}
+.m-row.tick .m-box{background:var(--accent);border-color:var(--accent)}
+.m-txt{display:block;min-width:0;flex:1}
+.m-txt b,.m-txt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-txt b{color:var(--fg);font-weight:600}
+.m-txt span{color:var(--fg2)}
+.m-ghost{position:absolute;left:36%;right:6px;bottom:7px;background:var(--title);color:var(--title-fg);border-radius:6px;padding:5px 8px;box-shadow:0 3px 10px rgba(0,0,0,.35);border:1px solid #4A525A}
+.m-ghost b{display:block;font-weight:600}
+.m-ghost span{display:block;color:#C9C6BE;margin-top:1px}
+.m-menu{display:block;position:absolute;left:38%;right:8px;bottom:8px;background:var(--card);border:1px solid var(--ctl);border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.3);padding:3px}
+.m-menu span{display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:4px;color:var(--fg)}
+.m-menu span.hot{background:var(--accent-sub);color:var(--accent-fg);font-weight:600}
+.m-menu span.sep{height:1px;padding:0;margin:3px 4px;background:var(--divider)}
+.m-menu.flow{position:static;margin:8px;box-shadow:none}
+.m-bar{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--title);color:var(--title-fg);border-radius:6px;padding:5px 9px;font-size:12px}
+.m-bar b{color:var(--undo);font-weight:600}
+.m-strip{display:block;background:var(--accent-sub);color:var(--accent-fg);font-weight:600;text-align:center;padding:5px 6px;border-bottom:1px solid var(--accent-border)}
+.m-stage{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;min-height:92px;flex-wrap:wrap}
+.m-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ctl);border-radius:5px;padding:3px 7px;background:var(--card);color:var(--fg);max-width:100%}
+.m-arrow{color:var(--fg2);display:inline-flex}
+.m-arrow svg{width:16px;height:16px}
+.m-compose{display:block;border:1px solid var(--ctl);border-radius:6px;overflow:hidden;min-width:118px;background:var(--card)}
+.m-compose i{display:block;font-style:normal;background:var(--title);color:var(--title-fg);padding:2px 7px}
+.m-compose em{display:flex;flex-wrap:wrap;gap:4px;font-style:normal;padding:6px}
+.m-cap{display:block;font-size:12px;color:var(--fg2);margin-top:5px}
+
+/* picks */
+.picks{background:var(--card);border:2px solid var(--accent);border-radius:10px;padding:16px;margin-top:12px}
+pre#picks{margin:0 0 12px;font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:16px;font-weight:600;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.copy{font:inherit;font-weight:600;background:var(--accent);color:var(--on-accent);border:0;border-radius:7px;padding:8px 16px;cursor:pointer}
+.copy:focus-visible{outline:3px solid var(--accent-fg);outline-offset:2px}
+#copied{margin-left:10px;font-size:13.5px;color:var(--ok);font-weight:600}
+ul.plain{margin:8px 0;padding-left:20px}
+ul.plain li{margin:4px 0}
+footer{margin-top:34px;color:var(--fg2);font-size:13px}
+
+@media (max-width:860px){
+  .cards{grid-template-columns:minmax(0,1fr)}
+  h1{font-size:21px}
+  .wrap{padding:0 14px 44px}
+  header.top .wrap{padding:18px 14px 16px}
+  #copied{display:block;margin:10px 0 0}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-inbox" viewBox="0 0 16 16"><path d="M2 9l2-6h8l2 6v4H2z M2 9h4l1 2h2l1-2h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-box" viewBox="0 0 16 16"><path d="M2 3h12v3H2z M3 6v7h10V6 M6.5 9h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-bin" viewBox="0 0 16 16"><path d="M3 4.5h10 M6 4.5V3h4v1.5 M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-label" viewBox="0 0 16 16"><path d="M2 4h7.5L14 8l-4.5 4H2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4h4l1.5 1.5H14V12H2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4z M9 2v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-deny" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.2 11.8l7.6-7.6" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2 8h11 M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-more" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <ul class="chips">
+      <li class="id">DF1</li>
+      <li>26 Dec 2026</li>
+      <li>Queue Q54</li>
+      <li>Issue #63</li>
+    </ul>
+    <h1>Drag emails onto folders, drop files on Magpie</h1>
+    <p>Drag emails from the list onto a folder, a label, Archive, Trash or Spam in the sidebar. Drop files from File Explorer on the main window to start a new email.</p>
+    <p class="state">Design only. Nothing is built. This is the Q54 part of design SW1 (3 Nov 2026), checked again on 26 Dec 2026 against today's Magpie (27.1.0). The letters are SW1's, so an answer given then still means the same.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<h2>What you decide</h2>
+<div class="tbl">
+<table>
+  <thead><tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td class="k">Q54 — what does dropping an email on a folder or label do?</td><td>a Move, hold Ctrl to label · b Always move · c Ask on drop</td><td><b>a</b> (as in SW1)</td></tr>
+    <tr><td>2</td><td class="k">Add-on D — do files dropped on the main window start a new email?</td><td>On · Off</td><td><b>D on</b> (as in SW1)</td></tr>
+    <tr><td>3</td><td class="k">Add-on E <span class="new">new since SW1</span> — does a dropped folder work too?</td><td>On · Off (needs D)</td><td><b>E on</b></td></tr>
+    <tr><td>4</td><td class="k">Add-on F <span class="new">new since SW1</span> — is "Add label only" also in the Move menus?</td><td>On · Off</td><td><b>F on</b></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="lead">Pick a card in each row below. Your line of picks is at the end of the page.</p>
+
+<h2>Q54 — dropping an email on a folder</h2>
+<p class="lead">The same for every option: a drop on Archive archives, on Trash moves to Trash (never deletes for good), on a folder or label moves. A folder of another account takes no drop. Every drop gets Undo.</p>
+
+<div class="cards" role="group" aria-label="Q54: what a drop on a folder does">
+
+  <button type="button" class="opt" aria-pressed="true" data-group="q54" data-val="a">
+    <span class="o-head"><span class="o-letter">a</span><span class="o-title">Move, hold Ctrl to label</span><span class="o-badge">Recommended</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body">
+        <span class="m-side">
+          <span class="m-nav"><svg><use href="#i-inbox"/></svg>Inbox</span>
+          <span class="m-nav"><svg><use href="#i-box"/></svg>Archive</span>
+          <span class="m-nav"><svg><use href="#i-bin"/></svg>Trash</span>
+          <span class="m-acct">anita@example.com</span>
+          <span class="m-nav sub drop"><svg><use href="#i-label"/></svg>Receipts</span>
+          <span class="m-nav sub"><svg><use href="#i-label"/></svg>Travel</span>
+          <span class="m-acct">Work account</span>
+          <span class="m-nav sub deny"><svg><use href="#i-deny"/></svg>Inbox</span>
+        </span>
+        <span class="m-list">
+          <span class="m-row tick"><span class="m-box"></span><span class="m-txt"><b>Northwind Travel</b><span>Your booking</span></span></span>
+          <span class="m-row tick"><span class="m-box"></span><span class="m-txt"><b>Anita Rao</b><span>Receipt for March</span></span></span>
+          <span class="m-row"><span class="m-box"></span><span class="m-txt"><b>Northwind Travel</b><span>Check in opens</span></span></span>
+        </span>
+      </span>
+      <span class="m-ghost"><b>Move 2 conversations to Receipts</b><span>Hold Ctrl to add the label and keep them here</span></span>
+    </span>
+    <span class="m-bar" aria-hidden="true"><span>Moving to Receipts 2 conversations · 8 s</span><b>Undo</b></span>
+    <span class="o-list">
+      <span class="o-li">A plain drag moves. In Gmail the label is put on and the Inbox label comes off.</span>
+      <span class="o-li">Ctrl + drag onto a Gmail label adds the label only. The email stays where it is.</span>
+      <span class="o-li">Ticked emails drag together.</span>
+      <span class="o-li">Works like File Explorer inside one drive: drag moves, Ctrl + drag copies.</span>
+    </span>
+    <span class="o-state"><svg><use href="#i-tick"/></svg><span class="on">Picked</span><span class="off">Click to pick</span></span>
+  </button>
+
+  <button type="button" class="opt" aria-pressed="false" data-group="q54" data-val="b">
+    <span class="o-head"><span class="o-letter">b</span><span class="o-title">Always move</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body">
+        <span class="m-side">
+          <span class="m-nav"><svg><use href="#i-inbox"/></svg>Inbox</span>
+          <span class="m-nav"><svg><use href="#i-box"/></svg>Archive</span>
+          <span class="m-nav"><svg><use href="#i-bin"/></svg>Trash</span>
+          <span class="m-acct">anita@example.com</span>
+          <span class="m-nav sub drop"><svg><use href="#i-label"/></svg>Receipts</span>
+          <span class="m-nav sub"><svg><use href="#i-label"/></svg>Travel</span>
+          <span class="m-acct">Work account</span>
+          <span class="m-nav sub deny"><svg><use href="#i-deny"/></svg>Inbox</span>
+        </span>
+        <span class="m-list">
+          <span class="m-row tick"><span class="m-box"></span><span class="m-txt"><b>Northwind Travel</b><span>Your booking</span></span></span>
+          <span class="m-row tick"><span class="m-box"></span><span class="m-txt"><b>Anita Rao</b><span>Receipt for March</span></span></span>
+          <span class="m-row"><span class="m-box"></span><span class="m-txt"><b>Northwind Travel</b><span>Check in opens</span></span></span>
+        </span>
+      </span>
+      <span class="m-ghost"><b>Move 2 conversations to Receipts</b></span>
+    </span>
+    <span class="m-bar" aria-hidden="true"><span>Moving to Receipts 2 conversations · 8 s</span><b>Undo</b></span>
+    <span class="o-list">
+      <span class="o-li">Every drop is a move. Ctrl does nothing.</span>
+      <span class="o-li">Label-only is done from the menus — which is only true with add-on F.</span>
+      <span class="o-li">Simplest to learn.</span>
+    </span>
+    <span class="o-state"><svg><use href="#i-tick"/></svg><span class="on">Picked</span><span class="off">Click to pick</span></span>
+  </button>
+
+  <button type="button" class="opt" aria-pressed="false" data-group="q54" data-val="c">
+    <span class="o-head"><span class="o-letter">c</span><span class="o-title">Ask on drop</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body">
+        <span class="m-side">
+          <span class="m-nav"><svg><use href="#i-inbox"/></svg>Inbox</span>
+          <span class="m-nav"><svg><use href="#i-box"/></svg>Archive</span>
+          <span class="m-nav"><svg><use href="#i-bin"/></svg>Trash</span>
+          <span class="m-acct">anita@example.com</span>
+          <span class="m-nav sub drop"><svg><use href="#i-label"/></svg>Receipts</span>
+          <span class="m-nav sub"><svg><use href="#i-label"/></svg>Travel</span>
+          <span class="m-acct">Work account</span>
+          <span class="m-nav sub deny"><svg><use href="#i-deny"/></svg>Inbox</span>
+        </span>
+        <span class="m-list">
+          <span class="m-row tick"><span class="m-box"></span><span class="m-txt"><b>Northwind Travel</b><span>Your booking</span></span></span>
+          <span class="m-row tick"><span class="m-box"></span><span class="m-txt"><b>Anita Rao</b><span>Receipt for March</span></span></span>
+          <span class="m-row"><span class="m-box"></span><span class="m-txt"><b>Northwind Travel</b><span>Check in opens</span></span></span>
+        </span>
+      </span>
+      <span class="m-menu"><span class="hot">Move here</span><span>Add label only</span><span class="sep"></span><span>Cancel</span></span>
+    </span>
+    <span class="m-bar" aria-hidden="true"><span>Moving to Receipts 2 conversations · 8 s</span><b>Undo</b></span>
+    <span class="o-list">
+      <span class="o-li">A small menu opens where you drop: Move here · Add label only · Cancel.</span>
+      <span class="o-li">Safest, but one more click on every drop.</span>
+      <span class="o-li">Archive, Trash, Spam and Inbox never ask.</span>
+    </span>
+    <span class="o-state"><svg><use href="#i-tick"/></svg><span class="on">Picked</span><span class="off">Click to pick</span></span>
+  </button>
+
+</div>
+<p class="lead">The option you pick is how Magpie starts. The other two stay as choices in Settings (the way your "Build" of 6 Dec 2026 was carried out).</p>
+
+<h2>Add-ons</h2>
+<p class="lead">Each one is on or off. D is SW1's. E and F are new: today's Magpie makes them necessary (the reasons are on the cards).</p>
+
+<div class="cards" role="group" aria-label="Add-ons D, E and F">
+
+  <button type="button" class="opt" aria-pressed="true" data-group="addon" data-val="D">
+    <span class="o-head"><span class="o-letter">D</span><span class="o-title">Drop files on the main window</span><span class="o-badge">Recommended</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-title">Magpie</span>
+      <span class="m-strip">Drop to start a new email with these files</span>
+      <span class="m-stage">
+        <span class="m-chip"><svg><use href="#i-file"/></svg>Quote.pdf</span>
+        <span class="m-arrow"><svg><use href="#i-arrow"/></svg></span>
+        <span class="m-compose"><i>New message</i><em><span class="m-chip"><svg><use href="#i-file"/></svg>Quote.pdf</span></em></span>
+      </span>
+    </span>
+    <span class="o-list">
+      <span class="o-li">Files dropped anywhere on the main window open New message with them attached.</span>
+      <span class="o-li">Always a new message, never a reply to the open email.</span>
+      <span class="o-li">Dropping on an open compose window already works (18.2.2).</span>
+    </span>
+    <span class="o-state"><svg><use href="#i-tick"/></svg><span class="on">On</span><span class="off">Off — click to turn on</span></span>
+  </button>
+
+  <button type="button" class="opt" aria-pressed="true" data-group="addon" data-val="E">
+    <span class="o-head"><span class="o-letter">E</span><span class="o-title">A dropped folder works too</span><span class="o-badge">Recommended</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-title">Magpie</span>
+      <span class="m-strip">Drop to start a new email with these files</span>
+      <span class="m-stage">
+        <span class="m-chip"><svg><use href="#i-folder"/></svg>Trip papers</span>
+        <span class="m-arrow"><svg><use href="#i-arrow"/></svg></span>
+        <span class="m-compose"><i>New message</i><em><span class="m-chip"><svg><use href="#i-file"/></svg>Ticket.pdf</span><span class="m-chip"><svg><use href="#i-file"/></svg>Hotel.pdf</span><span class="m-chip">+4</span></em></span>
+      </span>
+    </span>
+    <span class="o-list">
+      <span class="o-li"><span class="new">new since SW1</span> Since 23.0.0 Send with Magpie can send a folder from File Explorer's right-click menu.</span>
+      <span class="o-li">On: the files inside are attached one by one, and Magpie asks when the email would be too big.</span>
+      <span class="o-li">Off: "Folders can't be attached. Drop the files inside the folder instead."</span>
+      <span class="o-li">Needs D.</span>
+    </span>
+    <span class="o-state"><svg><use href="#i-tick"/></svg><span class="on">On</span><span class="off">Off — click to turn on</span></span>
+  </button>
+
+  <button type="button" class="opt" aria-pressed="true" data-group="addon" data-val="F">
+    <span class="o-head"><span class="o-letter">F</span><span class="o-title">"Add label only" in the Move menus</span><span class="o-badge">Recommended</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-title">Move</span>
+      <span class="m-menu flow">
+        <span><svg><use href="#i-inbox"/></svg>Inbox</span>
+        <span><svg><use href="#i-label"/></svg>Receipts</span>
+        <span><svg><use href="#i-label"/></svg>Travel</span>
+        <span class="sep"></span>
+        <span class="hot"><svg><use href="#i-label"/></svg>Add label only<svg style="margin-left:auto"><use href="#i-more"/></svg></span>
+      </span>
+    </span>
+    <span class="o-list">
+      <span class="o-li"><span class="new">new since SW1</span> Today nothing in Magpie adds a Gmail label without moving the email. SW1 took such a line for granted.</span>
+      <span class="o-li">On: the Move button, the row button, right-click "Move to…", "Move ▾" on the bar and the email window get the line, for Gmail accounts.</span>
+      <span class="o-li">Off: label-only is reachable only by Ctrl + drag.</span>
+    </span>
+    <span class="o-state"><svg><use href="#i-tick"/></svg><span class="on">On</span><span class="off">Off — click to turn on</span></span>
+  </button>
+
+</div>
+
+<h2>What changed since 3 Nov 2026</h2>
+<p class="lead">SW1 was drawn against 14.0.0. Read in today's code; nothing was run.</p>
+<div class="tbl">
+<table>
+  <thead><tr><th>SrNo.</th><th>What Magpie got since</th><th>Version</th><th>For this design</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>The whole compose window takes dropped files</td><td>18.2.2 (9 Nov 2026)</td><td><b>Already done</b> — the second half of the issue</td></tr>
+    <tr><td>2</td><td>An email can be dragged out of the list as a file</td><td>25.0.0 (6 Dec 2026)</td><td><b>Easier:</b> the drag start and ticked rows travelling together exist. <b>Harder:</b> one drag must now do both jobs; today the files are copied before the drag starts</td></tr>
+    <tr><td>3</td><td>Send with Magpie</td><td>23.0.0 (4 Dec 2026)</td><td><b>Easier</b> — the reason for add-on E</td></tr>
+    <tr><td>4</td><td>Auto-deleted label in Trash; Restore keeps an email from its rule</td><td>20.0.0 (21 Nov 2026)</td><td><b>Harder:</b> a drop out of Trash must protect the email the same way</td></tr>
+    <tr><td>5</td><td>Emails with one address</td><td>19.0.0 (14 Nov 2026)</td><td><b>Harder:</b> a list of single emails; a move works on whole conversations</td></tr>
+    <tr><td>6</td><td>Drag to reorder in Settings</td><td>25.0.0 (6 Dec 2026)</td><td>No clash: it stays inside its list</td></tr>
+    <tr><td>7</td><td>Not changed: a "label only" action</td><td>—</td><td><b>Still missing.</b> Every option of SW1 names it — the reason for add-on F</td></tr>
+    <tr><td>8</td><td>Not changed: Undo</td><td>—</td><td>SW1 drew a note after the move. Magpie's Undo for the list is the wait on the bar; this design uses that</td></tr>
+    <tr><td>9</td><td>Q53 (an email in its own window) was built on its own</td><td>21.0.0 (23 Nov 2026)</td><td>SW1 is no longer one release of five; DF1 is Q54 alone</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>How it behaves</h2>
+<p class="lead">For the recommended picks, Q54-a + D + E + F. The written design (<code>docs/designs/DF1-drag-to-folders.md</code>) has every row and where each would live in the code.</p>
+<div class="tbl">
+<table>
+  <thead><tr><th>SrNo.</th><th>Behaviour</th><th>Exact words on screen</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Press an email in the list and move the mouse. Ticked emails travel together when the pressed row is ticked; otherwise only that row. Not from the tick box, the round picture, the row's buttons or a draft kept on this PC.</td><td>—</td></tr>
+    <tr><td>2</td><td>A small label follows the pointer and says what a drop would do.</td><td>"Move 2 conversations to Receipts" · on a Gmail label also "Hold Ctrl to add the label and keep them here"</td></tr>
+    <tr><td>3</td><td>The folder under the pointer gets an outline when it takes the drop. Otherwise the pointer shows "not allowed".</td><td>—</td></tr>
+    <tr><td>4</td><td>Drop on a folder or label of the same account: the emails leave the list and the bar counts down. Undo brings them back; nothing was sent to the server yet.</td><td>"Moving to Receipts 2 conversations · 8 s" · "Undo"</td></tr>
+    <tr><td>5</td><td>Ctrl + drop on a Gmail label: the label is added, the emails stay.</td><td>"Adding the label Receipts to 2 conversations · 8 s" · then "Added the label Receipts to 2 conversations."</td></tr>
+    <tr><td>6</td><td>Drop on Archive (or Gmail's All Mail).</td><td>"Archiving 2 conversations · 8 s"</td></tr>
+    <tr><td>7</td><td>Drop on Trash: to Trash, never for good. Many at once asks first, as the Delete button does.</td><td>"Deleting 2 conversations · 8 s" · "Move 12 conversations to Trash?"</td></tr>
+    <tr><td>8</td><td>Drop on Spam.</td><td>"Moving to Spam 2 conversations · 8 s"</td></tr>
+    <tr><td>9</td><td>Drop on Inbox. From Spam it is Not spam; from Trash the email also stays safe from the rule that deleted it.</td><td>"Moving to Inbox 2 conversations · 8 s"</td></tr>
+    <tr><td>10</td><td>The top rows Inbox, Archive, Spam and Trash take emails of several accounts: each goes to its own account's folder.</td><td>—</td></tr>
+    <tr><td>11</td><td>A folder of another account takes no drop.</td><td>"This folder belongs to another account"</td></tr>
+    <tr><td>12</td><td>Ticked emails of two accounts on one account's folder: no drop.</td><td>"Pick conversations from one account at a time to move them."</td></tr>
+    <tr><td>13</td><td>The folder whose list is showing; and rows that never take emails (Sent, Drafts, Pinned, Snoozed, saved views, tags, Calendar, Contacts and the like).</td><td>"Already in this folder" · "Emails can't be dropped here"</td></tr>
+    <tr><td>14</td><td>Rest the pointer 0.7 seconds on a closed account, "Labels" or "More labels": it opens. The sidebar scrolls near its top and bottom.</td><td>—</td></tr>
+    <tr><td>15</td><td>Esc cancels. Offline: the drop works on this PC at once and reaches the server at the next mail check.</td><td>—</td></tr>
+    <tr><td>16</td><td>Dragging out to the desktop still works as since 25.0.0. The email files are made only when something outside Magpie asks, so a drop on a folder copies nothing.</td><td>Today's notes, for example "A drag carries at most 50 emails (12 more left out). Use Save for the rest."</td></tr>
+    <tr><td>17</td><td>D: files over the main window show a strip; a drop opens New message with them attached.</td><td>"Drop to start a new email with these files"</td></tr>
+    <tr><td>18</td><td>E: a dropped folder goes the Send with Magpie way. Without E it is refused.</td><td>"Folders can't be attached. Drop the files inside the folder instead."</td></tr>
+    <tr><td>19</td><td>F: for Gmail the Move menus end with a line that opens the list of labels.</td><td>"Add label only"</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Connections</h2>
+<div class="tbl">
+<table class="conn">
+  <thead><tr><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+  <tbody>
+    <tr><td>New message</td><td><span class="yes">Yes (D, E)</span></td><td>Files — and with E folders — dropped on the main window open New message with them attached. An email dragged from the list onto an open New message window is attached as an email file, as it should be today (read in the code, not tried).</td></tr>
+    <tr><td>Reply</td><td><span class="no">Not reached</span></td><td>A Reply window takes dropped files as today. A drop on the main window never becomes a reply: sending files to the people of the open email by surprise is the risk.</td></tr>
+    <tr><td>Reply all</td><td><span class="no">Not reached</span></td><td>Same as Reply.</td></tr>
+    <tr><td>Forward</td><td><span class="no">Not reached</span></td><td>Same as Reply. Dropping an email on a Forward window attaches it as a file, as today.</td></tr>
+    <tr><td>Drafts</td><td><span class="part">Partly</span></td><td>A draft kept on this PC cannot be dragged (as today). The Drafts row and folders take no drop. The new message D opens is saved as a draft the usual way.</td></tr>
+    <tr><td>The email window</td><td><span class="part">Partly (F)</span></td><td>It has no list to drag from and no sidebar to drop on. Its Move button gets "Add label only" with F. Files dropped on it are not taken.</td></tr>
+    <tr><td>Right-click on an email</td><td><span class="yes">Yes (F)</span></td><td>"Move to…" stays and, for Gmail, gets "Add label only". A drag cannot start from a menu.</td></tr>
+    <tr><td>The bar of ticked emails</td><td><span class="yes">Yes</span></td><td>Dragging a ticked row drags every ticked email. The bar shows the wait and Undo after the drop. "Move ▾" gets "Add label only" with F.</td></tr>
+    <tr><td>Ctrl+K</td><td><span class="yes">Yes, two commands</span></td><td>A drag needs the mouse, so the keyboard way is added: "Move to folder…" (there is none today) and "Dragging and dropping settings".</td></tr>
+    <tr><td>Settings</td><td><span class="yes">Yes</span></td><td>General → a new row "Dragging and dropping": "Dropping an email on a folder" (the three options and "Do nothing") and "Drop files on Magpie to start a new email". "Drag an email out of Magpie" stays where it is.</td></tr>
+    <tr><td>Mac</td><td><span class="no">Not reached</span></td><td>The Mac app has no drag and drop and no move to a folder, and nobody has run it yet. The rules and the label-only action are shared code, so a later Mac design can use them.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Left out of the first build</h2>
+<ul class="plain">
+  <li>Moving an email into another account.</li>
+  <li>Drop on a tag, on Pinned, Snoozed, Set aside, Follow up or Starred.</li>
+  <li>Drop on Sent or Drafts ("Move ▾" still lists them).</li>
+  <li>Ctrl + drop on a folder that is not a Gmail label (it would make a second copy on the server).</li>
+  <li>Dragging a single email out of a conversation in the reading pane.</li>
+  <li>Dragging from the "Emails with …" list while it shows single emails.</li>
+  <li>Files dropped on the email window; dropping an email file on a folder to put it into the mailbox.</li>
+  <li>Reordering folders in the sidebar by dragging.</li>
+  <li>Right mouse button, touch and pen. Mac.</li>
+</ul>
+
+<h2>Doubts</h2>
+<ul class="plain">
+  <li><b>Nothing here was run.</b> Real dragging needs a try on your PC: the pointer label, the outline, parts opening by themselves, Ctrl at the drop, the reading pane passing files on.</li>
+  <li><b>Read in code, not tried:</b> in a search started from the Inbox, Archive, Delete and Move work only on the copy in the Inbox. An email that is only in another folder would come back after the wait. The drop will use the folders the list shows, but never Sent, Drafts or Gmail's All Mail. Not settled: an archived Gmail email found by a search is only in All Mail, so a move does not touch it.</li>
+  <li><b>Read in code, not tried:</b> "Move to…" out of Trash does not keep an email from the rule that deleted it; only Restore does. DF1 gives every move out of Trash that protection.</li>
+  <li><b>Read in code, not tried:</b> a file dropped on the reading pane today is likely opened with its Windows program. With D the page takes the drop; without D it should still be closed.</li>
+  <li>Making the email files late (only when asked for) may not work with File Explorer. Fallback: copy at the start, as today.</li>
+  <li>The pointer label may not be possible as drawn. Fallback: outline, pointer shape and the bar.</li>
+  <li>A label-only change still waiting to be sent would be dropped by an older version after a downgrade.</li>
+  <li><b>From memory, not re-checked:</b> that Gmail adds a label, and makes no second email, when an email is copied into the label's folder. Google's page names another way to add a label. It has to be proved on a real Gmail account before the label-only action is built on it.</li>
+  <li>The roadmap has no row for queue item 54; this branch does not edit it.</li>
+  <li>Four questions instead of SW1's two. E and F can wait: answer "Q54-a+D" and they stay out.</li>
+</ul>
+
+<h2>Your picks</h2>
+<div class="picks">
+  <pre id="picks" aria-live="polite">DF1 approved: Q54-a+D+E+F</pre>
+  <button type="button" class="copy" id="copy">Copy my picks</button><span id="copied" role="status"></span>
+</div>
+
+<footer>DF1 · Magpie Mail · design shown 26 Dec 2026 · written design: docs/designs/DF1-drag-to-folders.md</footer>
+
+</main>
+
+<script>
+(function () {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('button.opt'));
+  var picks = document.getElementById('picks');
+  var said = document.getElementById('copied');
+  function on(c) { return c.getAttribute('aria-pressed') === 'true'; }
+  function set(c, v) { c.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  function card(v) { return document.querySelector('button.opt[data-val="' + v + '"]'); }
+  function line() {
+    var q = cards.filter(function (c) { return c.getAttribute('data-group') === 'q54' && on(c); })[0];
+    var s = 'DF1 approved: Q54-' + (q ? q.getAttribute('data-val') : 'a');
+    ['D', 'E', 'F'].forEach(function (k) { if (on(card(k))) s += '+' + k; });
+    picks.textContent = s;
+    said.textContent = '';
+  }
+  cards.forEach(function (c) {
+    c.addEventListener('click', function () {
+      if (c.getAttribute('data-group') === 'q54') {
+        cards.forEach(function (o) { if (o.getAttribute('data-group') === 'q54') set(o, o === c); });
+      } else {
+        set(c, !on(c));
+        if (c.getAttribute('data-val') === 'D' && !on(c)) set(card('E'), false);
+        if (c.getAttribute('data-val') === 'E' && on(c)) set(card('D'), true);
+      }
+      line();
+    });
+  });
+  function selectLine() {
+    var r = document.createRange();
+    r.selectNodeContents(picks);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+    said.textContent = 'Selected. Press Ctrl+C to copy.';
+  }
+  document.getElementById('copy').addEventListener('click', function () {
+    try {
+      navigator.clipboard.writeText(picks.textContent).then(
+        function () { said.textContent = 'Copied.'; },
+        function () { selectLine(); });
+    } catch (e) { selectLine(); }
+  });
+  line();
+})();
+</script>
+</body>
+</html>
