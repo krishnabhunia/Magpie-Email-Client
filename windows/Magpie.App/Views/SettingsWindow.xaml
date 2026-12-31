@@ -2002,7 +2002,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Deletion dates (design DD1): ten looks, a normal setting since 28.1.0. The words are in Core, DeleteDates -->
+                        <!-- Deletion dates (design DD1): ten looks, a normal setting since 28.1.0. The line of help and the names of the looks are in Core, DeleteDates -->
                         <TextBlock Text="DELETION DATES" Style="{StaticResource Text.SectionCaps}" Margin="0,26,0,10" />
                         <Border x:Name="RowDeleteDates" Style="{StaticResource Card}">
                             <StackPanel>

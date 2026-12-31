@@ -52,9 +52,8 @@ public sealed class Release2810Tests
     [Fact]
     public void The_help_line_no_longer_asks_to_try_each_look()
     {
+        // Until 28.0.0 it went on: "Pick an option for each place, press Apply, and look at an email from a sender…"
         Assert.Equal("How an email with an auto-delete timer shows when it will be deleted.", DeleteDates.SettingsHelp);
-        Assert.DoesNotContain("Pick an option", DeleteDates.SettingsHelp);
-        Assert.DoesNotContain("trial", DeleteDates.SettingsHelp, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -89,10 +88,11 @@ public sealed class Release2810Tests
             Assert.Contains(DeleteDates.ListChoices, c => c.Value == saved.DeleteDates.List);
             Assert.Contains(DeleteDates.ReaderChoices, c => c.Value == saved.DeleteDates.Reader);
 
-            // What is written back is the id, not the name.
+            // What is written back is the three ids, and they read back as the same look. No Normalise() here on
+            // purpose: a name written in place of an id would show as a difference and not be put right.
             var again = JsonSerializer.Serialize(saved, AppSettings.Json);
-            Assert.Contains($"\"{hover}\"", again);
-            Assert.DoesNotContain(DeleteDates.HoverChoices.First(c => c.Value == hover).Label, again);
+            var back = JsonSerializer.Deserialize<Appearance>(again, AppSettings.Json)!;
+            Assert.Equal($"{hover}, {list}, {reader}", back.DeleteDates.ToString());
         }
     }
 }

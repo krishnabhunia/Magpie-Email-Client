@@ -7,7 +7,7 @@ How the answer came: on 31 Dec 2026 Krishna said "Pls proceed to work on PR #207
 History: design shown 1 Oct 2026 (a canvas with ten looks); all ten built as a trial in 5.0.0 (7 Oct 2026); this page written 26 Dec 2026 against 27.1.0, to ask for the pick.
 
 - Canvas: https://claude.ai/artifact/WmpjekyAS6NUCsY7M9C8To
-- Issue: [#55](https://github.com/krishnabhunia/Magpie-Email-Client/issues/55) — no comments on it (checked 26 Dec 2026)
+- Issue: [#55](https://github.com/krishnabhunia/Magpie-Email-Client/issues/55) — one comment, the note of 26 Dec 2026 that draft PR #207 was opened; nothing on it names a way (checked 31 Dec 2026)
 - Roadmap: `docs/ROADMAP-1.2.0.md`, queue row 47
 
 ## 1. What was decided
@@ -58,7 +58,7 @@ The canvas's own words. It marked H1, L1 and R1 "recommended".
 | R2 | Reading pane | Chip next to the subject | Small, always in view |
 | R3 | Reading pane | Each email of the conversation shows its own time | Conversations with several timers |
 
-### 3.2 What is in the program today (read in the code of this branch, 26 Dec 2026; the table "The setting" brought up to 28.1.0 on 31 Dec 2026)
+### 3.2 What is in the program today (read in the code of this branch, 26 Dec 2026; the tables "The setting" and "Tests today" brought up to 28.1.0 on 31 Dec 2026)
 
 All ten are built, and each can be chosen in Settings. This is from reading the code — the app itself was not run (section 6).
 
@@ -114,7 +114,7 @@ These are my own findings from the code. None has been seen on a real PC.
 
 | SrNo. | Finding | Where in the code |
 |---|---|---|
-| 1 | Settings never showed the word "trial". What marked the part as a trial was the id before each choice ("H1 · …") and the second sentence of the help line; the word itself was only in a comment in `SettingsWindow.xaml`, in `CLAUDE.md` and in roadmap row 47. All of these went in 28.1.0 | `SettingsViewModel` choice lists; `SettingsWindow.xaml` |
+| 1 | Settings never showed the word "trial". What marked the part as a trial was the id before each choice ("H1 · …") and the second sentence of the help line; the word itself was only in a comment in `SettingsWindow.xaml`, in `CLAUDE.md` and in roadmap row 47. 28.1.0 took out the ids, the second sentence and the word in the comment; `CLAUDE.md` and roadmap row 47 now name the trial only as history | `SettingsViewModel` choice lists; `SettingsWindow.xaml` |
 | 2 | H1 lives in the date's place. With **Buttons on email rows** set to "On hover" (the default), the row buttons take that place while the mouse is on the row, and each button has its own tooltip. So the three lines of H1 can show only in the small gaps between the buttons | Styles `RowDate` / `RowBar` in `MainWindow.xaml`; `RowActionsSettings.Mode` |
 | 3 | L2 lives in the date's place too. It hides while the mouse is on the row ("On hover") and never shows with the row buttons set to "Always" | Style `RowDate` in `MainWindow.xaml` |
 | 4 | Whatever is chosen for "Pointing at an email", the pill, the clock, the days left and the ring have a tooltip of their own: the rule line and "Moves to Trash 29 Dec 2026, 11:06" | `ThreadItem.DeleteTagTip` |
@@ -137,7 +137,7 @@ Each way changes the program, so each is a release. **A was built in 28.1.0**, o
 |---|---|
 | For the user | Nothing moves. Settings → Appearance → Deletion dates keeps its three lists and all ten choices. Defaults stay H1, L1, R1. Nobody's saved choice changes |
 | The marks of a trial go | The choices lose their ids: "A line in the date's tooltip", "Countdown pill, coloured by how soon", "Banner with a countdown bar" and so on. The help line becomes "How an email with an auto-delete timer shows when it will be deleted." The ids stay as the saved values in settings.json |
-| If you want the ids kept in the names | Say so (they are handy when you tell me a pick). 28.1.0 took them out; putting them back is one line for each name in `DeleteDates` |
+| If you want the ids kept in the names | Say so (they are handy when you tell me a pick). 28.1.0 took them out; putting them back is one line for each name in `DeleteDates`, plus the test that forbids them (`Release2810Tests`) and the lines of `CHANGELOG.md`, `CLAUDE.md` and roadmap row 47 that say they are gone |
 | Files, as built | `common/src/Magpie.Core/Mail/DeleteDates.cs` (the names and the line of help moved here, so that a test can read them), `SettingsViewModel` (reads the three lists and the line of help from there), `SettingsWindow.xaml` (help line, comment), `Release2810Tests.cs` (new), `CHANGELOG.md`, the DD1 row of `CLAUDE.md`, roadmap row 47, this page, and the version files that `release_prep.py apply` sets |
 | Left as it is | Findings 2, 3, 8 and 10 of section 3.3, unless you ask for them |
 | Version kind | Changed → y |
@@ -190,6 +190,6 @@ For the looks as built in 27.1.0. 28.1.0 changed only the words of row 10's list
 | 4 | L2 and the row buttons do not go together well (finding 3). It matters only if L2 stays or becomes a default |
 | 5 | A paused rule still shows a date (finding 8). It looks like a mistake to me, but it is not part of this pick. Say if it should go into the queue |
 | 6 | The list of emails with one address shows no dates (finding 10). Say if it should |
-| 7 | The looks take their colours from the theme by name (`Brush.Danger`, `Brush.Warning` and their soft backgrounds), and both `Themes/Light.xaml` and `Themes/Dark.xaml` have them. I have seen neither theme on a screen |
+| 7 | The looks take their colours from the theme by name (`Brush.Danger`, `Brush.Warning` and their soft backgrounds), and both `Themes/Light.xaml` and `Themes/Dark.xaml` have them. R3 is the exception: its colours are written out in `HtmlRenderer`, one set for light and one for dark. I have seen neither theme on a screen |
 | 8 | `CLAUDE.md` and roadmap row 47 said "trial"; 28.1.0 brought both up to date. The text of issue #55 still says "design only" — the issue closes by itself when the pull request is merged |
 | 9 | Your answer of 31 Dec 2026 named no way. If you meant B or C, or want the ids kept in the names, 28.1.0 is not what you asked for: say so before merging |

@@ -107,9 +107,10 @@ public static class DeleteDates
     /// <summary>R3: each email of a conversation, "deletes in 3 days".</summary>
     public static string MessageNote(DateTimeOffset at, DateTimeOffset now) => "deletes " + Left(at, now);
 
-    // ── Settings → Appearance → Deletion dates: every word of that part ──
-    // The trial of 5.0.0 ended in 28.1.0 (Krishna, 31 Dec 2026, way A): all ten looks stay as a normal setting. A look
-    // is called by what it shows; its id (H1 … R3) is only the value saved in settings.json and is never shown.
+    // ── Settings → Appearance → Deletion dates: the line of help and the names of the ten looks ──
+    // The trial of 5.0.0 ended in 28.1.0 (31 Dec 2026: Krishna said to proceed without naming a way; taken as the
+    // recommended way A of docs/designs/DD1-delete-dates.md): all ten looks stay as a normal setting. A look is called
+    // by what it shows; its id (H1 … R3) is only the value saved in settings.json and is never shown.
 
     /// <summary>The line of help above the three lists.</summary>
     public const string SettingsHelp = "How an email with an auto-delete timer shows when it will be deleted.";
