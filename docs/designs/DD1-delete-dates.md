@@ -1,19 +1,27 @@
 # DD1 — Deletion dates (queue Q47, issue #55)
 
-**Status: design shown 1 Oct 2026 (a canvas with ten looks). All ten were built as a trial in 5.0.0 (7 Oct 2026) and are still in 27.1.0, under Settings → Appearance → Deletion dates. Waiting for Krishna's pick. This pull request adds this page only — nothing in the program changes.**
+**Status: way A is built in 28.1.0 (31 Dec 2026). All ten looks stay as a normal setting under Settings → Appearance → Deletion dates, with the defaults they had (H1, L1, R1). The choices lost their ids and the line of help lost its second sentence. No look, no default and nobody's saved choice changed.**
+
+How the answer came: on 31 Dec 2026 Krishna said "Pls proceed to work on PR #207" without naming a way. That was taken as the recommended way A, the one that removes nothing. If B or C was meant, say so on the pull request before merging (section 1).
+
+History: design shown 1 Oct 2026 (a canvas with ten looks); all ten built as a trial in 5.0.0 (7 Oct 2026); this page written 26 Dec 2026 against 27.1.0, to ask for the pick.
 
 - Canvas: https://claude.ai/artifact/WmpjekyAS6NUCsY7M9C8To
 - Issue: [#55](https://github.com/krishnabhunia/Magpie-Email-Client/issues/55) — no comments on it (checked 26 Dec 2026)
 - Roadmap: `docs/ROADMAP-1.2.0.md`, queue row 47
 
-## 1. What you need to decide
+## 1. What was decided
+
+The question as it was asked on 26 Dec 2026:
 
 | SrNo. | Question | Options | Recommended |
 |---|---|---|---|
 | 1 | How does DD1 end? | **A** — all ten looks stay as a normal setting, with today's defaults (H1, L1, R1); only the marks of a trial go from Settings · **B** — you pick one look for each place, the other seven leave the program · **C** — all ten stay, but you pick other defaults | **A** — your way since 6 Dec 2026: the recommended look is the default, the others stay as settings |
 | 2 | Only for B or C: which look for each place? | Pointing at an email: H1 / H2 / H3 · On the row: L1 / L2 / L3 / L4 · In the reading pane: R1 / R2 / R3 | H1, L1, R1 — today's defaults, the three the canvas marked "recommended". Please try H1 on your PC first (doubt 3 in section 6) |
 
-An answer can be as short as "DD1: A" or "DD1: B — H2, L1, R1".
+**Answer, 31 Dec 2026: "Pls proceed to work on PR #207" — taken as A.** Question 2 was not needed for A. The ids were taken out of the names (section 4, A); they stay as the saved values.
+
+To change it before merging, a comment on the pull request is enough: "DD1: B — H2, L1, R1", "DD1: C — …", or "keep the ids in the names".
 
 ## 2. What was asked
 
@@ -28,7 +36,8 @@ In the same message: "Don't add double Rules in auto rules for delete operations
 | 1 Oct 2026 | Asked. Design DD1 shown as a canvas with ten looks: "Pick one option for each place (for example "DD1: H2, L1, R1"), or mix." | Issue #55, the canvas |
 | 7 Oct 2026 | All ten built as a trial in 5.0.0, so that each can be tried | `CHANGELOG.md` "5.0.0 (7 Oct 2026)", roadmap row 47 |
 | 23 Nov 2026 | 21.0.0: the banner and the chip moved into the shared head of the reader, so an email's own window shows them. 21.0.1: an open email window follows a change of the look at once | Roadmap (OW1, "Shared head" and "Settings (21.0.1)"), `CHANGELOG.md` 21.0.1 |
-| 26 Dec 2026 | The issue still says "design only — waiting for Krishna's approval". The roadmap says "waiting for his pick" | Issue #55, roadmap row 47 |
+| 26 Dec 2026 | The issue still says "design only — waiting for Krishna's approval". The roadmap says "waiting for his pick". This page written to ask for it | Issue #55, roadmap row 47 as it was |
+| 31 Dec 2026 | "Pls proceed to work on PR #207" — taken as way A. Built in 28.1.0 on the same pull request | `CHANGELOG.md` "28.1.0 (31 Dec 2026)", roadmap row 47 |
 
 ## 3. The ten looks as built
 
@@ -49,9 +58,9 @@ The canvas's own words. It marked H1, L1 and R1 "recommended".
 | R2 | Reading pane | Chip next to the subject | Small, always in view |
 | R3 | Reading pane | Each email of the conversation shows its own time | Conversations with several timers |
 
-### 3.2 What is in the program today (read in the code of this branch, 26 Dec 2026)
+### 3.2 What is in the program today (read in the code of this branch, 26 Dec 2026; the table "The setting" brought up to 28.1.0 on 31 Dec 2026)
 
-All ten are built, and each can be chosen in Settings. This is from reading the code — nothing was run (section 6).
+All ten are built, and each can be chosen in Settings. This is from reading the code — the app itself was not run (section 6).
 
 The words below are for one example: an email from alert@magicbricks.com, received 22 Dec 2026, 11:06, rule "after 7 days", looked at on 26 Dec 2026, 10:00. It goes on 29 Dec 2026, 11:06.
 
@@ -73,12 +82,13 @@ The words below are for one example: an email from alert@magicbricks.com, receiv
 | Thing | As built |
 |---|---|
 | Where | Settings → Appearance → **DELETION DATES**, the last part of that page (`RowDeleteDates` in `Views/SettingsWindow.xaml`) |
-| Its line of help | "How an email with an auto-delete timer shows when it will be deleted. Pick an option for each place, press Apply, and look at an email from a sender with an auto-delete rule." |
+| Its line of help | "How an email with an auto-delete timer shows when it will be deleted." Until 28.0.0 it went on: "Pick an option for each place, press Apply, and look at an email from a sender with an auto-delete rule." |
 | Three lists | "Pointing at an email" · "On the row in the list" · "In the reading pane" |
-| Choices, pointing | "H1 · A line in the date's tooltip" · "H2 · A small card with Keep / Change rule / Delete now" · "H3 · The row's tag grows to the full date and rule" |
-| Choices, row | "L1 · Countdown pill, coloured by how soon" · "L2 · The date becomes the deletion date" · "L3 · Red edge, clock and days left" · "L4 · A ring that empties" |
-| Choices, reading pane | "R1 · Banner with a countdown bar" · "R2 · A chip next to the subject" · "R3 · On each email of the conversation" |
-| Where the choices are | `SettingsViewModel.DeleteHoverChoices` / `DeleteListChoices` / `DeleteReaderChoices` |
+| Choices, pointing | "A line in the date's tooltip" (H1) · "A small card with Keep / Change rule / Delete now" (H2) · "The row's tag grows to the full date and rule" (H3) |
+| Choices, row | "Countdown pill, coloured by how soon" (L1) · "The date becomes the deletion date" (L2) · "Red edge, clock and days left" (L3) · "A ring that empties" (L4) |
+| Choices, reading pane | "Banner with a countdown bar" (R1) · "A chip next to the subject" (R2) · "On each email of the conversation" (R3) |
+| The ids | Until 28.0.0 each name had its id in front ("H1 · A line in the date's tooltip"). Since 28.1.0 the id is not shown; it is still the value saved in settings.json |
+| Where the words are | Core: `DeleteDates.SettingsHelp`, `HoverChoices`, `ListChoices`, `ReaderChoices` (`Mail/DeleteDates.cs`). Settings reads them through `SettingsViewModel.DeleteDatesHelp` / `DeleteHoverChoices` / `DeleteListChoices` / `DeleteReaderChoices` |
 | Saved as | `Appearance.DeleteDates`, a `DeleteDateLook` with `Hover`, `List`, `Reader` (`Settings/AppSettings.cs`) |
 | Defaults | H1, L1, R1. An older settings.json, or a wrong id, gets these too (`DeleteDateLook.Normalise`) |
 | Apply | A change lights up Apply (it is in both `SettingsChanges.Snapshot()` and `SaveCore`). The list, the reading pane and open email windows change at once (`MainViewModel`, `ThreadWindow.OnSettingsChanged`) |
@@ -95,7 +105,7 @@ The words below are for one example: an email from alert@magicbricks.com, receiv
 
 | Kind | What it covers |
 |---|---|
-| Core tests | `common/tests/Magpie.Core.Tests/Release500Tests.cs`, 7 tests: the words, the share of time left, the defaults, R3's line on each email |
+| Core tests | `common/tests/Magpie.Core.Tests/Release500Tests.cs`, 7 tests: the words, the share of time left, the defaults, R3's line on each email. Since 28.1.0 also `Release2810Tests.cs`, 5 tests: all ten looks have a name, no name shows an id, the line of help, the defaults, and every look chosen during the trial is kept under the same id |
 | Smoke test | `windows/build/ProductivitySmoke/EmailWindowSmoke.cs` checks only that the shared head of the reader has the chip's name (`DeleteChip`). No test puts the ten looks on a screen |
 
 ### 3.3 What I found while checking (not on the canvas)
@@ -104,7 +114,7 @@ These are my own findings from the code. None has been seen on a real PC.
 
 | SrNo. | Finding | Where in the code |
 |---|---|---|
-| 1 | Settings never shows the word "trial". What marks the part as a trial is the id before each choice ("H1 · …") and the second sentence of the help line. The word itself is only in a comment in `SettingsWindow.xaml`, in `CLAUDE.md` and in roadmap row 47 | `SettingsViewModel` choice lists; `SettingsWindow.xaml` |
+| 1 | Settings never showed the word "trial". What marked the part as a trial was the id before each choice ("H1 · …") and the second sentence of the help line; the word itself was only in a comment in `SettingsWindow.xaml`, in `CLAUDE.md` and in roadmap row 47. All of these went in 28.1.0 | `SettingsViewModel` choice lists; `SettingsWindow.xaml` |
 | 2 | H1 lives in the date's place. With **Buttons on email rows** set to "On hover" (the default), the row buttons take that place while the mouse is on the row, and each button has its own tooltip. So the three lines of H1 can show only in the small gaps between the buttons | Styles `RowDate` / `RowBar` in `MainWindow.xaml`; `RowActionsSettings.Mode` |
 | 3 | L2 lives in the date's place too. It hides while the mouse is on the row ("On hover") and never shows with the row buttons set to "Always" | Style `RowDate` in `MainWindow.xaml` |
 | 4 | Whatever is chosen for "Pointing at an email", the pill, the clock, the days left and the ring have a tooltip of their own: the rule line and "Moves to Trash 29 Dec 2026, 11:06" | `ThreadItem.DeleteTagTip` |
@@ -119,16 +129,16 @@ These are my own findings from the code. None has been seen on a real PC.
 
 ## 4. Ways to close the issue
 
-Each way is its own pull request after your answer. Each changes the program, so each is a release.
+Each way changes the program, so each is a release. **A was built in 28.1.0**, on the pull request that carried this page; B and C are kept here as they were offered.
 
-### A — keep all ten as a normal setting (recommended)
+### A — keep all ten as a normal setting (recommended; built in 28.1.0)
 
 | Part | What changes |
 |---|---|
 | For the user | Nothing moves. Settings → Appearance → Deletion dates keeps its three lists and all ten choices. Defaults stay H1, L1, R1. Nobody's saved choice changes |
 | The marks of a trial go | The choices lose their ids: "A line in the date's tooltip", "Countdown pill, coloured by how soon", "Banner with a countdown bar" and so on. The help line becomes "How an email with an auto-delete timer shows when it will be deleted." The ids stay as the saved values in settings.json |
-| If you want the ids kept in the names | Say so (they are handy when you tell me a pick). Then only the second sentence of the help line goes |
-| Files | `SettingsViewModel` (three choice lists), `SettingsWindow.xaml` (help line, comment), `CHANGELOG.md`, the DD1 row of `CLAUDE.md`, roadmap row 47 |
+| If you want the ids kept in the names | Say so (they are handy when you tell me a pick). 28.1.0 took them out; putting them back is one line for each name in `DeleteDates` |
+| Files, as built | `common/src/Magpie.Core/Mail/DeleteDates.cs` (the names and the line of help moved here, so that a test can read them), `SettingsViewModel` (reads the three lists and the line of help from there), `SettingsWindow.xaml` (help line, comment), `Release2810Tests.cs` (new), `CHANGELOG.md`, the DD1 row of `CLAUDE.md`, roadmap row 47, this page, and the version files that `release_prep.py apply` sets |
 | Left as it is | Findings 2, 3, 8 and 10 of section 3.3, unless you ask for them |
 | Version kind | Changed → y |
 
@@ -154,7 +164,7 @@ Each way is its own pull request after your answer. Each changes the program, so
 
 ## 5. Connections (CN1)
 
-For the looks as built in 27.1.0.
+For the looks as built in 27.1.0. 28.1.0 changed only the words of row 10's lists (section 3.2, "The setting").
 
 | SrNo. | Place | What happens today | Reason, and where it is in the code |
 |---|---|---|---|
@@ -174,11 +184,12 @@ For the looks as built in 27.1.0.
 
 | SrNo. | Doubt |
 |---|---|
-| 1 | Nobody has seen the ten looks from here. This session has no Windows PC and no .NET SDK: the app was not built or run, and the tests were not run. Sections 3.2 and 3.3 come from reading the code |
+| 1 | Nobody has seen the ten looks, or the Settings part without the ids, on a screen. On 26 Dec 2026 nothing was built or run; sections 3.2 and 3.3 come from reading the code. On 31 Dec 2026 (28.1.0) the Core tests, the Windows build, the XAML check and the missing-file check were run in a cloud session and passed — the app itself cannot run there |
 | 2 | Only you can say which looks you like, and only after trying each: Settings → Appearance → Deletion dates, with at least one auto-delete rule and an email from that sender. Each look shows as soon as you press Apply |
 | 3 | H1, the recommended look for pointing, may be hard to reach with the row buttons on hover (finding 2). If it is, H2 or H3 should be the default for that place — that is way C for one place |
 | 4 | L2 and the row buttons do not go together well (finding 3). It matters only if L2 stays or becomes a default |
 | 5 | A paused rule still shows a date (finding 8). It looks like a mistake to me, but it is not part of this pick. Say if it should go into the queue |
 | 6 | The list of emails with one address shows no dates (finding 10). Say if it should |
 | 7 | The looks take their colours from the theme by name (`Brush.Danger`, `Brush.Warning` and their soft backgrounds), and both `Themes/Light.xaml` and `Themes/Dark.xaml` have them. I have seen neither theme on a screen |
-| 8 | The issue still says "design only", and `CLAUDE.md` and roadmap row 47 say "trial". This pull request leaves them alone; the one that carries your answer brings them up to date |
+| 8 | `CLAUDE.md` and roadmap row 47 said "trial"; 28.1.0 brought both up to date. The text of issue #55 still says "design only" — the issue closes by itself when the pull request is merged |
+| 9 | Your answer of 31 Dec 2026 named no way. If you meant B or C, or want the ids kept in the names, 28.1.0 is not what you asked for: say so before merging |

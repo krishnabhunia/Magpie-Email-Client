@@ -7,6 +7,14 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 28.1.0 (31 Dec 2026)
+<!-- closes: #55 -->
+### Changed
+- **Deletion dates is a normal setting now.** Magpie can show in ten ways when an auto-deleted email will go: three when you point at an email, four on its row in the list, three in the reading pane. They were added in 5.0.0 so that each could be tried. All ten stay, in **Settings → Appearance → Deletion dates** (Windows).
+- **Each choice is called by what it shows.** The codes in front of the names are gone: "H1 · A line in the date's tooltip" is now **A line in the date's tooltip**, "L1 · Countdown pill, coloured by how soon" is **Countdown pill, coloured by how soon**, and so on. The line of help no longer asks you to try each one.
+- **Nothing you chose changes.** The look you picked for each of the three places is kept. If you never picked one, you keep what you see today: a line in the date's tooltip, the countdown pill on the row and the banner in the reading pane.
+- The Mac does not show deletion dates yet.
+
 ## 28.0.0 (26 Dec 2026)
 ### New
 - **A new look, first part: the colours ("Clear desk").** Magpie's teal and cream give way to one indigo on a soft grey desk. The list and the open email are white panes on it; the title bar has the desk's grey, and the sidebar and the status bar are one shade away from it. The dark theme gets the same family: blue-grey panes on a darker desk, with a lighter indigo for links.
