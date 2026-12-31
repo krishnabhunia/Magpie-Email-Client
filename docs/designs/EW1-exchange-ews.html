@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EW1 — Exchange accounts on an organisation's own server (Magpie, queue 62, issue #71)</title>
-<meta name="claude:search" content="A design page for Magpie Mail, design EW1: email accounts on an organisation's own Microsoft Exchange server. The reader picks one option card for each of three questions and copies a one-line answer at the bottom. It is one column of tables and option cards with small drawn mock-ups of the Add account window, in light and dark colours taken from the app.">
+<meta name="claude:search" content="A design page for Magpie Mail, design EW1: email accounts on an organisation's own Microsoft Exchange server. The reader picks one option card for each of three questions and copies a one-line answer at the bottom. It is one column of tables and option cards with small drawn mock-ups of the Add account window, in the light and dark colours the app had before release 28.0.0.">
 <style>
 /* One review column. Three questions, each a row of option cards with a small mock-up of Magpie.
-   Colours are Magpie's own brushes: windows/Magpie.App/Themes/Light.xaml and Dark.xaml. */
+   Colours are Magpie's brushes as they were before release 28.0.0 (windows/Magpie.App/Themes/Light.xaml and
+   Dark.xaml at 27.1.0). 28.0.0 changed the app's colours; the mock-ups were not redrawn. */
 :root{
   --bg:#F7F6F2; --title:#14181C; --title-fg:#F1EFE9; --title-muted:#B9B6AE;
   --side:#EDEBE5; --card:#FFFFFF; --border:#DCD8CF; --fg:#14181C; --body:#23282E; --fg2:#5A6068;
@@ -164,7 +165,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
 <div class="wrap">
 
 <header>
-  <span class="eyebrow">Magpie · design EW1 · 26 Dec 2026 · queue 62 · issue #71</span>
+  <span class="eyebrow">Magpie · design EW1 · written 26 Dec 2026 · shown 31 Dec 2026 · queue 62 · issue #71</span>
   <h1>Exchange accounts on an organisation's own server</h1>
   <p class="lede"><b>EWS itself: not now.</b> Recommended instead: a small Exchange way in for mailboxes that allow IMAP. Nothing is built.</p>
   <p class="sub">The recommended card is selected already. Question 1 is a fact about your mailbox, so it starts on the safe guess. Click another card to change it, then copy your picks at the bottom and send them to me.</p>
@@ -445,6 +446,7 @@ ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-si
     <li>How long EWS stays in Exchange Server: Microsoft says "no changes", and gives no date or promise.</li>
     <li>How many people who use Magpie have such a mailbox: not known. Nobody has asked on GitHub.</li>
     <li>The roadmap has no line for queue item 62 yet; it is to be added with your answer.</li>
+    <li>The pictures on this page are drawings made before the new colours of 28.0.0, so they show the colours Magpie had until then. They were not redrawn; the words and the places are what they are for.</li>
   </ol>
   <p class="plain" style="max-width:none">The full design, with the places in the code and every source, is in <code>docs/designs/EW1-exchange-ews.md</code>.</p>
 </section>

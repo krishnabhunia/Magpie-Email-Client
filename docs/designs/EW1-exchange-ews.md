@@ -1,6 +1,8 @@
 # EW1 — Exchange accounts on an organisation's own server (queue Q62, issue #71)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+
+Canvas: [open the canvas](https://claude.ai/artifact/KxX6uMcCaR2ALfUoPwaHYk) (yours alone until you share it) · the same page as a file: `docs/designs/EW1-exchange-ews.html`
 
 ## 1. What you need to decide
 
@@ -15,7 +17,7 @@ The short answer first:
 | 2 | Which way for Exchange? | **2-A** No EWS: an Exchange way in to the address-and-password form, with Exchange's usual settings and plain help when the server says no (small) · **2-B** EWS for mail as a second kind of account (very large) · **2-C** Leave it parked | **2-A**. With answer 1-B, option A cannot bring your own mailbox into Magpie; only B could, and I would still not start B before its groundwork has a design of its own. |
 | 3 | Only with 2-A: where does the Exchange way in sit? | **3-A** Its own line on the first page of Add account · **3-B** No new line: inside **Other email** | **3-A** |
 
-How to answer: one line such as `EW1 approved: 1-C, 2-A, 3-A`. With 1-A or 1-B, add the version after it.
+How to answer: one line such as `EW1 approved: 1-C, 2-A, 3-A`. With 1-A or 1-B, add the Exchange version after it.
 
 The queue: with 2-A or 2-C the EWS part of item 62 stays in the queue, parked, with this document as the reason. Say "rejected" if you want it out.
 
@@ -25,7 +27,7 @@ The queue: with 2-A or 2-C the EWS part of item 62 stays in the queue, parked, w
 |---|---|---|
 | 1 | Issue #71, "[Q62] Exchange / EWS accounts", opened 7 Oct 2026, label `1.2.0` | "Queue item #62 (no design yet). Sign in to on-premises Exchange (EWS) for mail; later calendar. Status: queued — design first. Added automatically from the 7 Oct 2026 chat (Krishna's standing rule: everything mentioned goes in the queue until he rejects it)." |
 | 2 | Who and when | Opened automatically from Krishna's chat of 7 Oct 2026. No comment on the issue since. |
-| 3 | The roadmap | `docs/ROADMAP-1.2.0.md` has no line for queue item 62 on this branch. Its one mention is line 215, under the 7 Oct 2026 workspace plan: "Out of this issue by its own text: … Exchange / EWS …". |
+| 3 | The roadmap | `docs/ROADMAP-1.2.0.md` has no line for queue item 62 on this branch. Its one mention is line 242, under the 7 Oct 2026 workspace plan: "Out of this issue by its own text: … Exchange / EWS …". |
 | 4 | Not said anywhere | Which Exchange server, which version, whose mailbox. |
 
 The words used below:
@@ -40,7 +42,7 @@ The words used below:
 
 ## 3. What Magpie has today
 
-All of this was read in the code of this branch (27.1.0). Nothing was run.
+All of this was read in the code at 27.1.0 on 26 Dec 2026. Nothing was run. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: nothing in them changes this design; the roadmap's line about Exchange moved from line 215 to 242 and is corrected here, and doubt 13 in section 9 is new (the pictures on the canvas keep the colours Magpie had before 28.0.0).
 
 | SrNo. | Thing | Where in the code | Since |
 |---|---|---|---|
@@ -60,7 +62,7 @@ All of this was read in the code of this branch (27.1.0). Nothing was run.
 | 14 | Calendar: Google Calendar only | `common/src/Magpie.Core/Calendar/GoogleCalendar.cs` (`GoogleCalendarClient`), `CalendarService.cs` | 3.0.0 (30 Sep 2026) |
 | 15 | The mail library is MailKit 4.18.0. It does IMAP, POP3 and SMTP; its own page names no EWS (source 15) | `common/src/Magpie.Core/Magpie.Core.csproj` | 1.0.0 |
 | 16 | The server tests run against Dovecot (IMAP) and a test SMTP server on Linux. There is no Exchange server anywhere | `common/scripts/test-servers/start.sh` | — |
-| 17 | No EWS code, and the word "Exchange" is on no screen. In the whole repository three lines mention it: two in documents, one a comment in code | `docs/ROADMAP-1.2.0.md` line 215, `docs/SIGN-IN-SETUP.md` line 40 ("Office 365 Exchange Online", the name of a permission list), `common/src/Magpie.Core/Mail/CopyMailbox.cs` line 15 (a comment: "Gmail and Exchange don't all do that") | — |
+| 17 | No EWS code, and the word "Exchange" is on no screen. In the whole repository, outside this design, three lines mention the mail server: two in documents, one a comment in code. Not counted: the everyday verb "exchange" (as in the sample email of `docs/designs/UX1-step1-colours.html`) and the code call `Interlocked.Exchange` | `docs/ROADMAP-1.2.0.md` line 242, `docs/SIGN-IN-SETUP.md` line 40 ("Office 365 Exchange Online", the name of a permission list), `common/src/Magpie.Core/Mail/CopyMailbox.cs` line 15 (a comment: "Gmail and Exchange don't all do that") | — |
 
 ## 4. Options
 
@@ -165,7 +167,7 @@ With 2-B every one of these eleven would be reached, and that is the cost: each 
 None.
 
 - 2-A adds nothing a person would want to change later.
-- "The recommended option is the default, the others are settings" does not fit here: 2-B is not a switch beside 2-A but a build many times its size, and 3-A / 3-B are too small to deserve a setting.
+- Your "Build" of 6 Dec 2026 was carried out with the recommended option as the default and the other options as settings (that is how `docs/ROADMAP-1.2.0.md` records it; it is not a rule you wrote down). That way does not fit here: 2-B is not a switch beside 2-A but a build many times its size, and 3-A / 3-B are too small to deserve a setting.
 - The setting that is there keeps working: Settings → Accounts → **Add account starts with** ("Sign-in buttons", "Email address first", "The full form (as before)").
 
 ## 8. Left out of the first build
@@ -200,6 +202,7 @@ Not verified:
 | 10 | The support dates of Exchange 2016 / 2019 after Oct 2025 (paid extra updates, ended Oct 2026) and the date of Subscription Edition's first update (10 Dec 2026) come from search summaries of Microsoft's blog and support pages; those pages themselves were not opened |
 | 11 | Thunderbird's state is from its post of 18 Nov 2025; what it does today was not checked |
 | 12 | The roadmap has no line for queue item 62. `docs/ROADMAP-1.2.0.md` was not to be edited on this branch; the line is to be added with your answer |
+| 13 | The pictures on the canvas are drawings made before the new colours of 28.0.0, so they show the colours Magpie had until then. They were not redrawn; the words and the places are what they are for |
 
 Outside permissions, costs, privacy, licences:
 
