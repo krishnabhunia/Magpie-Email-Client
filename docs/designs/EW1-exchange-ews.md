@@ -70,7 +70,7 @@ All of this was read in the code at 27.1.0 on 26 Dec 2026. Nothing was run. The 
 
 | Option | What it is | For | Against | Verdict |
 |---|---|---|---|---|
-| 1-A Yes, IMAP is on | You, or someone who will try for you, can sign in to an Exchange mailbox that allows IMAP | 2-A can be tried on a real server before you merge. The Sent question (doubt 2 in section 9) gets its answer | — | The best case for 2-A |
+| 1-A Yes, IMAP is on | You, or someone who will try for you, can sign in to an Exchange mailbox that allows IMAP | 2-A can be tried on a real server before it is released. The Sent question (doubt 2 in section 9) gets its answer | — | The best case for 2-A |
 | 1-B Yes, but IMAP is off or not known | The mailbox is there; IMAP is off, or nobody knows | The failure words of 2-A can be tried. 2-B would have a server to try on | 2-A cannot bring this mailbox into Magpie | Then say the version, and whether the administrator would turn IMAP on |
 | 1-C No mailbox | Nobody can try | — | Whatever is built is built from Microsoft's pages alone | 2-A is still safe to ship (see below). 2-B cannot be called working |
 
@@ -257,5 +257,5 @@ For after approval, and for 2-A with 3-A. Nothing here is started.
 | 7 | Version kind (VB1) | **Changed → y**: Add account, a feature that is there, gets one more way in. The line goes under `### Changed`; the script works the number out. Say so if you would rather count it as New |
 | 8 | `docs/FEATURES.md` | No new row is needed for `### Changed`. Row 67 ("Sign in first when adding an account") gets the Exchange line in its words |
 | 9 | Other documents | `docs/SIGN-IN-SETUP.md`: a short part "Exchange server at work" with the four checks. `docs/ROADMAP-1.2.0.md`: the missing line for queue item 62, with the outcome |
-| 10 | Cannot be checked in a cloud session | Running either app; anything against a real Exchange server. With answer 1-A: to be tried on your mailbox before you merge, the Sent question first |
+| 10 | Cannot be checked in a cloud session | Running either app; anything against a real Exchange server. With answer 1-A: to be tried on your mailbox before it is released, the Sent question first |
 | 11 | If 2-B is ever picked | First its groundwork as a design of its own: the "mail server" interface in Core and how the store names an email. Built and released with IMAP alone, before a line of EWS |
