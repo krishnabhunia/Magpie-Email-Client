@@ -30,7 +30,7 @@ So this design covers piece 3 of #77 (the Magpie side) and #72 (the Remindly sid
 
 ## 3. What Magpie has today
 
-Read in the code of this branch (`main` at release 27.1.0). Nobody could run the app here. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026 (read, not run): 28.0.0 changed Magpie's colours and nothing else that this design rests on, so nothing below had to be corrected — the toolbar's list of ids, the reader's shared head, the sidebar lists and the free keys **T** and **N** are as they were — and only two notes were added: that the canvas pictures were drawn before the new colours (section 9, row 1), and a build note on the colour checks of 28.0.0 (section 10, Windows, row 9); one file name in the build notes was made exact (row 4 there).
+Read in the code of `main` at release 27.1.0, on 26 Dec 2026; this branch now stands on 28.0.0. Nobody could run the app here. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026 (read, not run): 28.0.0 changed Magpie's colours and nothing else that this design rests on, so nothing below had to be corrected — the toolbar's list of ids, the reader's shared head, the sidebar lists and the free keys **T** and **N** are as they were — and only two notes were added: that the canvas pictures were drawn before the new colours (section 9, row 1), and a build note on the colour checks of 28.0.0 (section 10, Windows, row 9); one file name in the build notes was made exact (row 4 there).
 
 | SrNo. | Thing | Where in the code | Since (version, when CHANGELOG.md says) |
 |---|---|---|---|
