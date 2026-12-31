@@ -1,6 +1,6 @@
 # RS1 — Feeds in the sidebar (queue Q66, issue #75)
 
-**Status: design shown on 26 Dec 2026 (canvas). Waiting for one pick from Krishna: where feeds live — A, B or C. Nothing is built: Magpie has no feed code on `main` (27.1.0).**
+**Status: built as option A, with answer "a" to question 2 (29.0.0, Windows). Design shown on 26 Dec 2026 (canvas). On 31 Dec 2026 Krishna wrote "Pls proceed with PR #207 and #208" without naming a pick; that was read as the two recommended answers, A and a. Section 9 says what was built and every reading made on the way. Nobody has seen it on a screen yet.**
 
 This is the text version of the canvas, so the build can later be done from the repository without it.
 
@@ -29,6 +29,8 @@ Words the user would see are written as they are on the canvas. The feed names i
 | SrNo. | Question | Options | Recommended |
 |---|---|---|---|
 | 2 | The Settings row "Count unread feed items on the taskbar icon" (section 5.2, row 5): Magpie shows no count on the taskbar icon today, so the switch has nothing to switch. What should the first build do with it? | a) leave the switch out · b) keep it and let it add feed items to the number in the tray icon's tip ("Magpie — 12 unread") · c) queue a count on the taskbar icon for mail first; feeds join it later | a |
+
+**Answered 31 Dec 2026 (as read, see the status line): question 1 = A, question 2 = a.**
 
 ## 2. What was asked
 
@@ -373,3 +375,65 @@ Everything below is my own look at the code of this branch (cut from `main`, rel
 - No real feed was fetched or read. The four kinds (RSS 2.0, RSS 1.0, Atom, JSON Feed) and the "anything new since last time?" check are plans.
 - Whether B and F reach the window while the cursor is inside an article (the canvas's own open point): I found no code on main that passes single keys from the reading page to the window, so this still needs a try on Windows.
 - I did not check pull request #202 beyond its two colour values.
+
+---
+
+## 9. As built (29.0.0, option A, answer "a")
+
+### 9.1 How the answer was read
+
+| SrNo. | Point | Value |
+|---|---|---|
+| 1 | What Krishna wrote | "Pls proceed with PR #207 and #208" (31 Dec 2026). PR #208 was this text version, waiting for the pick |
+| 2 | How it was read | Question 1 = **A** (the Feeds section in the sidebar), question 2 = **a** (the taskbar-count switch is left out). Both are the recommended answers; neither was named by him |
+| 3 | If that reading is wrong | Say the pick you meant. The reading, keeping and checking part is the same for A, B and C; only where feeds show would change |
+
+### 9.2 Where it is
+
+| SrNo. | Part | Files |
+|---|---|---|
+| 1 | Reading feeds (RSS 2.0, RSS 1.0, Atom, JSON Feed), every word shown | `common/src/Magpie.Core/Feeds/FeedParser.cs`, `FeedText.cs` |
+| 2 | The list of feeds and its folders, the OPML file | `Feeds/FeedBook.cs`, `Settings/FeedSettings.cs` (`AppSettings.Feeds`) |
+| 3 | Items on this PC | `Storage/MailStore.Feeds.cs` (`feed_items`, `feed_state`, `feed_items_fts`; made on every start, no schema number change), `Models/Feeds.cs` |
+| 4 | Checking: the polite ask, each feed's pace, failures, the clean-up | `Feeds/FeedClient.cs` (its own web client, cookies off), `FeedService.cs` (`MailEngine.Feeds`) |
+| 5 | Finding the feeds of a page (Look) | `Feeds/FeedFinder.cs` |
+| 6 | The page of an item (no script, pictures only when allowed) | `Feeds/FeedPage.cs` |
+| 7 | Windows: sidebar section, list, reader, keys | `MainWindow.xaml` (`FeedsSection`), `MainWindow.Feeds.cs`, `ViewModels/MainViewModel.Feeds.cs`, `Views/FeedListView.xaml`, `Views/FeedReaderView.xaml` |
+| 8 | Windows: Add / Edit window, menus, Settings page, Ctrl+K, alerts | `Views/FeedDialog.cs`, `Services/FeedActions.cs`, `ViewModels/SettingsFeeds.cs`, `Views/FeedSettingsView.xaml`, `MainWindow.Productivity.cs`, `App.xaml.cs` (`OnNewFeedItems`) |
+| 9 | Tests | `common/tests/Magpie.Core.Tests/Release2900Tests.cs` (24 tests, sample feeds written by hand), on-screen check `windows/build/ProductivitySmoke/FeedsSmoke.cs` (runs on the Windows runner of CI only) |
+
+### 9.3 Readings made while building
+
+Each is what section 8.3 called "my reading", or a point neither the canvas nor section 8.3 settles. Name a row to change it.
+
+| SrNo. | Point | What was built |
+|---|---|---|
+| 1 | The first feed | The section is hidden until there is a feed (section 5.2 row 1), so the first one is added from Settings → Feeds → Add a feed… or Ctrl+K → Add a feed…. After that the + beside FEEDS is there |
+| 2 | Where the section sits | A fourth heading, FEEDS, after ACCOUNTS and before TAGS (8.3 doubt 3) |
+| 3 | The sidebar folded to icons | Every feed shows its letter with its unread number as the badge; the feeds of a closed folder and of a folded section show there too, because that sidebar has no heading or arrow to open them with (doubt 4) |
+| 4 | A folder line | A click lists the items of its feeds together; its arrow folds it. Its menu: Mark all as read · Rename… · Remove folder… (its feeds move to the top level) (doubt 5) |
+| 5 | Pinned | Pinned feed items show under **Pinned** only (not under "Important (pinned)"), as a short group of their own above the pinned emails, and the number on the Pinned line counts them. They are **not mixed in by date** and have no tick boxes there, so the bar of ticked emails never holds both kinds (doubt 6 planned one mixed list) |
+| 6 | Double-click, Enter | Double-click always opens the article in the browser. Enter does nothing new (doubt 7) |
+| 7 | Opening an item | Follows Settings → General → "Mark as read when opened" (doubt 8) |
+| 8 | U | Marks an unread item read and a read item unread |
+| 9 | The words for pictures | "Pictures are hidden." · Show pictures · Always show for this feed; the choice is called "As for emails" in both places (doubt 9) |
+| 10 | Remove | The item leaves the list at once and the Undo strip offers Undo; Magpie can bring it back for 2 minutes, after that it is gone for good (doubt 10) |
+| 11 | What comes in | On adding a feed: the items inside its keep limit, all unread. An item older than the limit never comes in. An item with no date counts from the day Magpie first saw it (doubt 11) |
+| 12 | Share by email | From the first account, changeable in the window. With no account the button is off and says why (doubt 12) |
+| 13 | Alerts | Only for a feed with "Tell me about new items", only while Settings → Notifications → new-mail notification is on, not while the main window is in front; one alert per feed and check; a click opens that feed (doubt 13) |
+| 14 | F5 and "Check now" | F5 checks mail and feeds. A check asked by hand still never beats the pace a feed names for itself, nor a wait a site asked for (doubt 14) |
+| 15 | A feed's own pace | Followed up to once a day; a feed that asks for less often than that is still checked once a day |
+| 16 | No connection | A round in which Magpie is offline, or in which two or more feeds were tried and none could be reached, is skipped and leaves no mark on any feed |
+| 17 | Edit feed | The address cannot be changed there; remove the feed and add it again |
+| 18 | "Show Feeds in the sidebar" off | Hides the section and closes an open feed. Feeds are still checked, and pinned feed items stay under Pinned |
+| 19 | Settings → Feeds and Apply | The four choices wait for Apply. "Your feeds" (add, edit, remove, reorder, bring in) acts at once, as the sidebar's menus do. "Check new feeds every" and "Keep items for" are what a new feed starts with; each feed keeps its own |
+| 20 | The taskbar count | Left out (answer "a"): no switch, no count |
+| 21 | Settings → Keyboard shortcuts | B, and the feed meaning of F, Delete and F5, are listed (doubt 15) |
+
+### 9.4 Not verified
+
+- Nobody has run this build. The Windows app cannot be run in the cloud session it was written in; what was checked is the build (0 warnings), the static XAML check, the missing-assembly check, the Core tests and — on the Windows runner of CI — the on-screen check `FeedsSmoke.cs`.
+- No real feed was fetched from the internet. The tests read sample feeds written by hand (well-formed and damaged ones). Feeds in the wild are often slightly broken; the first real ones Krishna adds are the real test.
+- Whether B, F, J and K reach the window while the cursor is inside the article (the canvas's own open point) is still open: the keys are handled by the main window, and a click inside the article moves the keyboard into the web view. It needs a try on Windows.
+- The settings backup holds the list of feeds because the list is part of the settings file; that was not tried on its own.
+- No Mac UI. The reading and keeping part is in the shared code.

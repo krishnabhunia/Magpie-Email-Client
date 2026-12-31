@@ -61,7 +61,7 @@ public partial class MainViewModel
     /// <summary>The list shows one row per email: no tick boxes, no row buttons (those act on whole conversations).</summary>
     public bool PersonRowsShown => IsPersonView && PersonEachEmail;
     /// <summary>The tick box, Select ▾ and the count above the list.</summary>
-    public bool ShowListTools => !IsScheduledView && !PersonRowsShown;
+    public bool ShowListTools => !IsScheduledView && !PersonRowsShown && !IsFeedView;
     public bool PersonShowServer => PersonServerText.Length > 0;
     public string PersonBinButton => PersonIncludeBin ? "Leave them out" : "Include them";
     private string PersonScope => $"person\n{_personAddress}\n{PersonKind}\n{PersonEachEmail}\n{PersonIncludeBin}";

@@ -675,6 +675,12 @@ public partial class MainWindow : Window, IReaderHost
         if (ctrl && e.Key is Key.D3 or Key.NumPad3) { _vm.IsContactsView = true; e.Handled = true; return; }
         if (IsMailEditing()) return;
         if (!_vm.IsMailView) return;   // the mail keys don't act on the hidden list
+        // Design RS1: a feed view, and a pinned feed item that is open, have keys of their own; no mail key reaches a feed item.
+        if (_vm.IsFeedView || _vm.FeedSelected != null)
+        {
+            if (OnFeedKey(e)) { e.Handled = true; return; }
+            if (_vm.IsFeedView) return;
+        }
         // Sidebar headings and accounts (design Q2): ← closes, → opens the focused one.
         if (e.Key is Key.Left or Key.Right && Keyboard.FocusedElement is ToggleButton section && section.Style is { } st
             && (ReferenceEquals(st, TryFindResource("Toggle.SectionHeader")) || ReferenceEquals(st, TryFindResource("Toggle.Account"))))

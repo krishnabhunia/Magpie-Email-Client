@@ -167,6 +167,19 @@ public partial class ComposeWindow : Window
         Show(d, null);
     }
 
+    /// <summary>Design RS1, "Share by email" of a feed item: a new message from the first account with the item's
+    /// title as the subject and its link and first lines as the text.</summary>
+    public static void OpenShare(string subject, string text)
+    {
+        var e = AppServices.Engine;
+        if (e.Accounts.Count == 0) return;
+        var d = new Draft { AccountId = e.Accounts[0].Id, Subject = subject };
+        d.Html = (string.IsNullOrWhiteSpace(text) ? "<p><br></p>" : ComposeViewModel.TextToParagraphs(text))
+                 + Composer.SignatureHtml(e.AccountById(d.AccountId), reply: false);
+        StartFresh(d);
+        Show(d, null);
+    }
+
     /// <summary>
     /// Design SM4: "Send with Magpie" from File Explorer — a new message from <paramref name="account"/> that opens at
     /// once with the files attached as they are; each archive shows a card while it is built, then is attached.
