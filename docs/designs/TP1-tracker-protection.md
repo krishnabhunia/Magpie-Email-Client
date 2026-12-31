@@ -1,6 +1,8 @@
 # TP1 — Tracker protection (queue Q68, issue #77)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+
+Canvas: [open the canvas](https://claude.ai/artifact/BcDs1cLTFQ5SZgkbSLzxyx) (yours alone until you share it) · the same page as a file: `docs/designs/TP1-tracker-protection.html`
 
 ## 1. What you need to decide
 
@@ -11,9 +13,11 @@
 | 3 | Where does the list of tracking services come from? | **A** A short list written for Magpie · **B** A public list (BSD 3-Clause licence) put inside Magpie | **A** |
 | 4 | In Spam, should nothing from the internet load by itself? (Not asked — found while reading the code) | **A** Yes, with a switch · **B** No, leave Spam as today | **A** |
 
-A tracker is a picture (usually one nobody can see) that an email asks the sender's server for when you open it. The request tells the sender that you opened the email, when, and roughly where. TP1 recognises such pictures on this PC and does not ask for them — also when the email's other pictures are shown. The canvas with the mock-ups is `docs/designs/TP1-tracker-protection.html`.
+Answer in one line, as a comment on the pull request: `TP1 approved: 1-A, 2-A, 3-A, 4-A` — change a letter to pick another option. The canvas writes the line for you as you click.
 
-Questions 1, 2 and 4 follow the pattern of 6 Dec 2026: the recommended option is the default and the other options are settings. Question 3 is a build choice — only one list is inside Magpie.
+A tracker is a picture (usually one nobody can see) that an email asks the sender's server for when you open it. The request tells the sender that you opened the email, when, and roughly where. TP1 recognises such pictures on this PC and does not ask for them — also when the email's other pictures are shown.
+
+Questions 1, 2 and 4 follow the way your "Build" of 6 Dec 2026 was carried out: the recommended option is the default and the other options are settings. Question 3 is a build choice — only one list is inside Magpie.
 
 ## 2. What was asked
 
@@ -30,24 +34,24 @@ Questions 1, 2 and 4 follow the pattern of 6 Dec 2026: the recommended option is
 
 The plan of 7 Oct 2026 itself is not in the repository (the roadmap says so). The queue number 68 was given twice on 7 Oct 2026; this is the row "68 (plan)".
 
-The eight pieces left of the plan, and where each stands on 26 Dec 2026:
+The eight pieces left of the plan, and where each stands on 31 Dec 2026:
 
 | SrNo. | Piece | Where it stands |
 |---|---|---|
-| 1 | Mute a conversation | Designed in another pull request of 26 Dec 2026 (MU1, issue #61) |
+| 1 | Mute a conversation | Designed in a pull request of its own (MU1, issue #61) |
 | 2 | Tracker protection | **Designed here (TP1)** |
-| 3 | Private notes and linked tasks | Not designed yet |
+| 3 | Private notes and linked tasks | Designed in a pull request of its own (TN1, issue #72) |
 | 4 | Today | Not designed yet |
-| 5 | Attachment hub | Designed in another pull request of 26 Dec 2026 (AB1, issue #65) |
-| 6 | Translate an email you received | Designed in another pull request of 26 Dec 2026 (TR1, issue #69) |
+| 5 | Attachment hub | Designed in a pull request of its own (AB1, issue #65) |
+| 6 | Translate an email you received | Designed in a pull request of its own (TR1, issue #69) |
 | 7 | Undo that survives a restart, and quick actions you make yourself | Not designed yet |
 | 8 | Priority senders | Not designed yet |
 
-Pieces 1, 5 and 6 are prepared on other branches today. I have not seen those designs.
+Pieces 1, 3, 5 and 6 have designs of their own, opened as separate pull requests. This design was written without seeing them.
 
 ## 3. What Magpie has today
 
-Read in the code of this branch (27.1.0). Nothing was run.
+Read in the code of 27.1.0 on 26 Dec 2026. Nothing was run. The files that changed up to 28.0.0 (41 files: the new colours of both apps with their tests, checks and documents, and the roadmap) were looked at again on 31 Dec 2026: nothing in them changes this design — the code that blocks pictures, the pictures bar, the setting, the Mac's words and every roadmap line quoted in section 2 are the same. Brought up to date that day: the build notes (section 10, rows 2 and 8: the page's colour rules and the two new checks), the note about the drawings (doubt 14) and — nothing to do with 28.0.0 — one sentence about licence files (doubt 5; question 3, option B).
 
 | SrNo. | Thing | Where in the code | Since |
 |---|---|---|---|
@@ -111,7 +115,7 @@ In all five, trackers load with the ordinary pictures. Not when an email is down
 | Option | What it is | For | Against | Verdict |
 |---|---|---|---|---|
 | **A** | A short list written for Magpie: the "opened" addresses of well-known newsletter and sales-mail services, one line each with the service's name | No licence comes with it. Small, readable, each line can be tested. The other two signs (invisible, carries your address) should catch much of what the list misses — not measured | Shorter than a public list; needs adding to with releases | **Recommended** |
-| **B** | Start from the Simplify Email Tracker Blocker list (BSD 3-Clause, read 26 Dec 2026) | Much longer; kept up by others | Its copyright notice and licence text must ship with Magpie, and Magpie has no licence file and no third-party notices file today. Its entries are browser patterns that must be converted and re-checked at every update | Possible later; needs a notices file first |
+| **B** | Start from the Simplify Email Tracker Blocker list (BSD 3-Clause, read 26 Dec 2026) | Much longer; kept up by others | Its copyright notice and licence text must ship with Magpie, and Magpie has no licence file of its own and no third-party notices file today — only one credits line in Settings → About (doubt 5). Its entries are browser patterns that must be converted and re-checked at every update | Possible later; needs a notices file first |
 | — | EasyPrivacy, DuckDuckGo Tracker Radar, Disconnect, uBlock Origin's lists, AdGuard's lists | Very large | GPL or share-alike, or non-commercial only (section 9, doubt 5) | Ruled out |
 
 ### Question 4 — Spam
@@ -205,11 +209,11 @@ All on Settings → General, under "Pictures from the internet". Each is added t
 
 | SrNo. | Doubt | What it means |
 |---|---|---|
-| 1 | **Today's blocking may have gaps.** The patterns of `HtmlRenderer` (`CssUrl`, `ImgSrc`) were tried on their own in a small script. They did not match: a CSS background picture whose address has two parts joined by `&`; a CSS address that starts with `//`; `image-set(…)`; a picture tag with a `>` inside an earlier attribute. If the cleaned HTML reaches the patterns in those shapes, such a picture loads **while pictures are blocked**. Not run inside Magpie; the sanitiser's real output was not produced. The one existing test covers the simple case only (`MailLogicTests.cs`). **Review, 26 Dec 2026:** the three patterns were run again in a script of their own, with the same four misses, and a fifth: a `background` attribute whose address starts with `//`. The reading page is served from an https address (`WebHost.Publish`), so an address that starts with `//` would be asked for over https. That, too, is read from the code and not run inside Magpie | TP1 moves the blocking to the parsed HTML and adds the second lock, which closes them. The first tests of the build show whether they are real. If you want them fixed earlier as a bug-fix release of their own, say so |
+| 1 | **Today's blocking may have gaps.** The patterns of `HtmlRenderer` (`CssUrl`, `ImgSrc`) were tried on their own in a small script. They did not match: a CSS background picture whose address has two parts joined by `&`; a CSS address that starts with `//`; `image-set(…)`; a picture tag with a `>` inside an earlier attribute. If the cleaned HTML reaches the patterns in those shapes, such a picture loads **while pictures are blocked**. Not run inside Magpie; the sanitiser's real output was not produced. The one existing test covers the simple case only (`MailLogicTests.cs`). **Review, 26 Dec 2026:** the three patterns were run again in a script of their own, with the same four misses, and a fifth: a `background` attribute whose address starts with `//`. The reading page is served from an https address (`WebHost.Publish`), so an address that starts with `//` would be asked for over https. That, too, is read from the code and not run inside Magpie. **Looked at again, 31 Dec 2026:** `SanitizeBody` and the three patterns are the same in 28.0.0 — that release changed only colours in this file. They were copied again into a script of their own (two regex engines, neither of them .NET's) and tried: the ordinary shapes (a picture tag, a CSS background, a `background` attribute) were blocked and the same five were missed. This is still the patterns alone, not Magpie: the sanitiser was not run, so whether an email's HTML reaches the patterns in those shapes is not known | TP1 moves the blocking to the parsed HTML and adds the second lock, which closes them. The first tests of the build show whether they are real. If you want them fixed earlier as a bug-fix release of their own, say so |
 | 2 | **Local protection has a limit.** Once any picture from a sender loads, that sender can learn of the open — a picture of normal size with a personal code that is not your address looks like any other picture. TP1 stops the usual, recognisable trackers. Only keeping pictures off stops all of them | The words on screen never promise more than "trackers blocked"; Settings keeps "Ask (block by default)" as the default (pick 1-A) |
 | 3 | An invisible picture is not always a tracker (old newsletters use empty 1 × 1 pictures to space things). Blocking one harms nothing, but the number on the chip can be higher than the real trackers | The card names the kind honestly ("Invisible picture") |
 | 4 | Magpie's own list starts short and misses services. How many lines it starts with is not fixed here | The other two signs should cover much of the rest — nobody has measured how much; lines are added with releases |
-| 5 | **Licences of public lists, read 26 Dec 2026:** EasyList / EasyPrivacy — GPL v3 or Creative Commons share-alike; DuckDuckGo Tracker Radar — Creative Commons, non-commercial, share-alike; Disconnect's lists — the same; uBlock Origin's and AdGuard's lists — GPL v3; ClearURLs (link rules) — LGPL v3; Simplify Email Tracker Blocker list and MailTrackerBlocker — BSD 3-Clause; the Ugly Email extension — MIT, with no licence file found beside its tracker list. **Magpie has no licence file and no third-party notices file** (none found in the repository) | GPL and non-commercial data should not go inside Magpie before you decide what licence Magpie has. I am not a lawyer; this is what the files say. Each was looked up again in review on 26 Dec 2026, on the project's own page, and reads the same |
+| 5 | **Licences of public lists, read 26 Dec 2026:** EasyList / EasyPrivacy — GPL v3 or Creative Commons share-alike; DuckDuckGo Tracker Radar — Creative Commons, non-commercial, share-alike; Disconnect's lists — the same; uBlock Origin's and AdGuard's lists — GPL v3; ClearURLs (link rules) — LGPL v3; Simplify Email Tracker Blocker list and MailTrackerBlocker — BSD 3-Clause; the Ugly Email extension — MIT, with no licence file found beside its tracker list. **Magpie has no licence file of its own and no third-party notices file.** What it has: one credits line in Settings → About ("Fonts: IBM Plex (SIL Open Font License). Mail engine: MailKit / MimeKit (MIT).") and the fonts' licence text in the repository (`windows/Magpie.App/Assets/Fonts/OFL-LICENSE.txt`), which is not put into the program. Found while checking on 31 Dec 2026, not part of this design: the program and the installer carry no licence file for the fonts or for 7-Zip (LGPL, inside the Windows program for Send with Magpie), and the credits line does not name 7-Zip — read in the Settings page, the project file, the installer script and the build workflow; not built | GPL and non-commercial data should not go inside Magpie before you decide what licence Magpie has. I am not a lawyer; this is what the files say. Each was looked up again in review on 26 Dec 2026, on the project's own page, and reads the same |
 | 6 | The second lock was not tried. Microsoft's documentation (Microsoft Learn, WebView2 reference for `AddWebResourceRequestedFilter`, read 26 Dec 2026) says the older filter call reaches the main page and frames of the same origin only, and names a newer form for all frames; Magpie's WebView2 package (1.0.4191.47) is newer than the one that added it (1.0.2365.46). Each email sits in its own frame; those frames are made with `allow-same-origin` (`HtmlRenderer.BuildConversation`), so the older call may already reach them — not tried. Whether a request that is redirected is seen again is not known either | Found out in the first hour of the build; the page-level blocking (row 6) does not depend on it |
 | 7 | The sanitiser library's hooks for working on the parsed HTML (`PostProcessNode`, `FilterUrl`, `PostProcessDom`) were read in its public source of today, not in the version Magpie uses (9.2.1039) | If they differ, the HTML is parsed once more after sanitising — slower, same result |
 | 8 | WebView2 has a tracking prevention of its own, on by default (Microsoft Learn, WebView2 reference for `EnableTrackingPrevention`, read 26 Dec 2026). It is made for websites. Whether it does anything for pictures in emails was not looked at; Magpie's code does not set it | TP1 does not rely on it |
@@ -218,7 +222,7 @@ All on Settings → General, under "Pictures from the internet". Each is added t
 | 11 | The Mac has no request filter in the code read (`Services/WebSurface.cs`) and no Settings page for pictures. The card's buttons need the Mac's page-message handler. Nobody has run the Mac app | The Mac part is the smallest possible; it can also wait |
 | 12 | The Spam rule (question 4) was not asked for | Pick 4-B to leave it out |
 | 13 | "Tracker" as the word on screen | Alternatives: "spy pixel", "tracking picture". The design uses "tracker" everywhere |
-| 14 | Nothing here was run: there is no .NET SDK in this session, and nobody can run the Windows or the Mac app here. Everything in section 3 is read from the code | — |
+| 14 | Nothing here was run: there is no .NET SDK in this session, and nobody can run the Windows or the Mac app here. Everything in section 3 is read from the code. The pictures on the canvas are drawings made before the new colours of 28.0.0: they still have the teal of 27.1.0 | — |
 | 15 | Costs, outside permissions, accounts: none. No new sign-in, no service, no key | — |
 
 ## 10. Build notes
@@ -228,13 +232,13 @@ For after approval.
 | SrNo. | Part | Notes |
 |---|---|---|
 | 1 | Core, new | `Mail/TrackerProtection.cs` (`TrackerKind`, `TrackerHit`, `PicturePolicy` = allow pictures / block trackers / your addresses / allowed sender, `Classify`, `IsInvisible`, `CarriesAddress`, `TrackerList`, `TrackerText` = every word), `Mail/LinkCleaner.cs` (`Clean`, `Names`), `Settings/TrackerSettings.cs` (`AppSettings.Trackers`: `Block` true, `Notice` Chip / Bar / None, `CleanLinks` false, `HoldSpam` true, `AllowedSenders` capped at 500; `Normalise()` so an old settings file loads) |
-| 2 | Core, changed | `HtmlRenderer.SanitizeBody` (policy in, hits out; blocking on the parsed HTML — this also replaces `ImgSrc` / `CssUrl` / `BgAttr` for the "pictures blocked" case), `RenderMessage.Trackers`, `RenderResult.Trackers`, the chip and `TrackerCard` in `BuildConversation`, page script and messages `tpopen` / `tponce` / `tpblock` / `tpallow` / `tpsettings`; `ReaderPage.ContentFingerprint`; `Composer.BodyForQuote`; `EmailSaver.HtmlOf` / `HtmlOfConversation` |
+| 2 | Core, changed | `HtmlRenderer.SanitizeBody` (policy in, hits out; blocking on the parsed HTML — this also replaces `ImgSrc` / `CssUrl` / `BgAttr` for the "pictures blocked" case), `RenderMessage.Trackers`, `RenderResult.Trackers`, the chip and `TrackerCard` in `BuildConversation`, page script and messages `tpopen` / `tponce` / `tpblock` / `tpallow` / `tpsettings`; `ReaderPage.ContentFingerprint`; `Composer.BodyForQuote`; `EmailSaver.HtmlOf` / `HtmlOfConversation`. Since 28.0.0 the page has rules for its colours, and the chip and the card follow them: words take `--link`, `--accent` is a fill only (`Release2800Tests` checks the page for that) |
 | 3 | Store | No table, no column, **the schema number stays 11**. Nothing about an email is kept |
 | 4 | Windows | `ThreadViewModel` (`_trackersAllowedOnce`, the policy, Spam in `ImagesAllowed`, `OnLink` + cleaner), `Services/ReaderHover.cs` `OnMessage` (new messages), new `Services/ReaderGuard.cs` (request filter; `MainWindow.InitWebAsync`, `ThreadWindow.InitAsync`, `EmailPdf`), `Services/EmailSaveActions.cs`, `Views/ReaderHeadView.xaml` (the bar of pick 2-B and the Spam words — app-level resources only), new `Views/AllowedSendersDialog.cs`, Settings rows `RowTrackers` / `RowTrackerNotice` / `RowLinkCleaning` / `RowSpamPictures` / `RowAllowedSenders` + `SettingsViewModel` + `SettingsChanges.Snapshot()` and `SaveCore` + `Index`, three lines in `MainWindow.Productivity.cs`, an icon `tracker` in `Icons.All` (light and dark pair) |
 | 5 | Mac | `ReaderViewModel.OnPageMessage` (three messages), the smaller count in `ImagesText`. No Settings rows, no second lock. One test in `Magpie.Mac.Tests` for the messages. Said as "not run by anybody" until you have tried it |
 | 6 | Tests (Core logic, one file) | `Release<version>Tests.cs`: each sign alone; what is not a tracker (600 × 1 line, a picture inside the email, an ordinary picture); your address plain / encoded / base64 / hashed, for every account; trackers stay out with pictures allowed; ordinary pictures stay in; **the five shapes of doubt 1 with pictures blocked**; the quote of a reply and of a forward; the saved web page; allowed once / allowed sender / blocked again; Spam; the link cleaner (order kept, `#` part kept, nothing else touched, Unsubscribe never); chip words for 1 and many; `Normalise()` with an old settings file; nothing in the log holds an address |
 | 7 | Windows smoke test | `TrackerSmoke.cs`: a conversation with one known tracker, one invisible picture and one ordinary picture, all pointing at a listener on this machine. With pictures allowed the listener must get the ordinary picture and **must not** get the other two; the chip must read "2 trackers blocked"; after "Allow once" all three arrive; the Manage… window lists and removes a sender; light and dark |
-| 8 | Checks | `windows/build/xaml_check.py` (0 problems), `--check-refs`, theme parity if a brush is added, 0 warnings |
+| 8 | Checks | `windows/build/xaml_check.py` (0 problems) — with the two checks 28.0.0 added: `theme-contrast` (a new text colour on a new surface gets a line in `THEME_PAIRS`) and `theme-role` (a fill such as `Brush.Accent` is never the colour of words; words use `Brush.Accent.Text`) — `--check-refs`, theme parity if a brush is added, 0 warnings |
 | 9 | Version kind (VB1) | New feature → **x** (the first number goes up). `release_prep.py apply` works the number out — never typed |
 | 10 | CHANGELOG.md | Under `### New`: what the user gets (trackers stay blocked; the chip; allow once or one sender; the list of allowed senders). Under `### Changed`: replies, forwards and saved files leave trackers out; Spam. `<!-- closes: -->` stays empty — the pull request says "Refs #77" |
 | 11 | `docs/FEATURES.md` row | Area "Tracker protection" · "Hidden tracking pictures stay blocked even when an email's pictures are shown; a chip on the email says how many and lets you allow them once or for one sender; tracking additions can be taken off links (Settings, Windows)" · Windows Yes · Mac Yes only if the Mac part ships, else Not yet |

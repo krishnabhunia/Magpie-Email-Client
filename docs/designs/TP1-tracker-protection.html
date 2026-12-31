@@ -182,13 +182,13 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
   <span class="id">TP1</span>
   <h1>Tracker protection</h1>
   <p>Hidden pictures that tell a sender you opened their email stay blocked — also when the email's other pictures are shown. Decided on this computer; nothing is looked up on the internet.</p>
-  <div class="meta"><span>26 Dec 2026</span><span>Queue Q68</span><span>Issue #77</span><span>Piece 2 of 8 of the desktop workspace plan</span><span>Nothing is built</span></div>
+  <div class="meta"><span>Written 26 Dec 2026</span><span>Shown 31 Dec 2026</span><span>Queue Q68</span><span>Issue #77</span><span>Piece 2 of 8 of the desktop workspace plan</span><span>Nothing is built</span></div>
 </div></header>
 
 <div class="wrap">
 
 <h2>Magpie today</h2>
-<p class="lead">Read in the code of 27.1.0. Nothing was run.</p>
+<p class="lead">Read in the code of 27.1.0 on 26 Dec 2026. Nothing was run. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: nothing in them changes this design.</p>
 <div class="today">
   <div class="fact"><b>Pictures wait until you ask</b><span>"Ask (block by default)" is the setting. Load images shows them for one conversation; Always from this sender for good.</span></div>
   <div class="fact"><b>Once you ask, trackers load too</b><span>Nothing tells a tracking pixel from a picture. An email whose only internet picture is a pixel still asks you to load it.</span></div>
@@ -204,7 +204,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
   <tr><td>3</td><td>Where does the list of tracking services come from?</td><td><b>A</b> A short list written for Magpie · <b>B</b> A public list put inside Magpie</td><td class="w"><b>A</b></td></tr>
   <tr><td>4</td><td>In Spam, should nothing from the internet load by itself? <span style="color:var(--muted)">(Not asked — found while reading the code.)</span></td><td><b>A</b> Yes, with a switch · <b>B</b> No, leave Spam as today</td><td class="w"><b>A</b></td></tr>
 </table></div>
-<p class="lead" style="margin-top:8px">For 1, 2 and 4 the pick is the default and the other options stay as settings. Click a card to change a pick; the line at the bottom follows.</p>
+<p class="lead" style="margin-top:8px">For 1, 2 and 4 the pick is the default and the other options stay as settings — the way your "Build" of 6 Dec 2026 was carried out. Click a card to change a pick; the line at the bottom follows.</p>
 
 <h2>1. What is blocked while nothing is changed in Settings?</h2>
 <div class="opts" role="group" aria-label="Question 1">
@@ -293,7 +293,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
       <span class="mk-cap">Needs a new page: third-party notices</span>
       <span class="note" style="padding-top:6px">The list's copyright line and licence text ship with Magpie.</span>
     </span>
-    <span class="pts"><span>Catches more services from day one.</span><span>Magpie has no licence file and no notices file today.</span><span>Browser patterns: converted and re-checked at every update.</span></span>
+    <span class="pts"><span>Catches more services from day one.</span><span>Magpie has no licence file of its own and no notices file today — only a credits line in Settings → About.</span><span>Browser patterns: converted and re-checked at every update.</span></span>
   </button>
 </div>
 <p class="lead" style="margin-top:10px">Ruled out: the big web lists. They are GPL, share-alike or for non-commercial use only (see Doubts).</p>
@@ -413,13 +413,13 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
 <h2>Doubts</h2>
 <p class="lead">The main ones. All fifteen are in the written design.</p>
 <ul class="plain">
-  <li><b>Today's blocking may have gaps.</b> The text patterns that block pictures were tried on their own: four shapes of picture address did not match (a CSS background with <code>&amp;</code> in its address, one that starts with <code>//</code>, <code>image-set(…)</code>, a picture tag with <code>&gt;</code> inside an earlier attribute). A review ran them again and found a fifth: a <code>background</code> attribute that starts with <code>//</code>. Not run inside Magpie. This design closes them; say if you want them fixed earlier as a bug fix of their own.</li>
+  <li><b>Today's blocking may have gaps.</b> The text patterns that block pictures were tried on their own: four shapes of picture address did not match (a CSS background with <code>&amp;</code> in its address, one that starts with <code>//</code>, <code>image-set(…)</code>, a picture tag with <code>&gt;</code> inside an earlier attribute). A review ran them again and found a fifth: a <code>background</code> attribute that starts with <code>//</code>. The patterns are the same in 28.0.0; tried again on 31 Dec 2026, they missed the same five. Not run inside Magpie. This design closes them; say if you want them fixed earlier as a bug fix of their own.</li>
   <li><b>Local protection has a limit.</b> Once any picture from a sender loads, that sender can learn of the open. This stops the usual, recognisable trackers; only keeping pictures off stops all of them.</li>
-  <li><b>Licences, read 26 Dec 2026.</b> EasyList / EasyPrivacy, uBlock Origin's and AdGuard's lists: GPL or share-alike. DuckDuckGo Tracker Radar and Disconnect: non-commercial. Simplify Email Tracker Blocker list: BSD 3-Clause. Magpie has no licence file and no third-party notices file.</li>
+  <li><b>Licences, read 26 Dec 2026.</b> EasyList / EasyPrivacy, uBlock Origin's and AdGuard's lists: GPL or share-alike. DuckDuckGo Tracker Radar and Disconnect: non-commercial. Simplify Email Tracker Blocker list: BSD 3-Clause. Magpie has no licence file of its own and no third-party notices file — only one credits line in Settings → About.</li>
   <li>An invisible picture is not always a tracker; blocking one harms nothing, but the number can be higher than the real trackers.</li>
   <li>The second lock was not tried — each email sits in its own frame, and Microsoft's documentation names a newer filter call for frames. Which call Magpie needs is found out in the build.</li>
   <li>A picture you can see that carries your address is left out of a forward too. Say if forwards should keep those.</li>
-  <li>Nothing was run: no build tools in this session, and nobody can run the Windows or the Mac app here.</li>
+  <li>Nothing was run: no build tools in this session, and nobody can run the Windows or the Mac app here. The pictures on this page are drawings made before the new colours of 28.0.0: they still have the teal of 27.1.0.</li>
 </ul>
 
 <h2>Your picks</h2>
@@ -430,7 +430,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
   <span id="picksSaid" role="status" aria-live="polite"></span>
 </div>
 
-<footer>TP1 · Magpie Mail · design shown 26 Dec 2026 · the written design is docs/designs/TP1-tracker-protection.md</footer>
+<footer>TP1 · Magpie Mail · design written 26 Dec 2026, shown 31 Dec 2026 · the written design is docs/designs/TP1-tracker-protection.md</footer>
 </div>
 
 <script>
