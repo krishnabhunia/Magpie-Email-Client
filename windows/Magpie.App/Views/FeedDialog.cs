@@ -59,7 +59,7 @@ public static class FeedDialog
             return element;
         }
 
-        var panel = new StackPanel { Margin = new Thickness(22, 18, 22, 18) };
+        var panel = new StackPanel { Margin = new Thickness(22, 18, 22, 6) };
         panel.Children.Add(new TextBlock { Text = isNew ? FeedText.AddTitle : FeedText.EditTitle, Style = S("Text.Serif"), FontSize = 17, Margin = new Thickness(0, 0, 0, 8) });
 
         // ── the address and Look ──
@@ -204,14 +204,13 @@ public static class FeedDialog
 
         // ── the buttons ──
         Feed? done = null;
-        var buttons = new DockPanel { Margin = new Thickness(0, 16, 0, 0), LastChildFill = false };
+        var buttons = Named(new DockPanel { Margin = new Thickness(22, 10, 22, 18), LastChildFill = false }, "FeedButtons");
         var ok = Named(new Button { Content = isNew ? FeedText.AddButton : FeedText.SaveButton, Style = S("Button.Primary"), MinWidth = 96 }, "FeedOk");
         var cancel = Named(new Button { Content = FeedText.Cancel, IsCancel = true, Style = S("Button.Secondary"), Margin = new Thickness(0, 0, 8, 0), MinWidth = 80 }, "FeedCancel");
         DockPanel.SetDock(ok, Dock.Right);
         DockPanel.SetDock(cancel, Dock.Right);
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
-        panel.Children.Add(buttons);
 
         ok.Click += (_, _) =>
         {
@@ -248,7 +247,16 @@ public static class FeedDialog
             w.Close();
         };
         w.Closed += (_, _) => looking?.Cancel();
-        w.Content = panel;
+        // A page may offer many feeds: the window never grows past the screen, its fields scroll, and the buttons stay
+        // in view under them.
+        w.MaxHeight = Math.Max(360, SystemParameters.WorkArea.Height - 40);
+        var scroll = Named(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Focusable = false }, "FeedScroll");
+        var root = new DockPanel();
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        root.Children.Add(buttons);
+        root.Children.Add(scroll);
+        w.Content = root;
         w.Loaded += (_, _) => { if (isNew) addressBox.Focus(); else nameBox.Focus(); };
         result = () => done;
         return w;

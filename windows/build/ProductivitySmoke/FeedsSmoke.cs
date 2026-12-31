@@ -244,6 +244,9 @@ internal static partial class Program
             var status = (TextBlock)add.FindName("FeedLookStatus");
             Assert(ok.Content as string == FeedText.AddButton && add.FindName("FeedLook") is Button { Content: FeedText.Look } && add.FindName("FeedCancel") is Button { IsCancel: true }
                 && add.FindName("FeedAddress") is TextBox { IsReadOnly: false }, "Add a feed has the address, Look, Cancel and Add feed");
+            Assert(add.FindName("FeedScroll") is ScrollViewer { Content: StackPanel } fields && add.FindName("FeedButtons") is DockPanel bar && !ReferenceEquals(bar.Parent, fields.Content)
+                && add.MaxHeight <= SystemParameters.WorkArea.Height && add.ActualHeight <= add.MaxHeight,
+                "Add a feed never grows past the screen: its fields scroll and its buttons stay under them");
             Press(ok);
             Assert(add.IsVisible && status.Visibility == Visibility.Visible && status.Text == FeedText.LookFirst && addResult() == null, "Add feed without looking first asks to press Look");
             ((TextBox)add.FindName("FeedAddress")).Text = "paper.example.test";

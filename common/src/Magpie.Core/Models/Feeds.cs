@@ -54,5 +54,7 @@ public sealed class FeedQuery
     public bool PinnedOnly { get; set; }
     public bool UnreadOnly { get; set; }
     public string? Search { get; set; }
+    /// <summary>Only these items (null = no such limit): "does this one item belong in the list as asked for?"</summary>
+    public IReadOnlyCollection<long>? OnlyIds { get; set; }
     public int Limit { get; set; } = 500;
 }

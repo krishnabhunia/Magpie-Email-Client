@@ -67,6 +67,11 @@ public sealed partial class FeedReaderViewModel : ObservableObject
     public bool NoItem => Row == null;
     /// <summary><see cref="FeedPage.Stamp"/> of the item the page was built from.</summary>
     private string _shown = "";
+    private bool _shownPictures;
+
+    /// <summary>Do this item's pictures show now: allowed this once, or by the feed, Settings or the rule for emails.</summary>
+    private bool PicturesNow(FeedRow row) =>
+        _picturesOnce || FeedPage.ShowsPictures(FeedBook.Find(_e.Config.Feeds, row.Feed.Id) ?? row.Feed, _e.Config.Feeds, _e.Config.RemoteImages);
 
     public void Show(FeedRow? row)
     {
@@ -79,8 +84,9 @@ public sealed partial class FeedReaderViewModel : ObservableObject
         CanOpen = row.HasLink;
         if (same && Page.Length > 0)
         {
-            // The list was read again: the open page stays as it is, unless the site changed the article meanwhile.
-            if (_e.Feeds.Item(row.Id) is { } now && FeedPage.Stamp(now) != _shown) Render();
+            // The list was read again: the open page stays as it is, unless the site changed the article meanwhile
+            // or the choice for pictures (the feed's, or the one in Settings) is another one now.
+            if (_e.Feeds.Item(row.Id) is { } now && FeedPage.Stamp(now) != _shown || PicturesNow(row) != _shownPictures) Render();
             return;
         }
         _picturesOnce = false;
@@ -110,8 +116,8 @@ public sealed partial class FeedReaderViewModel : ObservableObject
         if (Row is not { } row) return;
         var item = _e.Feeds.Item(row.Id) ?? row.Item;
         _shown = FeedPage.Stamp(item);
-        var feed = FeedBook.Find(_e.Config.Feeds, row.Feed.Id) ?? row.Feed;
-        var pictures = _picturesOnce || FeedPage.ShowsPictures(feed, _e.Config.Feeds, _e.Config.RemoteImages);
+        var pictures = PicturesNow(row);
+        _shownPictures = pictures;
         var page = FeedPage.Build(item, pictures, Icons.Dark);
         PicturesHidden = !pictures && page.HiddenPictures > 0;
         Page = page.Html;
@@ -363,8 +369,10 @@ public partial class MainViewModel
         FeedHasMore = items.Count > _feedLimit;
         if (FeedHasMore) items.RemoveRange(_feedLimit, items.Count - _feedLimit);
         var keep = FeedSelected?.Id;
-        // The open item stays in an "Unread" list after opening marked it read.
-        if (keep is { } open && UnreadOnly && items.All(i => i.Id != open) && _e.Feeds.Item(open) is { } still && feeds.ContainsKey(still.FeedId))
+        // The open item stays in an "Unread" list after opening marked it read — when it is otherwise in this list
+        // (a search that does not find it still leaves it out).
+        if (keep is { } open && UnreadOnly && items.All(i => i.Id != open) && _e.Feeds.Item(open) is { } still && feeds.ContainsKey(still.FeedId)
+            && _e.Feeds.Items(new FeedQuery { FeedIds = feeds.Keys.ToList(), Search = search, OnlyIds = new[] { open } }).Count == 1)
         {
             var at = items.FindIndex(i => i.When < still.When);
             items.Insert(at < 0 ? items.Count : at, still);
@@ -405,7 +413,8 @@ public partial class MainViewModel
         if (PinnedFeedHasMore) items.RemoveRange(_pinnedFeedLimit, items.Count - _pinnedFeedLimit);
         var keep = FeedSelected?.Id;
         // The open item stays in an "Unread" list after opening marked it read (as in a feed's own list).
-        if (keep is { } open && UnreadOnly && items.All(i => i.Id != open) && _e.Feeds.Item(open) is { IsPinned: true } still && feeds.ContainsKey(still.FeedId))
+        if (keep is { } open && UnreadOnly && items.All(i => i.Id != open) && _e.Feeds.Item(open) is { IsPinned: true } still && feeds.ContainsKey(still.FeedId)
+            && _e.Feeds.Items(new FeedQuery { FeedIds = feeds.Keys.ToList(), PinnedOnly = true, Search = search, OnlyIds = new[] { open } }).Count == 1)
         {
             var at = items.FindIndex(i => i.When < still.When);
             items.Insert(at < 0 ? items.Count : at, still);

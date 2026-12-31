@@ -263,7 +263,7 @@ public static class FeedParser
                 Guid = Text(e.Element(ns + "id")),
                 Title = AtomText(e.Element(ns + "title")),
                 Link = AtomLink(e, ns, "alternate", baseUri),
-                Html = content != null && AtomHtml(content).Length > 0 ? AtomHtml(content) : AtomHtml(summary),
+                Html = AtomHasText(content) ? AtomHtml(content) : AtomHtml(summary),
                 Published = Date(Text(e.Element(ns + "published"))) ?? Date(Text(e.Element(ns + "updated"))),
                 Section = First((string?)e.Element(ns + "category")?.Attribute("label") ?? "", (string?)e.Element(ns + "category")?.Attribute("term") ?? "",
                     Text(e.Element(ns + "author")?.Element(ns + "name"))),
@@ -317,6 +317,11 @@ public static class FeedParser
     }
 
     /// <summary>The text of an entry as HTML: escaped HTML is taken as it is, XHTML is written out, plain text is escaped.</summary>
+    /// <summary>True when an entry's content holds text of its own. Content that only points elsewhere
+    /// (src="…", a picture or a film) or is empty has none: the summary is the entry's text then.</summary>
+    private static bool AtomHasText(XElement? content) =>
+        content != null && content.Attribute("src") == null && (content.HasElements || !string.IsNullOrWhiteSpace(content.Value));
+
     private static string AtomHtml(XElement? e)
     {
         if (e == null) return "";

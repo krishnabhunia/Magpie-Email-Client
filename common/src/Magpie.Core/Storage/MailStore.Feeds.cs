@@ -121,7 +121,7 @@ public sealed partial class MailStore
     public List<FeedItem> ListFeedItems(FeedQuery q)
     {
         var list = new List<FeedItem>();
-        if (q.FeedIds is { Count: 0 }) return list;
+        if (q.FeedIds is { Count: 0 } || q.OnlyIds is { Count: 0 }) return list;
         using var c = Open();
         using var cmd = c.CreateCommand();
         var sql = new StringBuilder($"SELECT {FeedListColumns} FROM feed_items WHERE removed=0");
@@ -131,6 +131,7 @@ public sealed partial class MailStore
         var fts = asked?.FtsExpression();
         var filters = asked is { } a && (a.Pinned || a.Unread || a.HasAttachment);
         if (asked != null && fts == null && !filters) return list;
+        if (q.OnlyIds != null) sql.Append(" AND id IN (").Append(string.Join(",", q.OnlyIds.Distinct())).Append(')');
         if (q.PinnedOnly || asked?.Pinned == true) sql.Append(" AND pinned=1");
         if (q.UnreadOnly || asked?.Unread == true) sql.Append(" AND is_read=0");
         if (asked?.HasAttachment == true) sql.Append(" AND files NOT IN ('','[]')");

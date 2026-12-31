@@ -1033,4 +1033,53 @@ public class Release2900Tests
         item.Files.Add(new FeedFile { Url = "https://x.example.com/rates.pdf", Type = "application/pdf", Length = 9 });
         Assert.NotEqual(withLink, FeedPage.Stamp(item));
     }
+
+    [Fact]
+    public void An_atom_entry_whose_content_is_elsewhere_or_empty_uses_its_summary()
+    {
+        const string text = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>Photos</title>
+              <entry><id>p1</id><title>Harbour at dawn</title><updated>2026-12-29T09:15:00Z</updated>
+                <summary>Cranes against the first light.</summary>
+                <content type="image/jpeg" src="https://example.org/photo.jpg"/></entry>
+              <entry><id>p2</id><title>Empty content</title><updated>2026-12-28T09:15:00Z</updated>
+                <summary type="html">&lt;p&gt;Only the summary has words.&lt;/p&gt;</summary>
+                <content type="html">   </content></entry>
+              <entry><id>p3</id><title>Both</title><updated>2026-12-27T09:15:00Z</updated>
+                <summary>Short.</summary>
+                <content type="html">&lt;p&gt;The whole text.&lt;/p&gt;</content></entry>
+              <entry><id>p4</id><title>Neither</title><updated>2026-12-26T09:15:00Z</updated></entry>
+            </feed>
+            """;
+        var feed = FeedParser.Parse(text, "https://example.org/atom.xml");
+        Assert.Contains("Cranes against the first light.", feed.Items[0].Html);
+        Assert.Contains("Only the summary has words.", feed.Items[1].Html);
+        Assert.Contains("The whole text.", feed.Items[2].Html);
+        Assert.DoesNotContain("Short.", feed.Items[2].Html);
+        Assert.Equal("", Magpie.Core.Mail.MimeText.HtmlToText(feed.Items[3].Html).Trim());
+    }
+
+    [Fact]
+    public void A_list_can_be_asked_whether_one_item_belongs_in_it()
+    {
+        using var dir = new TempDir();
+        var store = new MailStore(dir.File("mail.db"));
+        store.AddFeedItems("f1", new[] { Entry("a", "Harbour traffic", Now.AddHours(-5)), Entry("b", "Garden notes", Now.AddHours(-1)) }, Now, 30);
+        var ids = store.ListFeedItems(new FeedQuery()).ToDictionary(i => i.Title, i => i.Id);
+        var harbour = new[] { ids["Harbour traffic"] };
+        store.SetFeedItemsRead(harbour, true);                   // it was opened in an Unread list
+
+        // Read now, so an Unread list leaves it out; the list keeps it open only while it is otherwise in the list.
+        Assert.DoesNotContain(store.ListFeedItems(new FeedQuery { UnreadOnly = true }), i => i.Id == harbour[0]);
+        Assert.Single(store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, OnlyIds = harbour }));
+        Assert.Single(store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, OnlyIds = harbour, Search = "harbour" }));
+        Assert.Empty(store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, OnlyIds = harbour, Search = "garden" }));      // a search that does not find it
+        Assert.Empty(store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, OnlyIds = harbour, Search = "is:pinned" }));   // nor a filter it does not pass
+        Assert.Empty(store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, OnlyIds = harbour, PinnedOnly = true }));
+        Assert.Empty(store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f2" }, OnlyIds = harbour }));
+        Assert.Empty(store.ListFeedItems(new FeedQuery { OnlyIds = Array.Empty<long>() }));
+        Assert.Equal(2, store.ListFeedItems(new FeedQuery { OnlyIds = ids.Values.ToList() }).Count);
+    }
 }
