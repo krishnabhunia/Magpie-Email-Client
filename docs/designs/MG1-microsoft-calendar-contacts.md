@@ -43,7 +43,7 @@ There is no row for item 61 in `docs/ROADMAP-1.2.0.md` on this branch (see secti
 ## 3. What Magpie has today
 
 All of this was read in the code of release 27.1.0 on 26 Dec 2026. Nothing was run.
-The 41 files that changed up to 28.0.0 were looked at again on 31 Dec 2026: in the files this design leans on (among them `Auth/OAuth.cs`, `Views/CalendarView.xaml` and `Views/SettingsWindow.xaml`) only the look changed, the new colours of 28.0.0. Every row below still holds, and the four questions and the behaviour are unchanged. Two lines were added: a build note for the colour checks of 28.0.0 (section 10) and a line about the pictures (section 9).
+The 41 files that changed up to 28.0.0 were looked at again on 31 Dec 2026: in the program files this design leans on (among them `Auth/OAuth.cs`, `Views/CalendarView.xaml` and `Views/SettingsWindow.xaml`) only the look changed, the new colours of 28.0.0. The roadmap, the feature list and the changelog gained lines about other things; the rows and dates this design cites are as they were. Every row below still holds, and the four questions and the behaviour are unchanged. Two lines were added: a build note for the colour checks of 28.0.0 (section 10) and a line about the pictures (section 9). A second check the same day made row 3 of "Not verified" in section 9 say what question 4 takes for granted about the publisher.
 
 | SrNo. | Thing | Where in the code | Since |
 |---|---|---|---|
@@ -198,7 +198,7 @@ Both go into `AppSettings` (with `Normalise()`), into `SettingsChanges.Snapshot(
 |---|---|---|
 | 1 | Nothing was run. There is no .NET SDK here and nobody can run the Windows or the Mac app in this session | Every behaviour in section 5 is a plan |
 | 2 | No request was made to Microsoft. Everything about Microsoft is from its documentation pages, read on 26 Dec 2026 | Real accounts often behave differently, most of all personal ones |
-| 3 | Your Entra app registration: which permissions it lists, which account types it allows, whether it was registered with a work account | Decides whether Connect works at all, and whether option 4-C is open to you |
+| 3 | Your Entra app registration: which permissions it lists, which account types it allows, whether it was registered with a work account, and whether its publisher is verified. Question 4 takes it that it is not: nothing in the repository says it is, and nobody here could look | Decides whether Connect works at all, and whether option 4-C is open to you. If the publisher is verified already, 4-C is done and the default block behind question 4 does not apply |
 | 4 | Whether the OneDrive sign-in (16.0.0) has been tried with a real Microsoft account | MG1 copies its pattern |
 | 5 | The Google calendar and contacts on Windows (roadmap rows 7 and 9: "not yet tried on Windows") | MG1 changes `CalendarService` and `ContactsService`; a fault there would show for Google too |
 | 6 | All-day events and time zones; the biggest page Microsoft gives for a calendar view; whether a contact or event change can be refused when Microsoft's copy is newer | Decided while building, with a real account |
