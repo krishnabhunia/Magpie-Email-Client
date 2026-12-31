@@ -143,7 +143,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
       <li>Issue #197</li>
     </ul>
     <h1>Magpie for Mac: what is still Windows only, and the order it comes over</h1>
-    <p>Seventeen things Magpie does on Windows and not on the Mac — checked against the code of 27.1.0, sized, and put into batches. You pick the order and what stays out. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: no line, size, batch or recommendation changed; a few numbers were corrected.</p>
+    <p>Seventeen things Magpie does on Windows and not on the Mac — checked against the code of 27.1.0, sized, and put into batches. You pick the order and what stays out. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: no line, size, batch or recommendation changed; a few numbers and statements were corrected, and one doubt was added.</p>
     <div class="state">
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Waiting for your answer. Nothing is built.
@@ -354,7 +354,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
 
   <h3>Why this order</h3>
   <ul class="plain">
-    <li><strong>Batch 0 before anything.</strong> Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) and the new colours (28.0.0) have never been tried on a Mac.</li>
+    <li><strong>Batch 0 before anything.</strong> Nothing shows a run on a Mac after the test build of 8.0.0: the Info window (18.0.0), Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) and the new colours (28.0.0) are all untried.</li>
     <li><strong>Batch 1 next.</strong> It is cheap, and it shows that a Mac-only release goes through cleanly.</li>
     <li><strong>Batch 2 brings the places.</strong> After it, many lines are one more line in a menu.</li>
     <li><strong>Rules before backup and accounts copy.</strong> Rules already run inside the Mac app, with nothing set up. Once settings can come over from Windows, rules made there would act on the Mac — so the Mac needs its Rules page first.</li>
@@ -381,7 +381,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
           <tr><td>11</td><td>File → Save Email As… (⌘S), as an email file and as text</td><td>Both files are written and open</td></tr>
           <tr><td>12</td><td>Settings → Right-click → tick "Show “Send with Magpie” in Finder"; in Finder right-click a file → Quick Actions</td><td>A new message opens with the file</td></tr>
           <tr><td>13</td><td>Settings: all five tabs; ⓘ (or F1, ⌘I); switch the Mac between light and dark</td><td>Each opens; Magpie follows the Mac's look, in the new colours of 28.0.0 (indigo on a soft grey desk). Say if any word is hard to read, in light or in dark</td></tr>
-          <tr><td>14</td><td>Point at an address in an open email, and wait</td><td>Say what shows: hover cards are half wired today</td></tr>
+          <tr><td>14</td><td>Point at an address in an open email, and wait. Then press <strong>Security…</strong> on that email</td><td>Say what shows for each: hover cards are half wired today; Security… is expected to do nothing (doubt 14)</td></tr>
         </tbody>
       </table>
     </div>
@@ -493,7 +493,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
     <table>
       <thead><tr><th>SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td><strong>Who has run the Mac app, and when?</strong></td><td>The files say "nobody". Five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing after 8.0.0 was tried. Only you know who has a Mac</td></tr>
+        <tr><td>1</td><td><strong>Who has run the Mac app, and when?</strong></td><td>The files say "nobody". Five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing shows a run after 8.0.0. Only you know who has a Mac</td></tr>
         <tr><td>2</td><td><strong>Every size is read off line counts</strong></td><td>In 23.0.0 to 27.0.0 a Mac twin came out about as long as its Windows file; a dialog about half. A first real run may change sizes and the order</td></tr>
         <tr><td>3</td><td><strong>The Mac tests cannot stop a release</strong></td><td>In the build they are advisory, with a 10-minute limit since they hung on 12 and 13 Dec 2026</td></tr>
         <tr><td>4</td><td><strong>Every Mac batch is also a Windows release</strong></td><td>One version number for all. Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Does a Mac-only catch-up release count as New (x) or as Changed (y)? The batches above are marked by the version rule as it reads today. Recommended: Changed (y) — the feature is already in Magpie and only reaches one more platform; the rule does not say, so it is your call. Not on the picks line: answer in words</td></tr>
@@ -506,6 +506,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
         <tr><td>11</td><td><strong>Who is the Mac app for?</strong></td><td>For you alone to try: 2-C is the honest size. For daily use by others: 2-B</td></tr>
         <tr><td>12</td><td><strong>Mac keys</strong></td><td>Windows uses single letters (S, E). The Mac uses the menu bar. Each batch's design picks keys that do not clash</td></tr>
         <tr><td>13</td><td><strong>The Details card on the Mac</strong></td><td>Listed as there, but its copy buttons were never tried on a Mac (check 4 of batch 0)</td></tr>
+        <tr><td>14</td><td><strong>A button on the Mac that does nothing</strong></td><td>Every open email shows Security… beside Reply, Reply all and Forward: the button is part of the shared page. The Mac does not answer it, so pressing it does nothing there. Signed and encrypted mail is among the 26 of question 3. Read in the code, not tried</td></tr>
       </tbody>
     </table>
   </div>

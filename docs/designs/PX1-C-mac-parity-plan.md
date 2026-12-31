@@ -4,7 +4,7 @@
 
 Canvas: [open the canvas](https://claude.ai/artifact/P6FJwpSNPQTzf2ciMruofM) (yours alone until you share it) · the same page as a file: `docs/designs/PX1-C-mac-parity-plan.html`
 
-This is a plan, not a feature design. It checks the 17 lines of issue #197 against the code of `main` (release 27.1.0), gives each line a size, and offers orders. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: the new colours of 28.0.0 are on the Mac too and add no line to the plan; the feature list's row count (70), the version of the first run (28.0.0), two line counts and the count of versions whose Mac work is untried (six) were corrected. No line, size, batch or recommendation changed. What rests on files that did not change stands as checked against 27.1.0.
+This is a plan, not a feature design. It checks the 17 lines of issue #197 against the code of `main` (release 27.1.0), gives each line a size, and offers orders. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: the new colours of 28.0.0 are on the Mac too and add no line to the plan; the feature list's row count (70), the version of the first run (28.0.0), two line counts and the list of Mac work that is untried were corrected. A second check the same day corrected what the commits of 10 Oct 2026 say about Gmail, added the Mac work from before 23.0.0 to what is untried, and added doubt 14. No line, size, batch or recommendation changed. What rests on files that did not change stands as checked against 27.1.0.
 
 Read this first:
 
@@ -85,7 +85,7 @@ A line of the issue that is really several things is split (7a, 7b …). "Core" 
 | 7 | 14 | .eml or text only | True. Web page is one more choice; PDF is the open question |
 | 8 | 16 | One line | Two things with nothing in common: the sidebar, and settings that travel |
 | 9 | 17 | Three things | The cloud sign-in window has no use on the Mac; the details page also lacks the download choice |
-| 10 | State | "Nobody has run the Mac app yet." | Five commits of 10 Oct 2026 say "on a real Mac" (`6746ba3`, `d699c1a`, `ab70a02`, `8c81014`, `57c90ba`), and so do comments in `Program.cs`, `Services/MacMenus.cs` and `MenuKeyTests.cs`. A test build of 8.0.0 was run on a Mac that day, and a Gmail account was added on it. I found no sign of a run after that: Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) and the new colours (28.0.0) are untried |
+| 10 | State | "Nobody has run the Mac app yet." | Five commits of 10 Oct 2026 say "on a real Mac" (`6746ba3`, `d699c1a`, `ab70a02`, `8c81014`, `57c90ba`), and so do comments in `Program.cs`, `Services/MacMenus.cs` and `MenuKeyTests.cs`. A test build of 8.0.0 was run on a Mac that day. Adding a Gmail account failed on that first run (`6746ba3`); the repair is in 8.0.0, and nothing records whether the account went in afterwards. I found no sign of a run after that, so everything the Mac app got since is untried, including a sign-in change (12.0.0), two repairs to the compose window (15.0.0), a Send as list in it, hidden until an account has a second sender address (16.1.0; the Mac cannot add one, so row 47 stays "Not yet"), the Info window (18.0.0), a repair to the updater (18.2.1), Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) and the new colours (28.0.0) |
 
 ### Places the Mac lacks, which the lines lean on
 
@@ -109,7 +109,7 @@ The batches are the ones of section 5.
 |---|---|---|---|---|
 | **A** Most used first | Start building with the daily tools: snooze, set aside, reminders, tags → rules, auto-delete, Gatekeeper → contacts → the reader's cards → the email window → AI → calendar → the small lines and the rest | A Mac user gets what is used every day soonest | The first batch is a big one, on an app nobody has looked at since October. Its design is the hardest (it needs the missing places) | Second choice |
 | **B** Cheapest first | Start with everything Core already does: the small lines → labels and backup → the reader's cards → snooze … → the large ones last | Quick progress, little risk per release | The first three releases bring nothing a user misses most. Every release is also an update for Windows with nothing new in it | No. Its first batch is kept as batch 1 of C |
-| **C** A first run on a real Mac, then the small lines, then the most used | Batch 0 is a check, not code: someone opens Magpie 28.0.0 on an Apple Silicon Mac and goes down a list of 14 checks. What it finds is fixed. Then batch 1 (the small lines), then the large batches, most used first, in the order of section 5. That order is not quite A's: the reader's cards come before contacts, and the sidebar batch before AI | The Mac work of six versions (23.0.0 to 28.0.0) has never been tried. Finding that out before ten more batches stand on it costs an hour, not a release. The small batch then tests the road | Needs a person with a Mac. Nothing new is built for the Mac until the report is back (designs can still be shown meanwhile) | **Recommended** |
+| **C** A first run on a real Mac, then the small lines, then the most used | Batch 0 is a check, not code: someone opens Magpie 28.0.0 on an Apple Silicon Mac and goes down a list of 14 checks. What it finds is fixed. Then batch 1 (the small lines), then the large batches, most used first, in the order of section 5. That order is not quite A's: the reader's cards come before contacts, and the sidebar batch before AI | Nothing shows a run of the Mac app after the test build of 8.0.0: the Mac work of six versions (23.0.0 to 28.0.0) is untried, and so are the smaller changes before them, 12.0.0 to 18.2.1 (the Info window among them). Finding that out before ten more batches stand on it costs an hour, not a release. The small batch then tests the road | Needs a person with a Mac. Nothing new is built for the Mac until the report is back (designs can still be shown meanwhile) | **Recommended** |
 
 ### Question 2 — lines you do not want on the Mac
 
@@ -182,7 +182,7 @@ Install as `macOS/README.md` says (steps 1–3). If anything fails: the log is `
 | 11 | File → Save Email As… (⌘S), as an email file and as text | Both files are written and open |
 | 12 | Settings → Right-click → tick "Show “Send with Magpie” in Finder"; then in Finder right-click a file → Quick Actions → one of the "Send with Magpie — …" lines | A new message opens with the file |
 | 13 | Settings: open all five tabs; ⓘ (or F1, ⌘I); switch the Mac between light and dark | Each opens; Magpie follows the Mac's look, in the new colours of 28.0.0 (indigo on a soft grey desk). Say if any word is hard to read, in light or in dark |
-| 14 | Point at an address in an open email, and wait | Tell what shows: this is line 5, half wired today |
+| 14 | Point at an address in an open email, and wait. Then press **Security…** on that email | Tell what shows for each: the card is line 5, half wired today; Security… is expected to do nothing (doubt 14) |
 
 ## 6. Connections (CN1)
 
@@ -243,7 +243,7 @@ Two things a Mac Settings design has to settle, in batch 3 at the latest:
 
 | SrNo. | Doubt | What it means |
 |---|---|---|
-| 1 | Who has run the Mac app, and when? | The files say "nobody"; five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing after 8.0.0 was tried. Only you know who has a Mac |
+| 1 | Who has run the Mac app, and when? | The files say "nobody"; five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing shows a run after 8.0.0. Only you know who has a Mac |
 | 2 | Every size is read off line counts | In 23.0.0 to 27.0.0 a Mac twin of a view model came out about as long as the Windows file (`ComposeGroups.cs` 312 lines against 326, `AddAccountSignIn.cs` 285 against 313); a Mac dialog about half (`GroupDialog.cs` 135 against 281). So a line costs about what it cost on Windows, less the design. A first real run may change sizes and the order |
 | 3 | The Mac tests cannot stop a release | In the `macos` job they are advisory (`continue-on-error: true`), with a 10-minute limit since they hung on 12 and 13 Dec 2026. A red Mac test does not hold a merge |
 | 4 | Every Mac batch is also a Windows release | One version number for all platforms (VB1, one pipeline). Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Does a Mac-only catch-up release count as New (x) or as Changed (y)? Section 5 marks the batches by rule VB1 as it reads today: New for a whole feature, Changed for batch 1. Recommended: Changed (y) — the feature is already in Magpie and only reaches one more platform; rule VB1 does not say, so it is your call. The scripts take either: `common/scripts/release_prep.py` reads the kind from the heading in `CHANGELOG.md`, and `common/scripts/features_check.py` asks only that a release with a `### New` line changes `docs/FEATURES.md` (setting a Mac cell to Yes does). I found no earlier release in `CHANGELOG.md` that only brought a Windows feature to the Mac, so there is nothing to copy. This question is not on the picks line: answer in words |
@@ -256,7 +256,8 @@ Two things a Mac Settings design has to settle, in batch 3 at the latest:
 | 11 | Who is the Mac app for? | If it is for you alone to try, option 2-C (a lighter Mac) is the honest size. If people will use it daily, 2-B |
 | 12 | Mac keys | Windows uses single letters (S snooze, E archive). The Mac uses the menu bar (⌃⌘A archive, ⇧⌘N is Get New Mail). Each batch's design has to pick keys that do not clash |
 | 13 | The Details card on the Mac | `docs/FEATURES.md` row 52 says Yes. It is drawn by Core's page, so it should open, but its copy buttons were never tried on a Mac (check 4 of batch 0). On Windows the app also puts the text on the clipboard itself when the page asks (`rdcopy`); the Mac app does not answer that message, so on the Mac a copy rests on the page's own copy call alone |
-| 14 | Memory | No stored note was used for this plan: this session's memory had none |
+| 14 | A button on the Mac that does nothing | Every open email shows **Security…** beside Reply, Reply all and Forward: the button is part of the shared page (`Mail/HtmlRenderer.cs`, in every release since 16.1.0). The Mac does not answer it (`ReaderViewModel.OnPageMessage` has no line for it), so pressing it does nothing there. The roadmap says the same in its section on queue item 64 (signing and encryption). Signed and encrypted mail is row 45, among the 26 of question 3; taking the button off the Mac's page would be a small repair of its own. Read in the code, not tried |
+| 15 | Memory | No stored note was used for this plan: this session's memory had none |
 
 ## 10. Build notes
 
