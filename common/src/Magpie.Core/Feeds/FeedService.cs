@@ -197,7 +197,8 @@ public sealed class FeedService
                     _store.CleanFeedItems(f.Id, f.KeepDays, now, UndoWait);
                 }
                 total += added;
-                if (added > 0 && f.Notify && !first) NewItems?.Invoke(f, added);
+                // No alert while the Feeds section is hidden: its click would have no feed list to open.
+                if (added > 0 && f.Notify && !first && Book.ShowInSidebar) NewItems?.Invoke(f, added);
             }
             changed = true;
             return total;

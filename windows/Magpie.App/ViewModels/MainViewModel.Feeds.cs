@@ -423,6 +423,9 @@ public partial class MainViewModel
             return;
         }
         Selected = null;   // an email and a feed item are never open together
+        // The list may already have let go of an email whose reader stayed open (an Unread list after opening marked
+        // it read): close that reader too, so nothing can act on an email that is no longer on the screen.
+        if (Reader.HasThread) Reader.Clear();
         FeedReader.Show(value);
         OnFeedReaderShownChanged();
         if (value.IsUnread && _e.Config.MarkReadOnOpen)

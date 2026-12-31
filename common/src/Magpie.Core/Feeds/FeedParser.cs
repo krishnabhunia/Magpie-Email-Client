@@ -81,6 +81,20 @@ public static class FeedParser
     private static readonly XNamespace Sy = "http://purl.org/rss/1.0/modules/syndication/";
     private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
 
+    /// <summary>The longest identifier kept for an item.</summary>
+    public const int MaxIdChars = 400;
+
+    /// <summary>
+    /// An item's identifier as it is kept. A very long one (often a whole address) is shortened to its start and a
+    /// fingerprint of all of it, so two long identifiers that begin alike stay two items.
+    /// </summary>
+    internal static string ShortId(string id)
+    {
+        if (id.Length <= MaxIdChars) return id;
+        var print = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id)));
+        return id[..(MaxIdChars - print.Length - 1)] + "#" + print;
+    }
+
     /// <summary>True when the text looks like a feed rather than a web page.</summary>
     public static bool LooksLikeFeed(string text)
     {
@@ -112,7 +126,7 @@ public static class FeedParser
             if (i.Title.Length == 0) i.Title = FeedText.NoTitle;
             i.Guid = i.Guid.Trim();
             if (i.Guid.Length == 0) i.Guid = i.Link.Length > 0 ? i.Link : "t:" + i.Title + "|" + i.Published?.ToUnixTimeSeconds();
-            if (i.Guid.Length > 400) i.Guid = i.Guid[..400];
+            i.Guid = ShortId(i.Guid);
             foreach (var f in i.Files) f.Url = Whole(f.Url, baseUri);
             i.Files = i.Files.Where(f => FeedBook.IsWebAddress(f.Url)).ToList();
             if (seen.Add(i.Guid)) items.Add(i);   // a feed that lists one item twice: the first stands

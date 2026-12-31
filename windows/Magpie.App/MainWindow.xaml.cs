@@ -679,7 +679,7 @@ public partial class MainWindow : Window, IReaderHost
         if (_vm.IsFeedView || _vm.FeedSelected != null)
         {
             if (OnFeedKey(e)) { e.Handled = true; return; }
-            if (_vm.IsFeedView) return;
+            return;   // no mail key acts while a feed view, or a feed item, is what is open
         }
         // Sidebar headings and accounts (design Q2): ← closes, → opens the focused one.
         if (e.Key is Key.Left or Key.Right && Keyboard.FocusedElement is ToggleButton section && section.Style is { } st

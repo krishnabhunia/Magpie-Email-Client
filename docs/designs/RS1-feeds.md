@@ -420,12 +420,12 @@ Each is what section 8.3 called "my reading", or a point neither the canvas nor 
 | 10 | Remove | The item leaves the list at once and the Undo strip offers Undo; Magpie can bring it back for 2 minutes, after that it is gone for good (doubt 10) |
 | 11 | What comes in | On adding a feed: the items inside its keep limit, all unread. An item older than the limit never comes in. An item with no date counts from the day Magpie first saw it (doubt 11) |
 | 12 | Share by email | From the first account, changeable in the window. With no account the button is off and says why (doubt 12) |
-| 13 | Alerts | Only for a feed with "Tell me about new items", only while Settings → Notifications → new-mail notification is on, not while the main window is in front; one alert per feed and check; a click opens that feed (doubt 13) |
+| 13 | Alerts | Only for a feed with "Tell me about new items", only while Settings → Notifications → new-mail notification is on, not while the main window is in front; not while the Feeds section is hidden (a click would have no feed list to open); one alert per feed and check; a click opens that feed (doubt 13) |
 | 14 | F5 and "Check now" | F5 checks mail and feeds. A check asked by hand still never beats the pace a feed names for itself, nor a wait a site asked for (doubt 14) |
 | 15 | A feed's own pace | Followed up to once a day; a feed that asks for less often than that is still checked once a day |
 | 16 | No connection | A round in which Magpie is offline, or in which two or more feeds were tried and none could be reached, is skipped and leaves no mark on any feed |
 | 17 | Edit feed | The address cannot be changed there; remove the feed and add it again |
-| 18 | "Show Feeds in the sidebar" off | Hides the section and closes an open feed. Feeds are still checked, and pinned feed items stay under Pinned |
+| 18 | "Show Feeds in the sidebar" off | Hides the section and closes an open feed. Feeds are still checked, without alerts, and pinned feed items stay under Pinned |
 | 19 | Settings → Feeds and Apply | The four choices wait for Apply. "Your feeds" (add, edit, remove, reorder, bring in) acts at once, as the sidebar's menus do. "Check new feeds every" and "Keep items for" are what a new feed starts with; each feed keeps its own |
 | 20 | The taskbar count | Left out (answer "a"): no switch, no count |
 | 21 | Settings → Keyboard shortcuts | B, and the feed meaning of F, Delete and F5, are listed (doubt 15) |
@@ -433,12 +433,14 @@ Each is what section 8.3 called "my reading", or a point neither the canvas nor 
 | 23 | The search box in a feed view | Searches the open feed or folder. The Pinned and Attachments buttons under the box work on feed items too (`is:pinned`, `has:attachment`, also `is:unread`), with or without words. "Save view…" still saves a view of emails |
 | 24 | A feed removed or changed while it is being checked | The answer that was on its way brings nothing back for a removed feed; for a changed one, the feed as it is now decides how long items are kept and whether an alert is wanted |
 | 25 | An Atom feed's own base address | A feed that says where its short addresses start (xml:base, on the feed or on one entry) is followed, as long as that start is a web address; a feed whose first tag has a prefix (`<atom:feed>`) is read too |
+| 26 | A feed item open under Pinned | While a feed item is open, no mail key (R, A, E, S, L and the rest) acts, and the email reader behind it is closed, so nothing can act on an email that is not on the screen |
+| 27 | A very long identifier of an item | Kept as its first part and a fingerprint of all of it (400 characters at most), so two long addresses that begin alike stay two items |
 
 ### 9.4 Not verified
 
 - Nobody has run this build. The Windows app cannot be run in the cloud session it was written in; what was checked is the build (0 warnings), the static XAML check, the missing-assembly check, the Core tests and — on the Windows runner of CI — the on-screen check `FeedsSmoke.cs`.
 - No real feed was fetched from the internet. The tests read sample feeds written by hand (well-formed and damaged ones). Feeds in the wild are often slightly broken; the first real ones Krishna adds are the real test.
 - Whether B, F, J and K reach the window while the cursor is inside the article (the canvas's own open point) is still open: the keys are handled by the main window, and a click inside the article moves the keyboard into the web view. It needs a try on Windows.
-- Rows 22 to 25 of 9.3, and that the Add a feed window drops a look when the address is changed, came from the automated review of the first build (31 Dec 2026). The shared-code parts have tests; "Show older items" showing under a list of more than 500 items, and an open pinned item staying open in an Unread list, were not tried on a screen.
+- Rows 22 to 27 of 9.3, the rule "no alert while the section is hidden", and that the Add a feed window drops a look when the address is changed, came from the automated review of the first build (31 Dec 2026). The shared-code parts have tests; "Show older items" showing under a list of more than 500 items, and an open pinned item staying open in an Unread list, were not tried on a screen.
 - The settings backup holds the list of feeds because the list is part of the settings file; that was not tried on its own.
 - No Mac UI. The reading and keeping part is in the shared code.

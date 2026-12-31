@@ -937,4 +937,61 @@ public class Release2900Tests
         Assert.Equal("Show older items", FeedText.ShowOlder);
         Assert.True(FeedText.PageSize >= 100 && FeedText.PinnedPageSize >= 50);
     }
+
+    [Fact]
+    public void Two_very_long_identifiers_that_begin_alike_stay_two_items()
+    {
+        var start = "https://long.example.org/" + new string('a', 420);
+        var text = $"""
+            <?xml version="1.0"?>
+            <rss version="2.0"><channel><title>Long</title><link>https://long.example.org/</link>
+              <item><title>First</title><link>{start}/one</link></item>
+              <item><title>Second</title><link>{start}/two</link></item>
+              <item><title>Short</title><guid>s-1</guid></item>
+            </channel></rss>
+            """;
+        var feed = FeedParser.Parse(text, "https://long.example.org/feed.xml");
+        Assert.Equal(new[] { "First", "Second", "Short" }, feed.Items.Select(i => i.Title));
+        Assert.Equal(3, feed.Items.Select(i => i.Guid).Distinct().Count());
+        Assert.All(feed.Items, i => Assert.True(i.Guid.Length <= FeedParser.MaxIdChars));
+        Assert.Equal("s-1", feed.Items[2].Guid);                                   // a short identifier is kept as it is
+        // The same feed read again gives the same identifiers: the items are known, not new.
+        Assert.Equal(feed.Items.Select(i => i.Guid), FeedParser.Parse(text, "https://long.example.org/feed.xml").Items.Select(i => i.Guid));
+
+        using var dir = new TempDir();
+        var store = new MailStore(dir.File("mail.db"));
+        Assert.Equal(3, store.AddFeedItems("f1", feed.Items, Now, 0));
+        Assert.Equal(0, store.AddFeedItems("f1", FeedParser.Parse(text, "https://long.example.org/feed.xml").Items, Now, 0));
+    }
+
+    [Fact]
+    public async Task No_alert_is_raised_while_the_Feeds_section_is_hidden()
+    {
+        using var dir = new TempDir();
+        var (service, store, book, site, clock) = NewService(dir);
+        const string url = "https://brief.example.org/feed.xml";
+        site.Pages[url] = req => Site.Feed(req, Rss2, "\"v1\"");
+        var feed = FeedBook.Add(book, FeedBook.NewFeed(book, url, "Morning Brief"), out _)!;
+        feed.Notify = true;
+        var alerts = new List<int>();
+        service.NewItems += (_, n) => alerts.Add(n);
+        await service.RunAsync();
+
+        string With(string title, string guid) => Rss2.Insert(Rss2.IndexOf("<item>", StringComparison.Ordinal),
+            $"<item><title>{title}</title><link>https://brief.example.org/{guid}</link><guid>{guid}</guid><pubDate>Thu, 31 Dec 2026 08:00:00 GMT</pubDate></item>");
+        // Hidden: the feed is still checked and its item comes in, but nothing is announced (a click would have nowhere to go).
+        book.ShowInSidebar = false;
+        site.Pages[url] = req => Site.Feed(req, With("Quiet one", "q-1"), "\"v2\"");
+        clock.Now = Now.AddMinutes(130);
+        Assert.Equal(1, await service.RunAsync());
+        Assert.Empty(alerts);
+        Assert.Contains(store.ListFeedItems(new FeedQuery()), i => i.Title == "Quiet one");
+
+        // Shown again: the next new item is announced.
+        book.ShowInSidebar = true;
+        site.Pages[url] = req => Site.Feed(req, With("Loud one", "l-1"), "\"v3\"");
+        clock.Now = Now.AddMinutes(260);
+        Assert.Equal(1, await service.RunAsync());
+        Assert.Equal(1, Assert.Single(alerts));
+    }
 }
