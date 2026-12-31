@@ -73,6 +73,7 @@ public sealed class FeedService
     {
         if (_stopped) throw new InvalidOperationException("Restart Magpie before checking feeds again.");
         if (_loop != null) return;
+        Tidy();
         _loop = Task.Run(async () =>
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
@@ -271,6 +272,16 @@ public sealed class FeedService
 
     /// <summary>After the list of feeds or its folders was changed (a rename, a move, a new order, a feed edited):
     /// saves it and drops what Magpie kept of feeds that are gone.</summary>
+    /// <summary>
+    /// Takes out what Magpie kept of feeds that are no longer in the list (their items, pinned ones too, and their
+    /// marks). Done at every start: after an older copy of the settings was restored, such items could be counted
+    /// under Pinned but never be seen. Returns nothing; a list that did not change loses nothing.
+    /// </summary>
+    public void Tidy()
+    {
+        lock (_bookLock) _store.DeleteFeedsExcept(Book.List.Select(f => f.Id).ToHashSet(StringComparer.Ordinal));
+    }
+
     public void Saved()
     {
         Book.Normalise();

@@ -435,12 +435,15 @@ Each is what section 8.3 called "my reading", or a point neither the canvas nor 
 | 25 | An Atom feed's own base address | A feed that says where its short addresses start (xml:base, on the feed or on one entry) is followed, as long as that start is a web address; a feed whose first tag has a prefix (`<atom:feed>`) is read too |
 | 26 | A feed item open under Pinned | While a feed item is open, no mail key (R, A, E, S, L and the rest) acts, and the email reader behind it is closed, so nothing can act on an email that is not on the screen |
 | 27 | A very long identifier of an item | Kept as its first part and a fingerprint of all of it (400 characters at most), so two long addresses that begin alike stay two items |
+| 28 | A feed view and the email reader | Opening a feed view closes the email reader behind it, and Ctrl+K offers no email action (archive, trash, reply…) in a feed view or while a feed item is open |
+| 29 | Feeds that are no longer in the list | At every start Magpie takes out what it kept of feeds that are not in the list any more (their items, pinned ones too). This matters after an older copy of the settings is restored: a feed added after that copy is gone from the list, and its items go with it |
+| 30 | An article the site corrects | The open item is shown again when a check brings changed text, address or files for it; otherwise its page stays as it is while the list is read again |
 
 ### 9.4 Not verified
 
 - Nobody has run this build. The Windows app cannot be run in the cloud session it was written in; what was checked is the build (0 warnings), the static XAML check, the missing-assembly check, the Core tests and — on the Windows runner of CI — the on-screen check `FeedsSmoke.cs`.
 - No real feed was fetched from the internet. The tests read sample feeds written by hand (well-formed and damaged ones). Feeds in the wild are often slightly broken; the first real ones Krishna adds are the real test.
 - Whether B, F, J and K reach the window while the cursor is inside the article (the canvas's own open point) is still open: the keys are handled by the main window, and a click inside the article moves the keyboard into the web view. It needs a try on Windows.
-- Rows 22 to 27 of 9.3, the rule "no alert while the section is hidden", and that the Add a feed window drops a look when the address is changed, came from the automated review of the first build (31 Dec 2026). The shared-code parts have tests; "Show older items" showing under a list of more than 500 items, and an open pinned item staying open in an Unread list, were not tried on a screen.
+- Rows 22 to 30 of 9.3, the rule "no alert while the section is hidden", and that the Add a feed window drops a look when the address is changed, came from the automated review of the first build (31 Dec 2026). The shared-code parts have tests; "Show older items" showing under a list of more than 500 items, and an open pinned item staying open in an Unread list, were not tried on a screen.
 - The settings backup holds the list of feeds because the list is part of the settings file; that was not tried on its own.
 - No Mac UI. The reading and keeping part is in the shared code.

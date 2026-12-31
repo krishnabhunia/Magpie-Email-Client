@@ -85,6 +85,17 @@ public static class FeedPage
     private static readonly string[] NeverKept = { "script", "iframe", "frame", "object", "embed", "applet", "form", "input", "button", "link", "meta", "base", "video", "audio", "source", "track", "style", "svg", "noscript" };
 
     /// <summary>
+    /// A short mark of what an item's page is made from (title, address, text, files). The reader keeps the page of
+    /// the open item while the list is read again, and builds it anew only when this mark changed: a site that
+    /// corrects an article is shown corrected at once.
+    /// </summary>
+    public static string Stamp(FeedItem item)
+    {
+        var all = string.Join("\n", new[] { item.Title, item.Link, item.Html }.Concat(item.Files.Select(f => f.Url + " " + f.Type + " " + f.Length)));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(all)));
+    }
+
+    /// <summary>
     /// Before the cleaning: short addresses of pictures and links are made whole from the item's own address (a feed
     /// often writes "/img/a.png"), and what a feed item never needs is taken out — scripts, frames, forms, players,
     /// and the extra picture sizes a browser would fetch by itself. Also counts the pictures that sit on a site.

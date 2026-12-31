@@ -65,6 +65,8 @@ public sealed partial class FeedReaderViewModel : ObservableObject
     [ObservableProperty] private bool _canOpen;
     public bool HasItem => Row != null;
     public bool NoItem => Row == null;
+    /// <summary><see cref="FeedPage.Stamp"/> of the item the page was built from.</summary>
+    private string _shown = "";
 
     public void Show(FeedRow? row)
     {
@@ -75,7 +77,12 @@ public sealed partial class FeedReaderViewModel : ObservableObject
         SourceLine = row.Source + " · " + HtmlRenderer.FriendlyDate(row.Item.When, DateTimeOffset.Now);
         PinText = row.IsPinned ? FeedText.Unpin : FeedText.Pin;
         CanOpen = row.HasLink;
-        if (same && Page.Length > 0) return;   // the list was read again: the open page stays as it is
+        if (same && Page.Length > 0)
+        {
+            // The list was read again: the open page stays as it is, unless the site changed the article meanwhile.
+            if (_e.Feeds.Item(row.Id) is { } now && FeedPage.Stamp(now) != _shown) Render();
+            return;
+        }
         _picturesOnce = false;
         Render();
     }
@@ -102,6 +109,7 @@ public sealed partial class FeedReaderViewModel : ObservableObject
     {
         if (Row is not { } row) return;
         var item = _e.Feeds.Item(row.Id) ?? row.Item;
+        _shown = FeedPage.Stamp(item);
         var feed = FeedBook.Find(_e.Config.Feeds, row.Feed.Id) ?? row.Feed;
         var pictures = _picturesOnce || FeedPage.ShowsPictures(feed, _e.Config.Feeds, _e.Config.RemoteImages);
         var page = FeedPage.Build(item, pictures, Icons.Dark);
@@ -305,6 +313,9 @@ public partial class MainViewModel
 
     private void OnFeedViewChanged()
     {
+        // A feed view hides the email reader. An email it still held (an Unread list lets go of an opened email but
+        // keeps it open) is closed, so no command can act on an email that is not on the screen.
+        if (IsFeedView && Reader.HasThread) Reader.Clear();
         _feedLimit = FeedText.PageSize;   // another view starts with its newest items again
         _pinnedFeedLimit = FeedText.PinnedPageSize;
         FeedSelected = null;

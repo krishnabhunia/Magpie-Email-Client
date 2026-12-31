@@ -30,7 +30,8 @@ public partial class MainWindow
     private void OpenCommands()
     {
         var engine = AppServices.Engine;
-        bool MailSelected() => !_vm.IsCalendarView && _vm.Reader.HasThread && _vm.Selected?.LocalDraftId == null && _vm.SelectedCount == 0;
+        // Design RS1: never in a feed view, nor while a feed item is the open thing.
+        bool MailSelected() => !_vm.IsCalendarView && !_vm.IsFeedView && _vm.FeedSelected == null && _vm.Reader.HasThread && _vm.Selected?.LocalDraftId == null && _vm.SelectedCount == 0;
         bool CanCompose() => engine.Accounts.Any(a => a.Enabled);
         const string selectedReason = "Open a conversation in Mail and clear any bulk selection first.";
         var commands = new List<WorkspaceCommand>();

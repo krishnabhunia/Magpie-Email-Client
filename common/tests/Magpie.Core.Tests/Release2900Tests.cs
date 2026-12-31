@@ -994,4 +994,43 @@ public class Release2900Tests
         Assert.Equal(1, await service.RunAsync());
         Assert.Equal(1, Assert.Single(alerts));
     }
+
+    [Fact]
+    public void What_was_kept_of_feeds_no_longer_in_the_list_is_cleared_at_the_start()
+    {
+        using var dir = new TempDir();
+        var (service, store, book, _, _) = NewService(dir);
+        var here = FeedBook.Add(book, FeedBook.NewFeed(book, "https://brief.example.org/feed.xml", "Morning Brief"), out _)!;
+        store.AddFeedItems(here.Id, new[] { Entry("a", "Stays", Now.AddHours(-1)) }, Now, 30);
+        // An older copy of the settings was restored: a feed added after it is not in the list, but its items are still kept.
+        store.AddFeedItems("ghost", new[] { Entry("g", "Ghost item", Now.AddHours(-2)) }, Now, 30);
+        store.SetFeedItemsPinned(store.ListFeedItems(new FeedQuery { FeedIds = new[] { "ghost" } }).Select(i => i.Id), true);
+        store.SaveFeedState(new FeedState { FeedId = "ghost", LastCheck = Now });
+        Assert.Equal(1, service.PinnedCounts().Total);          // counted under Pinned, yet no list would show it
+
+        service.Tidy();
+        Assert.Equal(0, service.PinnedCounts().Total);
+        Assert.Equal("Stays", Assert.Single(store.ListFeedItems(new FeedQuery())).Title);
+        Assert.False(store.FeedStates().ContainsKey("ghost"));
+        service.Tidy();                                          // nothing more to take
+        Assert.Single(store.ListFeedItems(new FeedQuery()));
+    }
+
+    [Fact]
+    public void The_mark_of_an_items_page_changes_only_when_the_article_does()
+    {
+        var item = new FeedItem { Id = 7, Title = "Rates", Link = "https://x.example.com/rates", Html = "<p>Old words.</p>", IsRead = false, IsPinned = false };
+        var before = FeedPage.Stamp(item);
+        item.IsRead = true;
+        item.IsPinned = true;                                    // reading or pinning is not a change of the article
+        Assert.Equal(before, FeedPage.Stamp(item));
+        item.Html = "<p>Corrected words.</p>";
+        var corrected = FeedPage.Stamp(item);
+        Assert.NotEqual(before, corrected);
+        item.Link = "https://x.example.com/rates-2";
+        Assert.NotEqual(corrected, FeedPage.Stamp(item));
+        var withLink = FeedPage.Stamp(item);
+        item.Files.Add(new FeedFile { Url = "https://x.example.com/rates.pdf", Type = "application/pdf", Length = 9 });
+        Assert.NotEqual(withLink, FeedPage.Stamp(item));
+    }
 }
