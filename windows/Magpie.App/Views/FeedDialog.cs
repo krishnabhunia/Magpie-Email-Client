@@ -46,6 +46,7 @@ public static class FeedDialog
             Title = (isNew ? FeedText.AddTitle : FeedText.EditTitle) + " — Magpie", Width = 520, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
         };
         w.Style = (Style)Application.Current.FindResource("Window.Dialog");
+        NameScope.SetNameScope(w, new NameScope());   // a window built in code has none, and RegisterName needs one
         if (owner is { IsVisible: true }) { w.Owner = owner; w.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
         else w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 

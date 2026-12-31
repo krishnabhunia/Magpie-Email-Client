@@ -40,7 +40,8 @@ internal static partial class Program
     /// </summary>
     private static void CheckFeeds(Window owner, MainViewModel vm, MailEngine engine)
     {
-        var book = engine.Config.Feeds;
+        FeedSettings Book() => engine.Config.Feeds;   // asked for each time: saving Settings may hand out another object
+        var book = Book();
         var looker = FeedDialog.Looker;
         var windows = new List<Window>();
         var now = DateTimeOffset.Now;
@@ -311,6 +312,7 @@ internal static partial class Program
             PumpUntil(() => svm.HasChanges);
             Assert(book.KeepDays == keepWas && book.ShowInSidebar, "The Feeds choices wait for Apply");
             svm.ApplyCommand.Execute(null);
+            book = Book();
             Assert(!svm.HasChanges && book.KeepDays == 90 && !book.ShowInSidebar && book.List.Count == 3 && book.Folders.Count == 1, "Apply saves the choices and leaves the list of feeds alone");
             vm.EnsureFeedNav();
             PumpUntil(() => vm.FeedNav.Count == 0 && !vm.ShowFeeds && !vm.IsFeedView);
@@ -319,6 +321,7 @@ internal static partial class Program
             svm.FeedsKeepDays = keepWas;
             PumpUntil(() => svm.HasChanges);
             svm.ApplyCommand.Execute(null);
+            Assert(!svm.HasChanges && Book().ShowInSidebar && Book().KeepDays == keepWas, "Apply switches the section on again");
             vm.EnsureFeedNav();
             PumpUntil(() => vm.FeedNav.Count == 4);
             settings.Close();
@@ -329,6 +332,7 @@ internal static partial class Program
             foreach (var w in windows)
                 if (w.IsVisible) w.Close();
             // Leave the profile as the other stages expect it: no feeds, no section.
+            book = Book();
             foreach (var feed in book.List.ToList()) engine.Feeds.Remove(feed.Id);
             book.Folders.Clear();
             book.ShowInSidebar = false;
