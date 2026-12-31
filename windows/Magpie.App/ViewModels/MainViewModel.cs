@@ -58,7 +58,26 @@ public partial class NavItem : ObservableObject
         CountMain = t.Main;
         CountRest = t.Rest;
         CountBold = kind == CountKind.UnreadAndTotal && !t.Dim;
-        CountBrush = kind != CountKind.UnreadAndTotal ? Icons.Neutral : t.Dim ? Icons.Dim : Icons.Accent(IconKey);
+        _tone = (kind, t.Dim);
+        CountBrush = ToneBrush(kind, t.Dim);
+    }
+
+    /// <summary>What decided the colour of the number, kept so that it can be worked out again in the other theme.</summary>
+    private (CountKind Kind, bool Dim)? _tone;
+    private System.Windows.Media.Brush ToneBrush(CountKind kind, bool dim)
+        => kind != CountKind.UnreadAndTotal ? Icons.Neutral : dim ? Icons.Dim : Icons.Accent(IconKey);
+
+    /// <summary>Shows the numbers of the row this one replaces until the new ones are counted. The colour is worked
+    /// out again and not copied: after a change of theme the old row's colour is the other theme's, and the digits
+    /// on the folded sidebar's badge (<c>Brush.RailBadge.Text</c>) could not be read on it.</summary>
+    public void KeepCounts(NavItem old)
+    {
+        Count = old.Count;
+        CountMain = old.CountMain;
+        CountRest = old.CountRest;
+        CountBold = old.CountBold;
+        _tone = old._tone;
+        CountBrush = _tone is { } t ? ToneBrush(t.Kind, t.Dim) : old.CountBrush;
     }
     [ObservableProperty] private bool _isExpanded;
     [ObservableProperty] private bool _isVisible = true;
@@ -264,9 +283,10 @@ public sealed class TagChip
     public static TagChip For(string name) => Plain(name, Colors.TryGetValue(name, out var c) ? c : "#14606E");
 
     /// <summary>A mark in a colour of its own (design PE1: the folder and "Bcc" marks of a person row).</summary>
-    public static TagChip Plain(string name, string colour)
+    public static TagChip Plain(string name, string colour, string? darkColour = null)
     {
-        var hex = Icons.ForTheme(colour);
+        // darkColour: for a mark of the app's own whose lightened colour is too faint on its tint in the dark theme.
+        var hex = Icons.Dark && darkColour != null ? darkColour : Icons.ForTheme(colour);
         var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
         var bg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(Icons.Dark ? (byte)0x2E : (byte)0x24, color.R, color.G, color.B));
         bg.Freeze();
@@ -644,14 +664,7 @@ public partial class MainViewModel : ObservableObject
 
         var all = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).ToList();
         foreach (var n in all)
-            if (oldCounts.TryGetValue(n.Key, out var o))
-            {
-                n.Count = o.Count;
-                n.CountMain = o.CountMain;
-                n.CountRest = o.CountRest;
-                n.CountBrush = o.CountBrush;
-                n.CountBold = o.CountBold;
-            }
+            if (oldCounts.TryGetValue(n.Key, out var o)) n.KeepCounts(o);
         foreach (var node in AccountNodes)
             if (oldAccountUnread.TryGetValue(node.Account.Id, out var u)) node.UnreadText = u;
         var restore = all.FirstOrDefault(n => n.Key == keep) ?? Smart[0];

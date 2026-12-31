@@ -225,7 +225,7 @@ public partial class MainViewModel
                 Flagged = m.IsFlagged, HighPriority = m.IsHighPriority, HasAttachments = m.HasAttachments, SnoozeUntil = m.SnoozeUntil,
             };
             var marks = new List<TagChip> { TagChip.Plain(PersonView.FolderLabel(email.FolderRole, email.FolderPath), "#5A6068") };
-            if (PersonView.OnlyBcc(email, _personAddress)) marks.Add(TagChip.Plain("Bcc", "#6D28D9"));
+            if (PersonView.OnlyBcc(email, _personAddress)) marks.Add(TagChip.Plain("Bcc", "#6D28D9", "#C4ABF5"));
             var (glyph, colour, tip) = email.Kind switch
             {
                 PersonKind.From => ("↙", "#0F766E", "Received"),

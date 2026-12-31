@@ -9,7 +9,7 @@
          reader (ThreadViewModel), and its host (IReaderHost) runs what the buttons ask for. The toolbar's buttons are
          given in code (Attach), because the two hosts do not share a window. -->
     <StackPanel>
-        <!-- Toolbar (S4: the indigo Summarise button only exists when that switch is on) -->
+        <!-- Toolbar (S4: the violet Summarise button only exists when that switch is on) -->
         <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1" Padding="18,10" Visibility="{Binding HasThread, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
@@ -99,8 +99,8 @@
                         <Button Style="{StaticResource Button.Ghost}" Content="Hide" FontSize="12" MinHeight="24" Padding="8,2" Command="{Binding HideSummaryCommand}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai}" StrokeThickness="1.1" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" />
-                        <TextBlock Text="Summary" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                        <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai.Text}" StrokeThickness="1.1" Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" />
+                        <TextBlock Text="Summary" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                         <TextBlock Text="{Binding ProviderLabel}" FontSize="11.5" Foreground="{DynamicResource Brush.Text.Tertiary}" Margin="8,1,0,0"  ty:Typography.Role="aiStatus" />
                     </StackPanel>
                 </DockPanel>
