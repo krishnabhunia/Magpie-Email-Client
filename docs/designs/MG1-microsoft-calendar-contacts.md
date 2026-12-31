@@ -1,14 +1,16 @@
 # MG1 — Microsoft calendar and contacts (queue Q61, issue #70)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+
+Canvas: [open the canvas](https://claude.ai/artifact/5FyjG78199JmFYB6VDkUAY) (yours alone until you share it) · the same page as a file: `docs/designs/MG1-microsoft-calendar-contacts.html`
 
 ## 1. What you need to decide
 
 In one line: an Outlook.com or Microsoft 365 account shows its calendar and its contacts on Magpie's
 Calendar and Contacts pages, the way a Google account does today, after one **Connect** for each account.
 
-The pictures are in `docs/designs/MG1-microsoft-calendar-contacts.html`: pick one card for each question there
-and send back the line under "Your picks".
+How to answer, in one line: `MG1 approved: 1-A, 2-A, 3-A, 4-A` — these are the recommended picks; change a letter
+for another pick. On the canvas, click one card for each question and send back the line under "Your picks".
 
 | SrNo. | Question | Options | Recommended |
 |---|---|---|---|
@@ -40,7 +42,8 @@ There is no row for item 61 in `docs/ROADMAP-1.2.0.md` on this branch (see secti
 
 ## 3. What Magpie has today
 
-All of this was read in the code of this branch (release 27.1.0). Nothing was run.
+All of this was read in the code of release 27.1.0 on 26 Dec 2026. Nothing was run.
+The 41 files that changed up to 28.0.0 were looked at again on 31 Dec 2026: in the files this design leans on (among them `Auth/OAuth.cs`, `Views/CalendarView.xaml` and `Views/SettingsWindow.xaml`) only the look changed, the new colours of 28.0.0. Every row below still holds, and the four questions and the behaviour are unchanged. Two lines were added: a build note for the colour checks of 28.0.0 (section 10) and a line about the pictures (section 9).
 
 | SrNo. | Thing | Where in the code | Since |
 |---|---|---|---|
@@ -202,12 +205,13 @@ Both go into `AppSettings` (with `Normalise()`), into `SettingsChanges.Snapshot(
 | 7 | The exact error a refused work account gives. Microsoft documents AADSTS90094 and AADSTS900941; others may come | Row 7 of section 5 must catch them; anything unknown falls back to Microsoft's own sentence |
 | 8 | That a personal account cannot make a Teams link through Graph | From a Microsoft forum answer, not a documentation page |
 | 9 | For option 3-C only: whether one refresh token of a personal account gives both an Outlook mail token and a Graph token | Microsoft says a refresh token is "bound to a combination of user and client, but [isn't] tied to a resource", and also that the scopes of a refresh must be within the scopes first asked for. Not tried |
+| 10 | The pictures on the canvas are drawings, made before the new colours of 28.0.0: they have the teal, the cream and the dark title bar of 27.1.0 | Read them for the words and for where things sit, not for the colours |
 
 ### Lacunas in what exists
 
 | SrNo. | What | Note |
 |---|---|---|
-| 1 | No row for item 61 in `docs/ROADMAP-1.2.0.md` | The issue says "Queue item #61", the roadmap on this branch has no such row. I did not edit the roadmap (other designs are prepared beside this one). The row and this design's text go in when you approve |
+| 1 | No row for item 61 in `docs/ROADMAP-1.2.0.md` | The issue says "Queue item #61", the roadmap on this branch has no such row (looked again on 31 Dec 2026, at 28.0.0: the queue table goes from 53 to 66). I did not edit the roadmap (other designs are prepared beside this one). The row and this design's text go in when you approve |
 | 2 | The invite card answers by email. Most likely the event in your own Outlook calendar stays unanswered until you answer it on the Calendar page or in Outlook | True for Google today as well. Left out (section 8, row 9) |
 | 3 | A user with their own Microsoft client ID in Settings (`BuiltInSignIn.Microsoft`) | Microsoft says an app may ask for permissions that are not listed in its registration; if that fails for them, the message of row 7 does not fit. To try |
 
@@ -294,6 +298,7 @@ Both go into `AppSettings` (with `Normalise()`), into `SettingsChanges.Snapshot(
 | `Services/ReaderHover.cs` | `HasContacts` from `SavingAccounts`, so "Add to contacts" (E6) shows when any account can save; its "Sign in to a Google account…" words. `Mail/HoverMenus.cs` in Core needs no change |
 | `MainWindow.Productivity.cs` | The Ctrl+K command |
 | `ViewModels/AddAccountSignIn.cs` | "As soon as I add the account" |
+| Colours (new with 28.0.0) | The Connect line, the card line and their words use the app's colour names: words and links in `Brush.Accent.Text`, never a fill. The build checks `theme-contrast` and `theme-role` of `windows/build/xaml_check.py` must pass; a new text colour on a new surface gets a line in `THEME_PAIRS` |
 
 **Windows smoke test:** new `windows/build/ProductivitySmoke/MicrosoftCalendarSmoke.cs` — with a Microsoft account that is not connected, the Calendar and Contacts pages show `ConnectStrip` and `ConnectButton`; with a stand-in provider the rail shows the account's calendars and the Contacts page its people; "Check now" is there; Settings has `RowMicrosoftCalendar`. It cannot sign in to Microsoft.
 
