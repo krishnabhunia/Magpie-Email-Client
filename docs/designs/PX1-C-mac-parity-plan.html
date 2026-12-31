@@ -6,7 +6,7 @@
 <title>PX1-C — Magpie for Mac: what is still Windows only, and the order it comes over</title>
 <meta name="claude:search" content="A plan for bringing the features Magpie Mail has on Windows to its Mac app. It checks 17 missing features against the code, gives each a size, and groups them into batches that could each be one release. Three orders are offered; the recommended one starts with a first run of the Mac app on a real Mac. Nothing is built yet.">
 <style>
-/* Colours are the brushes of windows/Magpie.App/Themes/Light.xaml and Dark.xaml. */
+/* Colours are the brushes windows/Magpie.App/Themes/Light.xaml and Dark.xaml had in 27.1.0. 28.0.0 changed them; this page was not redrawn. */
 :root{
   --bg:#F7F6F2; --title:#14181C; --title-fg:#F1EFE9; --title-muted:#B9B6AE; --title-line:#2A3036;
   --card:#FFFFFF; --border:#DCD8CF; --head:#F2F0EB; --divider:#ECE9E2;
@@ -137,12 +137,13 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
   <div class="wrap">
     <ul class="chips">
       <li class="id">PX1-C</li>
-      <li>26 Dec 2026</li>
+      <li>Written 26 Dec 2026</li>
+      <li>Shown 31 Dec 2026</li>
       <li>Queue Q119</li>
       <li>Issue #197</li>
     </ul>
     <h1>Magpie for Mac: what is still Windows only, and the order it comes over</h1>
-    <p>Seventeen things Magpie does on Windows and not on the Mac — checked against the code of 27.1.0, sized, and put into batches. You pick the order and what stays out.</p>
+    <p>Seventeen things Magpie does on Windows and not on the Mac — checked against the code of 27.1.0, sized, and put into batches. You pick the order and what stays out. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: no line, size, batch or recommendation changed; a few numbers were corrected.</p>
     <div class="state">
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Waiting for your answer. Nothing is built.
@@ -154,7 +155,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
 
 <div class="note" role="note">
   <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.2 16.4 15H1.6L9 2.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 7v3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="12.7" r=".9" fill="currentColor"/></svg>
-  <div><strong>This is a plan, not a feature design.</strong> Every size is an estimate from reading code. Nothing was built or run for it, and nobody can run the Windows or the Mac app here. Each batch still gets its own design before it is built.</div>
+  <div><strong>This is a plan, not a feature design.</strong> Every size is an estimate from reading code. Nothing was built or run for it, and nobody can run the Windows or the Mac app here. Each batch still gets its own design before it is built. This page is painted in Magpie's colours as they were before 28.0.0; its pictures are drawings of the batches, made before the new colours, and were not redrawn.</div>
 </div>
 
 <section aria-labelledby="h-decide">
@@ -169,6 +170,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
       </tbody>
     </table>
   </div>
+  <p class="lead" style="margin-top:10px">One more question is not on the picks line: does a Mac-only batch count as New (x) or as Changed (y)? It is doubt 4 below, with a recommendation; answer it in words.</p>
 </section>
 
 <section aria-labelledby="h-q1">
@@ -217,7 +219,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
         <span class="cap">Batch 0 is a check, not code: about an hour on a Mac.</span>
       </span>
       <span class="ul">
-        <span class="li">Someone opens Magpie 27.1.0 on an Apple Silicon Mac and goes down 14 checks.</span>
+        <span class="li">Someone opens Magpie 28.0.0 on an Apple Silicon Mac and goes down 14 checks.</span>
         <span class="li">What it finds is fixed before anything new is built.</span>
         <span class="li">Then the small lines, then the large batches, most used first.</span>
         <span class="li">Needs a person with a Mac.</span>
@@ -281,7 +283,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
 
 <section aria-labelledby="h-q3">
   <div class="qhead"><span class="qn">3</span><h2 id="h-q3">The gaps the issue's table does not name</h2></div>
-  <p class="lead">The list of features has 69 rows. The Mac says "Not yet" on 47: 19 are the 17 lines, 2 are the update manager (deferred), and 26 are named nowhere in the issue — tick boxes, views, signatures, notifications, the compose window and more.</p>
+  <p class="lead">The list of features has 70 rows. The Mac says "Not yet" on 47: 19 are the 17 lines, 2 are the update manager (deferred), and 26 are named nowhere in the issue — tick boxes, views, signatures, notifications, the compose window and more.</p>
   <div class="opts" role="group" aria-labelledby="h-q3" data-q="3">
 
     <button type="button" class="opt" aria-pressed="true" data-o="A">
@@ -329,12 +331,12 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
 
 <section aria-labelledby="h-how">
   <h2 id="h-how">How it behaves: the batches of the recommended order</h2>
-  <p class="lead">Order C, with 2-B and 3-A. "Version kind" follows the version rule: a whole feature is New (x), a feature that reaches further is Changed (y), a repair is Fixed (z).</p>
+  <p class="lead">Order C, with 2-B and 3-A. "Version kind" follows the version rule as it reads today: a whole feature is New (x), a feature that reaches further is Changed (y), a repair is Fixed (z). Doubt 4 asks whether a Mac-only batch should count as Changed instead.</p>
   <div class="tscroll">
     <table class="wide">
       <thead><tr><th>SrNo.</th><th>Batch</th><th>Lines</th><th>Size</th><th>Needs its own design?</th><th>Version kind</th></tr></thead>
       <tbody>
-        <tr><td>0</td><td><strong>A first run on a real Mac</strong></td><td>None: it checks what 8.0.0 to 27.1.0 put on the Mac</td><td><span class="sz u">An hour or two, no code</span></td><td>No: a check, not a feature</td><td>None. What it finds: Fixed (z)</td></tr>
+        <tr><td>0</td><td><strong>A first run on a real Mac</strong></td><td>None: it checks what 8.0.0 to 28.0.0 put on the Mac</td><td><span class="sz u">An hour or two, no code</span></td><td>No: a check, not a feature</td><td>None. What it finds: Fixed (z)</td></tr>
         <tr><td>1</td><td><strong>The small lines</strong></td><td>7a saved contacts in the suggestions · 14a save as a web page · 17a the "Added …" toast · 17c the download choice · 12b Same people button · 12c group names while typing · 12d "Forward to group"</td><td><span class="sz s">Small</span></td><td>One short design for the batch</td><td>Changed (y)</td></tr>
         <tr><td>2</td><td><strong>Snooze, set aside, reminders, tags</strong> — and the places they need</td><td>3, with the right-click menu, the sidebar views and the "came back" note</td><td><span class="sz l">Large with the places</span></td><td>Yes</td><td>New (x)</td></tr>
         <tr><td>3</td><td><strong>Rules, auto-delete, Gatekeeper</strong></td><td>2 · 10 · 13 · Settings → Rules</td><td><span class="sz l">Large</span></td><td>Yes, in three parts. It also decides how Mac Settings grows past five tabs</td><td>New (x)</td></tr>
@@ -352,7 +354,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
 
   <h3>Why this order</h3>
   <ul class="plain">
-    <li><strong>Batch 0 before anything.</strong> Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) have never been tried on a Mac.</li>
+    <li><strong>Batch 0 before anything.</strong> Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) and the new colours (28.0.0) have never been tried on a Mac.</li>
     <li><strong>Batch 1 next.</strong> It is cheap, and it shows that a Mac-only release goes through cleanly.</li>
     <li><strong>Batch 2 brings the places.</strong> After it, many lines are one more line in a menu.</li>
     <li><strong>Rules before backup and accounts copy.</strong> Rules already run inside the Mac app, with nothing set up. Once settings can come over from Windows, rules made there would act on the Mac — so the Mac needs its Rules page first.</li>
@@ -366,7 +368,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
       <table>
         <thead><tr><th>SrNo.</th><th>Check</th><th>Expected</th></tr></thead>
         <tbody>
-          <tr><td>1</td><td>Open <code>Magpie_27.1.0.dmg</code>, move Magpie to Applications, open it</td><td>The main window opens; the top bar shows the version</td></tr>
+          <tr><td>1</td><td>Open <code>Magpie_28.0.0.dmg</code>, move Magpie to Applications, open it</td><td>The main window opens; the top bar shows the version</td></tr>
           <tr><td>2</td><td>Add a Gmail account: File → Add Account…, sign in with Google</td><td>The waiting page shows the link and the time left; then the details page shows the name. The Mac may ask for the Keychain: say whether it did</td></tr>
           <tr><td>3</td><td>Wait for the first mail</td><td>Folders with unread numbers; All Inboxes fills</td></tr>
           <tr><td>4</td><td>Open an email with pictures</td><td>Text shows; pictures wait for Show Pictures in This Conversation; Details opens and its copy buttons copy</td></tr>
@@ -378,7 +380,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
           <tr><td>10</td><td>Groups ▾ beside To in a new message; the chips under To in a forward</td><td>A group's people are added; nobody twice</td></tr>
           <tr><td>11</td><td>File → Save Email As… (⌘S), as an email file and as text</td><td>Both files are written and open</td></tr>
           <tr><td>12</td><td>Settings → Right-click → tick "Show “Send with Magpie” in Finder"; in Finder right-click a file → Quick Actions</td><td>A new message opens with the file</td></tr>
-          <tr><td>13</td><td>Settings: all five tabs; ⓘ (or F1, ⌘I); switch the Mac between light and dark</td><td>Each opens; Magpie follows the Mac's look</td></tr>
+          <tr><td>13</td><td>Settings: all five tabs; ⓘ (or F1, ⌘I); switch the Mac between light and dark</td><td>Each opens; Magpie follows the Mac's look, in the new colours of 28.0.0 (indigo on a soft grey desk). Say if any word is hard to read, in light or in dark</td></tr>
           <tr><td>14</td><td>Point at an address in an open email, and wait</td><td>Say what shows: hover cards are half wired today</td></tr>
         </tbody>
       </table>
@@ -454,7 +456,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
         <tr><td>3</td><td>AI features</td><td>No</td><td>Batch 8</td></tr>
         <tr><td>4</td><td>Rules</td><td>No</td><td>Batch 3</td></tr>
         <tr><td>5</td><td>Signatures &amp; replies</td><td>No</td><td>Not in this plan</td></tr>
-        <tr><td>6</td><td>Appearance</td><td>No page; light or dark follows the Mac</td><td>Not in this plan; the hover-card rows come with batch 4</td></tr>
+        <tr><td>6</td><td>Appearance</td><td>No page; light or dark follows the Mac, in the new colours of 28.0.0 as on Windows</td><td>Not in this plan; the hover-card rows come with batch 4</td></tr>
         <tr><td>7</td><td>Fonts &amp; text</td><td>No</td><td>Not in this plan</td></tr>
         <tr><td>8</td><td>AI writing</td><td>No</td><td>Batch 8</td></tr>
         <tr><td>9</td><td>Notifications</td><td>No; the Mac shows none</td><td>Not in this plan, except the "came back" note of batch 2</td></tr>
@@ -494,7 +496,7 @@ footer{margin-top:28px;font-size:13px;color:var(--fg2)}
         <tr><td>1</td><td><strong>Who has run the Mac app, and when?</strong></td><td>The files say "nobody". Five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing after 8.0.0 was tried. Only you know who has a Mac</td></tr>
         <tr><td>2</td><td><strong>Every size is read off line counts</strong></td><td>In 23.0.0 to 27.0.0 a Mac twin came out about as long as its Windows file; a dialog about half. A first real run may change sizes and the order</td></tr>
         <tr><td>3</td><td><strong>The Mac tests cannot stop a release</strong></td><td>In the build they are advisory, with a 10-minute limit since they hung on 12 and 13 Dec 2026</td></tr>
-        <tr><td>4</td><td><strong>Every Mac batch is also a Windows release</strong></td><td>One version number for all. Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Should a Mac-only catch-up count as New (x) or Changed (y)?</td></tr>
+        <tr><td>4</td><td><strong>Every Mac batch is also a Windows release</strong></td><td>One version number for all. Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Does a Mac-only catch-up release count as New (x) or as Changed (y)? The batches above are marked by the version rule as it reads today. Recommended: Changed (y) — the feature is already in Magpie and only reaches one more platform; the rule does not say, so it is your call. Not on the picks line: answer in words</td></tr>
         <tr><td>5</td><td><strong>PDF on the Mac</strong></td><td>I could not confirm that the Mac's web view can print to PDF. A ten-minute try on a Mac settles it</td></tr>
         <tr><td>6</td><td><strong>A Windows backup on a Mac</strong></td><td>It carries Windows paths (mail folder, save folder, the chosen browser). Not checked what the Mac would do with them</td></tr>
         <tr><td>7</td><td><strong>Rules made on Windows would act on the Mac unseen</strong></td><td>Auto-delete rules delete mail. So the Rules page comes before backup and accounts copy</td></tr>
