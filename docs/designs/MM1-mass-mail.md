@@ -1,8 +1,8 @@
 # MM1 — Mass mail: mail merge from a list (queue Q65, issue #74)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
 
-Canvas: [MM1-mass-mail.html](MM1-mass-mail.html) (option cards with small mock-ups; "Your picks" at the end).
+Canvas: [open the canvas](https://claude.ai/artifact/47XoDsa3biEHLiCgMxEqCh) (yours alone until you share it) · the same page as a file: `docs/designs/MM1-mass-mail.html`
 
 In one line: you write one message, give Magpie a list of people, and each person gets their own email with their own
 name and details — sent one by one, slowly, with a hard limit. On screen the feature is called **Mail merge**.
@@ -18,7 +18,10 @@ name and details — sent one by one, slowly, with a hard limit. On screen the f
 | 5 | The list is bigger than the day's number. Then what? | **A** don't start · **B** send what fits, then wait until you press Continue · **C** send what fits, then continue by itself when the 24 hours are over | **B** as the default; A and C as choices in Settings — nothing leaves days later without you pressing a button. |
 | 6 | The copies in Sent: one for each person. Grouped? | **A** leave them as they are; the report lists them and opens any of them · **B** one line in Magpie's Sent for the whole mail merge · **C** a tag on every copy | **A** — the first build stays small, and Sent looks the same in Magpie and in Gmail on the web. B can come later as a setting. |
 
-Answer format (the canvas writes it for you): `MM1 approved: 1-B, 2-A, 3-C, 4-B, 5-B, 6-A`.
+Answer in one line (the canvas writes it for you, with option cards and small mock-ups): `MM1 approved: 1-B, 2-A, 3-C, 4-B, 5-B, 6-A`
+
+An answer with 1-B starts no build: the design and the picks are settled, and the feature waits its turn in the queue. Only 1-A
+starts the build. With 1-C the line is `MM1 rejected: 1-C`.
 
 ## 2. What was asked
 
@@ -26,15 +29,18 @@ Answer format (the canvas writes it for you): `MM1 approved: 1-B, 2-A, 3-C, 4-B,
 |---|---|---|---|
 | 1 | Issue #74, title | Opened 7 Oct 2026, automatically, from that day's chat with Krishna (label 1.2.0) | "[Q65] Mass mail (mail merge from a CSV)" |
 | 2 | Issue #74, text | Same | "Queue item #65 (no design yet). Later idea: one message to many recipients with per-row fields, sent one by one. Status: queued — design first. Added automatically from the 7 Oct 2026 chat (Krishna's standing rule: everything mentioned goes in the queue until he rejects it)." |
-| 3 | Issue #74, comments | — | None (read 26 Dec 2026). |
+| 3 | Issue #74, comments | — | None (read 26 Dec 2026, and again 31 Dec 2026). |
 | 4 | Issue #77 (the workspace plan), text | 7 Oct 2026 | "Remindly synchronization (#72), Exchange/EWS, encryption, mail merge, RSS and chat remain separate future designs." The same issue asks for "grouped templates with variable review" — that part is built (see section 3, lines 1–3). |
 
 Nothing else was said about it. No size, no limit and no screen were asked for; every number below is this design's proposal.
 
 ## 3. What Magpie has today
 
-Looked up in the code of this branch (27.1.0). Nothing was run. There is **no mail merge of any kind** today: no CSV reader, no
-"one email per person", no run that can be stopped and continued.
+Looked up in the code at 27.1.0, on 26 Dec 2026. Nothing was run. The 41 files that changed up to 28.0.0, where this branch
+now stands (the new colours, and two changes to the roadmap), were looked at again on 31 Dec 2026: nothing in them changes
+this design — every name, word and number below that rests on one of them is still there; one build note was added
+(section 10, line 6). There is **no mail merge of any kind** today: no CSV reader, no "one email per person", no run that
+can be stopped and continued.
 
 | SrNo. | Thing | Where in the code | Since |
 |---|---|---|---|
@@ -291,7 +297,7 @@ Not settings: the 500 people in one mail merge, the 3-second floor and the ceili
 
 | SrNo. | Doubt | What it means |
 |---|---|---|
-| 1 | **Nothing was run.** There is no .NET SDK in this session and nobody can run the Windows or the Mac app here. Section 3 is from reading the code of this branch. | The mock-ups are drawings, not screenshots. |
+| 1 | **Nothing was run.** There is no .NET SDK in this session and nobody can run the Windows or the Mac app here. Section 3 is from reading the code of this branch. | The mock-ups are drawings, not screenshots. They were drawn before the new colours of 28.0.0, so they still show the old teal and the dark title bar. |
 | 2 | The providers' numbers were read on 26 Dec 2026 through a tool that fetches a page and reports what it says; I did not see the pages in a browser. Google and Microsoft both write that limits change without notice. | Check the pages again when it is built. The review of this design read them a second time on the same day, the same way: the numbers were the same, and two limits of Microsoft 365 were added (line 4 of the providers' table, doubt 19). |
 | 3 | Magpie cannot see how many emails the account sent elsewhere today (phone, web, another PC). 300 from Magpie plus 250 from the phone passes Gmail's 500. | The limit is a safety margin, not a promise. The pause after three refusals is the second net. |
 | 4 | Magpie cannot tell a Google Workspace trial (500 a day) from a paid one, a new Outlook.com account from an old one, or a Microsoft 365 work account from Outlook.com with certainty (`AccountKind` has only Gmail, Microsoft and Imap). | That is why option 4-B uses one low number for each kind and not the provider's own. |
@@ -309,7 +315,7 @@ Not settings: the 500 people in one mail merge, the 3-second floor and the ceili
 | 16 | The roadmap (`docs/ROADMAP-1.2.0.md`) has no line for queue item 65: the queue table goes from 53 to 66. This branch does not touch the roadmap (several designs are prepared side by side and would collide in that file). | The line should be added when this design is merged or answered. |
 | 17 | The name. The issue says "Mass mail"; the screens say "Mail merge", the word Word, Gmail and Thunderbird use. | Say if you want another word on screen. |
 | 18 | Anything that makes the design impossible: nothing found. The nearest risk is a provider that blocks an account in spite of the limits (doubts 3 to 5). | The first real mail merge should be a small one. |
-| 19 | A Microsoft 365 organisation that still sends from its `….onmicrosoft.com` address (no domain of its own) may reach only 100 people outside it in 24 hours, for everyone in it together. That is below the 150 of option 4-B. Every organisation also has its own ceiling for outside recipients, which Magpie cannot see. | Not solved in this design. Simplest: an address that ends in `.onmicrosoft.com` gets 50 in 24 hours. Say if you want it refused instead. |
+| 19 | A Microsoft 365 organisation that still sends from its `….onmicrosoft.com` address (no domain of its own) may reach only 100 people outside it in 24 hours, for everyone in it together. That is below the 150 of option 4-B. Every organisation also has its own ceiling for outside recipients, which Magpie cannot see. | Not solved in this design. A suggestion from the second reading, not one of the options: an address that ends in `.onmicrosoft.com` gets 50 in 24 hours. Say if you want that, or want such an address refused instead. |
 
 ## 10. Build notes
 
@@ -322,7 +328,7 @@ For after approval. Nothing here is built.
 | 3 | Store | `Storage/MailStore.MailMerge.cs`: tables `merge_runs` (id, account_id, name, state, subject, html, signature, attachments, created, started, finished, missing_choice) and `merge_rows` (run_id, line, address, name, state, message_id, sent_at, reason, values as JSON — emptied when the line is done). Created on every start with their own "is it there" check, like `saved_contacts` and `draft_groups`. **The schema number stays 11.** Both tables join the list in `MailStore.DeleteAccount`. |
 | 4 | Windows | `Views/MailMergeWindow.xaml(.cs)` + `ViewModels/MailMergeViewModel.cs` (the four steps and the first page) · `Services/MailMergeActions.cs` (the menu line, Ctrl+K, open / continue) · `MainWindow.xaml.cs` `OnGroupsMenuOpened` (the line under New message ▾) · `MainWindow.Productivity.cs` (four commands) · `MainViewModel` + `MainWindow.xaml` (the card at the top of Scheduled, the toast after a restart) · `StatusBarViewModel` (the line) · `App.xaml.cs` (the question on quit) · `ViewModels/SettingsMailMerge.cs` + Settings `RowMailMerge`, `RowMergePace`, `RowMergeDaily`, `RowMergeOver`, `RowMergeSame` (in `Snapshot()` and `SaveCore`, four lines in `Index`) · `ContactsGroups.cs` / `ContactsView.xaml` ("Mail merge to this group…", pick 3-C) · icon `mailmerge` in `Icons.All` with a light and a dark pair · every menu line on Magpie's own menu templates |
 | 5 | Tests | One `Release<version>Tests.cs` in `common/tests/Magpie.Core.Tests`, Core only: the reader (comma / semicolon / tab, quotes, "" and line breaks in quotes, UTF-8 with and without mark, UTF-16, Windows (Western), an empty file, 5,001 lines); address and name column guesses; every `RowState`; fields (capital letters, words for an empty value, a column that wins over a built-in name, `<b>` arriving as text, a left-over `{{…}}`); limits over a rolling 24 hours with a clock the test sets; the plan (now / waiting / refused); the runner with a send function the test supplies (`MailEngine`'s `sendMessage` argument): the pause is kept, Stop, Continue, three refusals pause, a connection error puts the line back, a Message-ID found in the store is not sent again, nothing is sent after a restart without Continue, no recent group is made; the settings round trip and `Normalise()`. |
-| 6 | Windows smoke test | `windows/build/ProductivitySmoke/MailMergeSmoke.cs`: open the window on a small list with a send function that only counts; walk the four steps; check the names `MergeSteps`, `MergePeopleTable`, `MergeCheckList`, `MergePreview`, `MergeSendButton`, `MergeProgress`, `MergeStop`; Next is off with an unknown field; the count on the Send button. Plus `xaml_check.py` and the missing-assembly check, 0 warnings. |
+| 6 | Windows smoke test | `windows/build/ProductivitySmoke/MailMergeSmoke.cs`: open the window on a small list with a send function that only counts; walk the four steps; check the names `MergeSteps`, `MergePeopleTable`, `MergeCheckList`, `MergePreview`, `MergeSendButton`, `MergeProgress`, `MergeStop`; Next is off with an unknown field; the count on the Send button. Plus `xaml_check.py` and the missing-assembly check, 0 warnings. Since 28.0.0 `xaml_check.py` also has the checks `theme-role` and `theme-contrast`: in the new window, words and icons take `Brush.Accent.Text` or `Brush.Danger`, never a fill such as `Brush.Accent`, and a new text colour on a new surface gets its line in `THEME_PAIRS`. |
 | 7 | Version | A new feature → **x** goes up (design VB1). `release_prep.py apply` works the number out; under `### New` in CHANGELOG.md. `<!-- closes: #74 -->`. |
 | 8 | `docs/FEATURES.md` row | "Mail merge — One email for each person in a list (a CSV file, copied cells or a group), each with their own name and details; every email can be checked first, a test goes to yourself, they are sent one by one with Stop and Continue and a hard limit for the day, and a report says what was sent" · Windows: Yes · Mac: Not yet |
 | 9 | Windows / Mac | Windows only in the first build. Core compiles for both (.NET 8). No Mac window, no Mac menu line — said in CHANGELOG.md and in `macOS/README.md` "Still Windows only". |

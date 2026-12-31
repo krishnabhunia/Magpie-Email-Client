@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MM1 — Mail merge from a list · Magpie design</title>
-<meta name="claude:search" content="Design canvas MM1 for Magpie Mail, shown 26 Dec 2026: mail merge, one email for each person in a list, sent one by one with a hard limit for the day. The reader picks one option card for each of six questions (build now or later, where it starts, where the people come from, the limits, a list over the limit, the copies in Sent) and copies the picks line at the end. One page with small drawn mock-ups of Magpie's windows and tables of behaviour, connections, things left out and doubts, in light and dark.">
+<meta name="claude:search" content="Design canvas MM1 for Magpie Mail, written 26 Dec 2026 and shown 31 Dec 2026: mail merge, one email for each person in a list, sent one by one with a hard limit for the day. The reader picks one option card for each of six questions (build now or later, where it starts, where the people come from, the limits, a list over the limit, the copies in Sent) and copies the picks line at the end. One page with small drawn mock-ups of Magpie's windows and tables of behaviour, connections, things left out and doubts, in light and dark.">
 <style>
 :root{
   color-scheme:light dark;
@@ -191,14 +191,15 @@ td b{color:var(--text)}
   <div class="top-bar">
     <b>Magpie Mail · design</b>
     <span class="tag">MM1</span>
-    <span class="tag">26 Dec 2026</span>
+    <span class="tag">Written 26 Dec 2026</span>
+    <span class="tag">Shown 31 Dec 2026</span>
     <span class="tag">Queue Q65</span>
     <span class="tag">Issue #74</span>
   </div>
   <div class="top-in">
     <h1>Mail merge — one email for each person in a list</h1>
     <p>You write one message and give Magpie a list of people. Each person gets their own email with their own name and details — sent one by one, slowly, with a hard limit for the day.</p>
-    <span class="status">Design shown 26 Dec 2026 — waiting for your answer. Nothing is built.</span>
+    <span class="status">Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for your answer. Nothing is built.</span>
   </div>
 </header>
 
@@ -851,7 +852,7 @@ td b{color:var(--text)}
     <table>
       <thead><tr><th>SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td><b>Nothing was run.</b> Nobody could run the Windows or the Mac app for this design.</td><td>What Magpie has today is from reading the code. The mock-ups are drawings.</td></tr>
+        <tr><td>1</td><td><b>Nothing was run.</b> Nobody could run the Windows or the Mac app for this design.</td><td>What Magpie has today is from reading the code of 27.1.0. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: nothing in them changes this design. The mock-ups are drawings, made before the new colours of 28.0.0, so they still show the old teal and the dark title bar.</td></tr>
         <tr><td>2</td><td>The providers' numbers were read on 26 Dec 2026. Google and Microsoft write that they change without notice.</td><td>Check them again when it is built.</td></tr>
         <tr><td>3</td><td>Magpie cannot see what the account sent elsewhere today (phone, web, another PC).</td><td>The limit is a safety margin, not a promise. The pause after three refusals is the second net.</td></tr>
         <tr><td>4</td><td>Magpie cannot tell a Google Workspace trial from a paid one, or a new Outlook.com account from an old one.</td><td>That is why the recommended numbers are low for every kind.</td></tr>
@@ -869,7 +870,7 @@ td b{color:var(--text)}
         <tr><td>16</td><td>The roadmap has no line for queue item 65 (the table goes from 53 to 66). This design does not touch the roadmap.</td><td>The line should be added when this is answered.</td></tr>
         <tr><td>17</td><td>The name: the issue says “Mass mail”; the screens say “Mail merge”.</td><td>Say if you want another word on screen.</td></tr>
         <tr><td>18</td><td>Anything that makes the design impossible: nothing found. The nearest risk is a provider that blocks an account in spite of the limits.</td><td>The first real mail merge should be a small one.</td></tr>
-        <tr><td>19</td><td>A Microsoft 365 organisation that still sends from its ….onmicrosoft.com address may reach only 100 people outside it in 24 hours — below the 150 of option 4-B.</td><td>Not solved in this design. Simplest: such an address gets 50 in 24 hours. Say if you want it refused instead.</td></tr>
+        <tr><td>19</td><td>A Microsoft 365 organisation that still sends from its ….onmicrosoft.com address may reach only 100 people outside it in 24 hours — below the 150 of option 4-B.</td><td>Not solved in this design. A suggestion from the second reading, not one of the options: such an address gets 50 in 24 hours. Say if you want that, or want such an address refused instead.</td></tr>
       </tbody>
     </table>
   </div>
@@ -880,6 +881,7 @@ td b{color:var(--text)}
   <div class="picks">
     <h2 id="h-picks">Your picks</h2>
     <p>This line follows the cards you picked. Copy it into your answer.</p>
+    <p>An answer with 1-B starts no build: the design and the picks are settled, and the feature waits its turn in the queue. Only 1-A starts the build.</p>
     <pre id="picksOut" tabindex="0">MM1 approved: 1-B, 2-A, 3-C, 4-B, 5-B, 6-A</pre>
     <button type="button" class="btn" id="copyBtn">Copy my picks</button>
     <span id="copyMsg" role="status" aria-live="polite"></span>
