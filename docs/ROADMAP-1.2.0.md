@@ -60,14 +60,14 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 67 | Chat (Google Chat / Teams) pane next to mail | CH1 · [canvas](https://claude.ai/artifact/Wh8w5UdsxwuueVaYfoAGUH) (26 Dec 2026: options A–C, what each service allows, how the pane behaves, the connections table) | Design shown 26 Dec 2026 — waiting for two answers: which way (A the chat site in a pane, recommended · B Magpie's own chat pane · C ways out only) and which chat with what kind of account (personal, or work / school). **Doubts:** option A stands or falls with whether Google Chat and Teams allow sign-in inside Magpie's web part — to be tried on Windows before anything is built; option B works only with work or school accounts on both services (written from memory of their rules, not re-checked). Nothing built | [#76](https://github.com/krishnabhunia/Magpie-email-client/issues/76) |
 | 68 | Rules, Templates, Signatures and Updates straight from the title bar | MA1 · [first canvas](https://claude.ai/artifact/72jbZUV3EfG8mJ7TCWPPDQ) (7 Oct 2026) · [revision 2](https://claude.ai/artifact/3kGakaQJyS2tzgaHzvJRSa) (26 Dec 2026: options A–D, keys K1 / K2, the connections table) | Revision 2 shown 26 Dec 2026 — waiting for two picks: where the way in sits (A one Menu button, recommended · B three buttons · C menu bar · D nothing new in the bar) and the keys (K1 Alt+M then a letter, recommended · K2 Ctrl+Shift letters). Nothing built | [#79](https://github.com/krishnabhunia/Magpie-email-client/issues/79) |
 | 68 (plan) | Desktop workspace plan of 7 Oct 2026, phases B and C: commands, quick actions, priority, tasks, privacy. The issue's title says Q68 too; the number was given twice on 7 Oct 2026 and is left as it is | The plan itself is not in the repository; `PRODUCTIVITY-WORKSPACE.md` covers only what #70 built | Checked against `main` on 26 Dec 2026 (table below the queue): 4 of its 11 parts are there, 5 partly, 2 not. Every part that is left needs its own design first | [#77](https://github.com/krishnabhunia/Magpie-email-client/issues/77) |
-| 70 | Superhuman-inspired local productivity workspace | [Workspace design](PRODUCTIVITY-WORKSPACE.md) | Approved 8 Oct 2026 · Implemented in feature PR with automated Windows checks; device smoke test pending | [#83](https://github.com/krishnabhunia/Magpie-email-client/issues/83) |
+| 70 | Superhuman-inspired local productivity workspace | [Workspace design](PRODUCTIVITY-WORKSPACE.md) | Approved 8 Oct 2026 · Implemented in feature PR with automated Windows checks; device smoke test pending · **Its saved views (7.0.0) cover queue item 58 / issue #67 (saved searches / smart folders)** · checked against `main` on 26 Dec 2026 (see "#58" below) | [#83](https://github.com/krishnabhunia/Magpie-email-client/issues/83) |
 | 71 | Sign in once on a new PC and every account comes along, added at the same time (like Spark desktop) | SY1 (HTML, below) | Approved 30 Oct 2026 — **A** (hidden "Magpie Sync" folder in the home mailbox) + **SA1** (sign-in apps built into each release) · Built (12.0.0, Windows) — not yet tried on Windows; Mac / Android later | [#85](https://github.com/krishnabhunia/Magpie-email-client/issues/85) |
 | 72 | Fix 7.0.0 startup crash from search button styles | Patch regression | Fixed in PR #89; full main-window construction checks pass; device verification pending | [#88](https://github.com/krishnabhunia/Magpie-email-client/issues/88) |
 | 73 | Show update button only for a newer GitHub release; label Update to vx.y.z | Requested 9 Oct 2026 | Implemented with native state and binding checks; device verification pending | [#90](https://github.com/krishnabhunia/Magpie-email-client/issues/90) |
 | 69 | Add account: sign in with Google first (Continue with Google / Microsoft / Other) | GS1 (HTML) · [canvas](https://claude.ai/artifact/GkUnpbfGEvJzsYDNRYDLvd) | Design shown 9 Oct 2026, never approved · **Covered by SI1–SI4 (#116–#118), built in 27.0.0** · checked against `main` on 26 Dec 2026: three small parts of GS1 are not there (see "#69 GS1" below) | [#92](https://github.com/krishnabhunia/Magpie-email-client/issues/92) |
 | 74 | Magpie for macOS + repo layout + one Windows/macOS/Android workflow (GitHub Skills rules) | PX1 (plan) | Approved 10 Oct 2026 · **Done** (checked against `main` on 25 Dec 2026, table below the queue) — part A (layout, one workflow, Magpie_x.y.z.zip, update check at every start) in 7.2.0 (PR #94); part B (Magpie for Mac first version: Avalonia 12 / .NET 10, WKWebView reader + editor, accounts, compose, self-update from the .dmg) in 8.0.0 (PR #95) — not yet tried on a Mac; part C (Mac parity) was never started and is its own item now, #119 | [#93](https://github.com/krishnabhunia/Magpie-email-client/issues/93) |
 | 75 | AI model drop-down filled by the provider: new Claude (and OpenAI / Ollama) models appear by themselves, "New" pill, built-in fallback, key above model | AM1 | Approved 22 Oct 2026 — built in PR #99 (8.1.0) | [#98](https://github.com/krishnabhunia/Magpie-email-client/issues/98) |
-| 76 | New look for Magpie for Windows: type scale, colour tokens, spacing, motion, Light + Dark + Match Windows themes (directions UX1 Clear desk / UX2 Reading room / UX3 Command center) | UX1–UX3 | Design shown 24 Oct 2026 — awaiting approval | [#101](https://github.com/krishnabhunia/Magpie-email-client/issues/101) |
+| 76 | New look for Magpie for Windows: type scale, colour tokens, spacing, motion, Light + Dark + Match Windows themes (directions UX1 Clear desk / UX2 Reading room / UX3 Command center) | UX1–UX3 · [canvas](https://claude.ai/artifact/MVBZtDyaVc2KZGgg1GHqax) · step 1: [the colours](designs/UX1-step1-colours.html) | Design shown 24 Oct 2026 · **UX1 Clear desk chosen 25 Dec 2026** · built in five steps, each its own PR: step 1 (colours) in 28.0.0; steps 2–5 not started (see "#76 UX1" below) | [#101](https://github.com/krishnabhunia/Magpie-email-client/issues/101) |
 | 80 | Individual font family and text-size settings for all Magpie-owned Windows text roles <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-typography --> | [FR1-r1 / screen 01](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#103](https://github.com/krishnabhunia/Magpie-email-client/issues/103) |
 | 81 | Generate an AI draft after clicking Reply or Reply All <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-click --> | [FR1-r1 / screen 03](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#104](https://github.com/krishnabhunia/Magpie-email-client/issues/104) |
 | 82 | AI reply switches and customisable tone, purpose and writing defaults <!-- ghpr-request: magpie-fonts-ai-replies-20261024-01a16e5a-reply-preferences --> | [FR1-r1 / screen 02](designs/FR1-r1-fonts-ai-replies.html) | Implementation authorized 24 Oct 2026 — built in [PR #109](https://github.com/krishnabhunia/Magpie-email-client/pull/109) (10.0.0); review and current-head CI tracked in that PR | [#105](https://github.com/krishnabhunia/Magpie-email-client/issues/105) |
@@ -81,7 +81,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 90 | Version picker look: confirm screen (From → To + steps), beta-skips-a-release note, "On this PC" marks | [VP1 revision 2](designs/VP1-r2-version-picker.html) · [canvas](https://claude.ai/artifact/YBNNkzwQd8ZS2imrV2Ef2c) (first: VP1, version picker mock-ups, Evict + Magpie) | Approved 30 Oct 2026 · Built in 14.1.0 (PR #131) · **Reverted** at Krishna's request, 5 Nov 2026 (only PR #131's changes; the version manager, beta tags and release notes from other PRs stay) · Revision 2 shown + approved 25 Dec 2026 (**A + A**; the two tabs do not come back) · **Built in 27.1.0** | [#130](https://github.com/krishnabhunia/Magpie-email-client/issues/130) |
 | 91 | Complete compose experience (60 approved features): combine Balanced (A), Focus (B) and Studio (C) | [CW2 hybrid design](designs/CW2-compose-hybrid.md) | Approved 5 Nov 2026. Built on Windows in 15.0.0–16.1.0 (PRs #136, #145, #147). Claude's parallel CW1 build (PR #137, [CW1 design](designs/CW1-compose.html)) was dropped in favour of it (Krishna, 9 Nov 2026: "main wins, port the gaps"); PR #137 now adds only the CW1 pieces main lacked — Settings → General → Writing emails and the per-account Replies go to. Windows not yet tried. | [#132](https://github.com/krishnabhunia/Magpie-email-client/issues/132) |
 | 92 | Attach cloud files with recipient access review | CW2 phase 3 | Approved as part of the 60-feature scope; requires provider permissions and separate end-to-end checks. | [#133](https://github.com/krishnabhunia/Magpie-email-client/issues/133) |
-| 93 | S/MIME and PGP signing/encryption | CW2 phase 3 | Approved as a capability goal; keys, recipient support and security validation require their own design and tests. | [#134](https://github.com/krishnabhunia/Magpie-email-client/issues/134) |
+| 93 | S/MIME and PGP signing/encryption | CW2 phase 3 | Approved as a capability goal (5 Nov 2026, in the 60-feature compose scope) · Built in 16.0.0 (Windows, PR #145, merged 9 Nov 2026; the first published release with it is 16.1.0): sign, encrypt and open protected emails with S/MIME or OpenPGP, using keys you import ([how it works and its limits](SECURE-MAIL.md)) — checked by unit tests and the CI smoke test only, not yet tried on Windows; nothing on the Mac · Queue item 64 / issue [#73](https://github.com/krishnabhunia/Magpie-Email-Client/issues/73) (7 Oct 2026, "no design yet") asked for the same and is covered by this — checked against `main` on 26 Dec 2026 (see "#64" below) | [#134](https://github.com/krishnabhunia/Magpie-email-client/issues/134) |
 | 94 | Delivery-status notifications | CW2 phase 3 | Approved as a capability goal; SMTP support is not universal, so the UI must explain supported vs unsupported behaviour. | [#135](https://github.com/krishnabhunia/Magpie-email-client/issues/135) |
 | 95 | Short test-version names `x.y.z-betaNNN` reserved in CI, and an Info window (This build · What's implemented · What's new · Under the hood) on Windows and Mac, with `docs/FEATURES.md` | BT1 A · BT2 · IN1 (canvas "Short beta tags + Info panel — Magpie · Evict · Remindly") | Approved 5 Nov 2026 · Short test names already shipped on main (14.2.0, PR #141); the Info window is built for 18.0.0 and replaces the separate What's New button (one ⓘ, Krishna 9 Nov 2026) — Windows and Mac UI not yet run by anyone (cloud session) | [#138](https://github.com/krishnabhunia/Magpie-email-client/issues/138) |
 | 96 | Reader: see every To, Cc and Bcc address of an email (Bcc kept for sent emails) | RC1 · [screens](https://claude.ai/artifact/RwNgody6QKpE8g59GD4N5i) | Reported with a screenshot + designs shown + approved 13 Nov 2026 — **B** (Details card) · Built in 19.0.0 (Windows; the card is in the shared reading page, so Mac too) — not yet tried on Windows or a Mac | [#153](https://github.com/krishnabhunia/Magpie-email-client/issues/153) |
@@ -172,6 +172,33 @@ Connections (CN1):
 Tests: `common/tests/Magpie.Core.Tests/Release2710Tests.cs` (24); the Windows smoke test opens the list with the mark and the confirm screen three ways (`windows/build/ProductivitySmoke/Program.VersionManager.cs`).
 Not verified: nobody has seen the mark or the confirm screen on a real Windows PC (cloud session, no screen); a real downgrade from a saved copy was not run by hand.
 
+## #58 — Saved searches / smart folders: checked against `main` (26 Dec 2026)
+
+Issue #67 (queue #58) was queued on 7 Oct 2026 with no design: *"Save a search (with filters) as a sidebar folder that updates live."*
+The next day Krishna approved the local productivity workspace (queue #70, issue #83, `PRODUCTIVITY-WORKSPACE.md`), built in 7.0.0.
+Its saved views are what #67 asks for. Each part of the sentence was looked up in the Windows code at 27.1.0; nothing was run:
+
+| # | #67 asks for | On `main` | There? |
+|---|---|---|---|
+| 1 | Save a search | **Save view…** under the search box opens "Save a mail view", filled with the words in the search box: View name, Search query, Account, **Inbox folders only**, then **Save view**. Ctrl+K has **Save current search** and **New inbox view**. Up to 32 views, no two with the same name (`InboxViewDialog`, `MailStore.SaveInboxView`, table `inbox_views`) | Yes |
+| 2 | With filters | A view keeps the whole search line, so everything the search box understands: words, "exact phrases", `from:`, `to:`, `with:`, `subject:`, `file:`, `domain:`, `label:` / `tag:`, `has:attachment`, `is:unread`, `is:pinned`, `before:`, `after:` (`SearchQuery.Parse`). The dialog adds two more: all accounts or one, and the inbox folders only or every mail folder except Trash and Spam (`MainViewModel.SavedViewFolders`) | Yes |
+| 3 | As a sidebar folder | Every view is a line under FOLDERS, after **Other inbox**, with the folder icon and its name. A click opens it like a folder; its name and how many conversations it holds stand above the list. Ctrl+K lists it as "Go to *name*" (`MainViewModel.BuildNav`, `NavKind.SavedView`) | Yes |
+| 4 | Updates live | Only the search line is stored, never a result. The list is worked out when the view is opened, and again by itself whenever mail changes while it is open — new mail from a check, an email read, archived or deleted (`MailEngine.Changed` → `MainViewModel.ReloadList` → `MailStore.ListThreads`). Words typed in the search box narrow the open view further | Yes |
+
+Not there. None of it is in #67's sentence; each was read in the code, and each needs its own design before it is built:
+
+- **The Mac.** Magpie for Mac has the search box but no saved views: its sidebar holds All inboxes, the accounts and their folders only (`SidebarKind` in `macOS/Magpie.Mac/ViewModels/Items.cs`); `docs/FEATURES.md` row 34 says "Not yet". It is not on the list of issue #197 (queue #119, Mac parity) either.
+- **A number beside the view.** The line of a saved view in the sidebar shows no count (`MainViewModel.ApplyCounts` has no case for it), so "live" is the list, not the line. **A doubt:** the hover card over the line shows the numbers of the folders the view looks in — the whole Inbox, say — not of the emails that match (`ShowHoverCard` → `MailStore.GetFolderDetails`). Read in the code, not seen.
+- **Right-click on the line.** A view is renamed, changed or removed only through Ctrl+K — **Edit current saved view**, **Remove current saved view** (it asks first; the emails stay) — and only while that view is open. The line itself has no menu.
+- **An order you choose.** Views stand in the order they were made (`MailStore.GetInboxViews`) and cannot be moved. They sit in the common FOLDERS list, not under an account.
+- **Where the search was looking.** **Save view…** keeps the words, not the place. A search typed in the Inbox looks in every mail folder; the dialog starts with **Inbox folders only** ticked, so the saved view can show fewer emails than the search did until the box is unticked. A view cannot be tied to one folder. The **Unread** switch above the list is not saved; `is:unread` in the search line is.
+- **Another PC.** Views are kept in `mail.db` on this PC. The settings backup (EX1) and the accounts copy (SY1) do not carry them.
+- **Filter chips** under the search box (From, To, Has attachment, Date range, Unread, Account) are their own item, issue #68 (queue #59). Today there are two buttons, **Attachments** and **Pinned**; each adds its word to the search line.
+
+Tests: `common/tests/Magpie.Core.Tests/Release700Tests.cs` (save, edit, remove, names, the limit of 32, the search line and the account applied before the list is cut). The Windows on-screen check in CI saves a view through the dialog in both themes and opens one in the main list (`windows/build/ProductivitySmoke/Program.cs`).
+Read in `MailStore.Productivity.cs`, `SearchQuery.cs`, `Models/InboxView.cs`, `InboxViewDialog.cs`, `MainViewModel.cs`, `MainViewModel.Productivity.cs`, `MainWindow.Productivity.cs`, `MainWindow.xaml` and `MailEngine.cs`.
+Not verified: nobody has seen a saved view on a real Windows PC (cloud session, no Windows; row 70 still says "device smoke test pending").
+
 ## #77 — The desktop workspace plan (7 Oct 2026, phases B and C): checked against `main` (26 Dec 2026)
 
 Issue #77 asks for eleven things. Each was looked up in the code at 27.1.0; nothing was run. #70 / issue #83 (7.0.0) built the first two and "Important (pinned)"; later releases added more. **The issue is not finished: 4 parts are there, 5 partly, 2 not.**
@@ -228,6 +255,50 @@ Issue #93 lists six things. Each was looked up in the repository at 27.0.0; noth
 | 6 | The same "Update to vx.y.z" button and version label on the Mac | Yes (8.0.0) | `macOS/Magpie.Mac/MainWindow.axaml` `VersionLabel`, `UpdatePolicy` button text |
 
 Left over from plan PX1: part C (Mac parity) — queue #119, issue #197.
+
+## #64 — PGP / S-MIME signing and encryption: checked against `main` (26 Dec 2026)
+
+Issue #73 (queue #64) was queued on 7 Oct 2026 as a later idea, with no design. On 5 Nov 2026 the same thing was approved inside the
+compose scope (queue #93, issue #134, "CW2 phase 3"). It was built in 16.0.0 (PR #145), and #134 was closed when Krishna merged that PR on
+9 Nov 2026. 16.0.0 and 16.1.0 were merged half a minute apart, so the first published release that has it is 16.1.0. Queue #64 has no row
+in the table above; row 93 carries it. What #73 asks for, and what `main` does on Windows:
+
+| # | #73 asks for | On `main` | There? |
+|---|---|---|---|
+| 1 | Sign with a local key | While writing: **Studio** → **Options** → **Message security** → **S/MIME** or **OpenPGP** → **Sign message**. The key is your own private key for the From address, imported from a file in **Message security keys…** (Settings → Accounts, or **Manage security keys…** in Options) and kept on this PC, locked for your Windows user. The email and its attachments are signed before it goes into the outbox (`ComposeViewModel.SignMessage`, `SecureMailKeys.Import`, `SecureMailService.PrepareOutgoing`) | Yes |
+| 2 | Encrypt with a local key | The same place: **Encrypt message**. Every To and Cc address needs a public key that you imported and confirmed by its whole fingerprint (**Confirm fingerprint and select…**); your own key is added, so your Sent copy stays readable. A missing, changed or out-of-date key stops the send — nothing goes out unprotected — and the keys are checked again just before sending. Encrypting with Bcc is refused (`ComposeViewModel.EncryptMessage`, `SecureMailKeys.Select`, `PrepareOutgoing`, `SecureMailService.ValidateQueued`) | Yes |
+| 3 | Verify incoming signatures | **Security…** on an opened email, in the main window and in an email's own window, opens the **Message security** window. It answers four questions separately: is the signature valid, does the signer match From, was that fingerprint confirmed on this PC, is the key in date. It also decrypts an encrypted email with your imported private key, in memory only (`ThreadViewModel.OpenSecurityAsync`, `SecureMailService.Open`, `Views/SecureMessageWindow.cs`) | Yes — when you press **Security…**; an OpenPGP signature only after the sender's public key is imported (below) |
+
+Not there (the issue does not ask for these by name; each would need its own design first):
+
+- **The Mac.** No keys window, no Sign / Encrypt choices, no Message security window (`docs/FEATURES.md`, row 45: "Not yet"). A draft that
+  already asks for signing or encryption keeps that choice when it is edited on the Mac. The **Security…** button is drawn on the Mac too,
+  because it is part of the shared reading page (`HtmlRenderer.BuildConversation`), and pressing it does nothing there
+  (`ReaderViewModel.OnPageMessage` has no line for it) — read from the code; nobody has run the Mac app. Signing and encryption are
+  not on the list of issue #197 (queue #119, Mac parity) either.
+- **Making a new key.** Keys are only imported; Magpie makes none. The keys window has **Choose file and import…**,
+  **Confirm fingerprint and select…**, **Export public key…** and **Remove…**, nothing else.
+- **Finding keys by itself.** No key servers, nothing read from the Windows certificate store or from GnuPG's files, and a key that
+  arrives in an email is not kept. Every key is a file you choose. So an OpenPGP signature can be checked only after you imported the
+  sender's public key: without it the window says the signature could not be verified (`MemoryOpenPgpContext.GetPublicKeyRing` looks only
+  among the imported keys). Whether an S/MIME signature is checked without the sender's certificate imported was not tried — the tests
+  import the sender's key first for both kinds.
+- **Checking by itself.** A signed or encrypted email has no mark in the list or in the reading pane, and **Security…** is on every
+  opened email, signed or not. A signature is checked only when you press it.
+- **Who stands behind a certificate.** Whether a certificate comes from a trusted authority, and whether it has been withdrawn (no online
+  check), is not looked at — the window says so. Trust is the fingerprint you confirmed yourself.
+- **Other kinds of key.** Only RSA keys of 2048 bits or more can be imported (`SecureKeyParser.ReadCertificate`, `StrongRsa`); keys of
+  another kind are refused with a plain message.
+
+The whole list of what is supported and what is not: `docs/SECURE-MAIL.md`.
+
+Read in `common/src/Magpie.Core/Security/` (`SecureMailService.cs`, `SecureMailKeys.cs`, `SecureMailOptions.cs`, `MemoryOpenPgpContext.cs`),
+`MailEngine.QueueSend`, `windows/Magpie.App/ViewModels/ComposeSecurity.cs`, `ThreadSecurity.cs`, `Views/SecureMailKeysWindow.cs`,
+`SecureMessageWindow.cs`, `ComposeWindow.xaml`, `SettingsWindow.xaml` and `macOS/Magpie.Mac/ViewModels/ReaderViewModel.cs`.
+Tests: `common/tests/Magpie.Core.Tests/SecureMailTests.cs` (16, S/MIME and OpenPGP) and `Release1600Tests.cs`; the Windows smoke test
+`windows/build/ProductivitySmoke/SecureMailSmoke.cs`. The unit-test step and the Windows smoke step both passed in CI on the 27.1.0 pull
+request (25 Dec 2026). Nothing was run for this check (cloud session, no .NET, no Windows), and there is no record that anybody has
+signed, encrypted or checked a real email with it by hand.
 
 ## #53 OW1 — An email in its own window (shown 23 Nov 2026, built as **A**)
 
@@ -700,3 +771,109 @@ apart from treating them as parents; Windows: `NavItem.IsContainer`, the group r
 (`AccountNode.LabelsOpen` in `SidebarState`), the context-menu items with Magpie's menu templates. Tests in the
 release's `Release<ver>Tests.cs`.
 
+## #76 UX1 — New look: Clear desk (shown 24 Oct 2026, chosen 25 Dec 2026)
+
+Krishna, 25 Dec 2026: *"UX1 Clear desk"* (asked which of UX1 / UX2 / UX3). The two parts borrowed from the other
+directions in the canvas's recommendation (day headings from UX2, key hints from UX3) are **not** part of it.
+
+Canvas: https://claude.ai/artifact/MVBZtDyaVc2KZGgg1GHqax (made against 8.1.0). The design in one line: a Windows 11
+feel: three floating panes on a soft desk, one indigo accent used sparingly, big bold subjects, colour-coded initials,
+row actions that slide in, one search box in the middle of the title bar that also takes commands.
+
+The app has grown since the design (27.1.0 has the theme switch, Ctrl+K, row actions, the icon rail, Calendar,
+Contacts and a font setting for every kind of text), so it is built in five steps, each a PR with a test version:
+
+| Step | What | Version | State |
+|---|---|---|---|
+| 1 | **The colours**: indigo on a soft grey desk, white panes, a light title bar in the light theme, the dark family | 28.0.0 | Built (this section) |
+| 2 | **Type**: the design's font (Manrope, OFL) and type scale: sender bold, subject 13, preview grey, reader title 20 extra-bold | — | Not started. Doubt: Manrope is wider than IBM Plex Sans, so labels may clip; needs pictures of the app |
+| 3 | **Floating panes**: radius 12, soft shadow, 10 px gaps between sidebar, list and reader | — | Not started |
+| 4 | **Title bar**: the search box in the middle that also takes commands | — | Not started |
+| 5 | **Motion and rail**: pane fade 120 ms, actions slide in, new mail drops in, toasts rise, all off with "Reduce motion"; rail order | — | Not started |
+
+### Step 1: the colours (28.0.0)
+
+Drawing made from the colour list: [`docs/designs/UX1-step1-colours.html`](designs/UX1-step1-colours.html) (a drawing, not a picture of the app).
+
+| # | What | Where |
+|---|---|---|
+| 1 | The design's colours on the app's own colour names, light and dark (89 names, the same in both files) | `windows/Magpie.App/Themes/Light.xaml`, `Dark.xaml` |
+| 2 | Title bar: the desk's colour (light in Light, dark in Dark); the compose window's bar follows | `Brush.TitleBar.*`, `Brush.Update.*` |
+| 3 | The bar of ticked emails and the Undo strip stay dark in both themes; they had borrowed the title bar's colours and now have their own seven | `Brush.Inverse.*`, `MainWindow.xaml`, `Button.Bulk` |
+| 4 | AI moves from a purple next to indigo to violet, so "mail action" and "uses AI" stay apart. `Brush.Ai` is the fill under white words; AI headings and icons use `Brush.Ai.Text` | `Brush.Ai.*` |
+| 5 | The pages Magpie draws: an open email, the waiting pages, the compose editor, the signature editor, the Office preview, and the page behind them while they load | `HtmlRenderer` (`PageColour`, `InkColour`), `EditorPage`, `SignatureEditorPage`, `OfficeDocumentPreview`, `ThemeManager.WebBackground` |
+| 6 | The start-up screen (its own colour list, because it shows before the app's colours exist) | `Services/StartupSplash.cs` |
+| 7 | A build check: each pair of words and surface must be easy to read (7 for the main text, 4.5 for every other word, 3 only for the dot on the Update button); a colour it cannot measure is a problem | `theme-contrast` in `windows/build/xaml_check.py` |
+| 8 | A second build check: a fill (`Brush.Accent`, `Brush.Ai`, `Brush.Danger.Fill` and their hover / pressed colours) is never used as the colour of words or icons | `theme-role` in `windows/build/xaml_check.py` |
+| 9 | The Mac's fourteen colours, so the shared pages match the app around them; its **Update to…** button and the links on the "Sending…" bar have colours that can be read in both appearances | `macOS/Magpie.Mac/App.axaml`, `Magpie.Mac.Tests/ThemeColourTests.cs` |
+
+Where step 1 differs from the canvas, and why:
+
+| # | Canvas | Built | Why |
+|---|---|---|---|
+| 1 | Faintest text `#8B93A1` (light) | `#626A79` | `#8B93A1` on white has a contrast of 3.1; dates and counts need 4.5, also on the grey desk and on a selected row |
+| 2 | One dark accent `#8EA2FF` | `#4760D8` for filled buttons, `#9DAEFF` for links and words | White words on `#8EA2FF` cannot be read (2.4); the app already has one colour for fills and one for words |
+| 3 | Warn `#B7791F`, ok `#2F7D4F` (light) | `#87580B`, `#256B42` | As words on their own soft backgrounds they were below 4.5 |
+| 4 | AI not mentioned | Violet `#6B3FBF` / `#7448D0` | The old AI purple `#4B3F86` is too close to the new indigo |
+| 5 | Bulk bar and Undo strip not mentioned | Dark in both themes | They were dark only because they shared the title bar's colours; kept as they were |
+| 6 | "Later the Mac" | The Mac's colours follow now | The page of an open email is shared code; a Mac with a teal sidebar around an indigo page would look broken |
+| 7 | One red | `Brush.Danger` for red words, `Brush.Danger.Fill` for the red button | In Dark, a red light enough to read as words is too light to carry white words (2.7) |
+| 8 | One link colour | `Brush.Accent.Text.Hover` for a link under the pointer | The fill's hover colour as words was 2.9 to 3.9 in Dark |
+
+Not changed in step 1: the colours of accounts, tags and calendars (the user's own; a new account still gets teal as
+its first colour), the coloured icons (`Icons.cs`), the sender initials in the list, the text colours offered in the compose toolbar,
+the app icon, every size, font, radius and position. Two greys of `Icons.cs` did change: the count of a folder with
+nothing new (`Icons.Dim`) now follows the theme's greys, because it could not be read on the grey sidebar (2.2), and
+`Icons.Ink` is the theme's main text colour in Dark.
+
+Connections (CN1):
+
+| Place | Reached? | How |
+|---|---|---|
+| Main window (sidebar, list, reader, status bar, title bar) | Yes | Every colour comes from the two theme files |
+| New message, Reply, Reply all, Forward, drafts | Yes | The compose window's own title bar, its buttons and the editor page (links, quoted text, the dark page) |
+| The email window | Yes | The same reader head and the same page; the page behind it while it loads (`ThemeManager.WebBackground`) |
+| Right-click menus | Yes | Menus use the theme's colours (Magpie's menu templates) |
+| The bar of ticked emails | Yes | Its own dark colours (`Brush.Inverse.*`); the Undo strip too |
+| Ctrl+K | Yes | The command window uses the theme's colours; no new command |
+| Settings | Yes, no new setting | The whole window follows; the three small pictures under Theme show the new desk colours. Light / Dark / Match Windows work as before |
+| Start-up screen, signature editor, headers window, Info window, update windows | Yes | Theme colours, or the splash's own list |
+| Mac | Yes (colours only) | `App.axaml` and the shared pages. Nobody has run the Mac app yet |
+| Colours the user chose (accounts, tags, calendars), coloured icons, the initials in the list | No | They are the user's data or the "Colourful look", not the app's own colours |
+
+Tests: `common/tests/Magpie.Core.Tests/Release2800Tests.cs` (25 cases: the pages' colours and their contrast);
+`Release120Tests` follows the new page colours; `macOS/Magpie.Mac.Tests/ThemeColourTests.cs` (17 cases: the Mac's
+colours); the `theme-contrast` check covers 93 pairs in each theme file, and `theme-role` every XAML file and the
+code that names a key on the line where it sets a text colour.
+
+Review of step 1 (25 Dec 2026, before the PR was marked ready): nine reviewers read the change and checked each
+other's findings. Fixed in the same PR: 17 AI headings and icons that used the dark-theme fill as their text colour
+(2.4 to 3.1), the link colour under the pointer, white words on the red button in Dark, the faintest grey on the desk
+and on a selected row, the hint in the empty compose editor, the count of a quiet folder, the small words on the
+yellow "current version" card, the dot on the Update button in Light, the Mac's update button and toast links, and
+five page colours that had been left behind (secure message window, Word preview, delete-date chips, sign-in page).
+A second group of eight then checked those fixes. It found no fault in them, and these more, fixed in the same PR: the
+amber "needs sign-in" words on the sidebar's hover grey in Light (4.48, this change had lowered it from 4.80), a
+signature inside the white quote card of the dark compose editor (2.3), red words on a pressed button in Dark (4.2),
+a day of the neighbouring month inside the shown week of the small calendar (4.4), the words over the green while an
+update downloads (4.2), the "Bcc" mark of the person list (3.7 on a selected row), the unread number on a folder icon
+of the folded sidebar in Dark (white on a pale badge, 1.2 to 1.6; `Brush.RailBadge.Text`), and links in the Message
+security window in Dark (the browser's blue, 1.7). The checks grew with it: `theme-role` reads the app's own
+controls and exempts only a bar's own Foreground; `theme-contrast` reports a brush with an Opacity.
+A third group of six read that last commit. It found one fault in it, fixed in the same PR: `theme-role` had stopped
+seeing `ForegroundProperty` written without a class name in front (12 lines of the app write it so). The check now
+also reads a key chosen with `? :` and `Foreground = …`, and an Opacity as a number. And the numbers of the sidebar
+take the new theme's colour at once when the theme changes (`NavItem.KeepCounts`): until the new count arrived, the
+digits of the folded sidebar's badge stood on the other theme's badge colour (1.0 to 3.5).
+A last pair read that commit and found the new reading of code too eager in one place: a progress bar's own colour
+was reported when `Margin = new Thickness(…)` stood before it in the braces, which is how the app writes its bars.
+Fixed in the same PR, with a comment, a compared key and a char literal no longer misread.
+Known and left (none made worse by step 1; suggested as a separate task): the LinkedIn and Facebook links in
+Settings → About keep their brand blues (2.8 and 3.8 in Dark); the status bar's words in the Colourful look use the
+icon set's green and amber (4.2 in Light), and so does the unread number beside a folder (a folder of your own 4.3,
+Archive 4.49 on the sidebar in Light; 3.9 and 4.1 under the pointer); two Mac dialogs write a problem line in a fixed orange or red (2.3 and 4.0
+on white). Outside both checks by rule: greyed-out words (`Brush.Text.Disabled`, 2.2 to 3.0), the colours the user
+chose, and the coloured icons.
+Not verified: nobody has seen the new colours in the running app (cloud session, no screen). The Windows smoke test
+runs the windows in light and dark on CI, but it keeps pictures only when it fails, and it has no picture of the main
+window. Expect one round of small corrections once Krishna has tried the test version.
