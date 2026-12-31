@@ -1,6 +1,8 @@
 # TN1 — Tasks and notes, shared with Remindly (queue Q63, issue #72)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+
+Canvas: [open the canvas](https://claude.ai/artifact/3gGaGmwAc97kqC67RkHAoN) (yours alone until you share it) · the same page as a file: `docs/designs/TN1-tasks-notes-remindly.html`
 
 ## 1. What you need to decide
 
@@ -14,7 +16,7 @@ Magpie can keep tasks and private notes on an email by itself. Remindly has **no
 | 4 | Where do an email's tasks and note show in the reader? | **A** A strip under the subject · **B** A chip beside the subject that opens a card · **C** A panel at the side of the reader | **A** — B is a setting |
 | 5 | What happens to tasks and notes when their email is deleted for good? | **A** They stay and say **Email deleted** · **B** Magpie asks when you delete for good · **C** They are deleted with the email | **A** — B and C are settings |
 
-An answer such as "TN1 approved: 1-A, 2-A, 3-A, 4-A, 5-A" is enough. The pictures for each option are on the canvas, `docs/designs/TN1-tasks-notes-remindly.html`; this file is enough to build from.
+Answer in one line: `TN1 approved: 1-A, 2-A, 3-A, 4-A, 5-A` — these are the recommended picks; change a letter to pick another option. The canvas has a picture for each option; this file is enough to build from.
 
 ## 2. What was asked
 
@@ -28,7 +30,7 @@ So this design covers piece 3 of #77 (the Magpie side) and #72 (the Remindly sid
 
 ## 3. What Magpie has today
 
-Read in the code of this branch (`main` at release 27.1.0). Nobody could run the app here.
+Read in the code of this branch (`main` at release 27.1.0). Nobody could run the app here. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026 (read, not run): 28.0.0 changed Magpie's colours and nothing else that this design rests on, so nothing below had to be corrected — the toolbar's list of ids, the reader's shared head, the sidebar lists and the free keys **T** and **N** are as they were — and only two notes were added: that the canvas pictures were drawn before the new colours (section 9, row 1), and a build note on the colour checks of 28.0.0 (section 10, Windows, row 9); one file name in the build notes was made exact (row 4 there).
 
 | SrNo. | Thing | Where in the code | Since (version, when CHANGELOG.md says) |
 |---|---|---|---|
@@ -214,7 +216,7 @@ The toolbar buttons **Task** and **Note** need no new setting: they join the exi
 
 | SrNo. | Doubt | What it means |
 |---|---|---|
-| 1 | Nothing was run. No .NET here, and nobody can run the Windows app, the Mac app or Remindly in this session | Everything in section 3 was read in code. The pictures on the canvas are drawings, not screenshots |
+| 1 | Nothing was run. No .NET here, and nobody can run the Windows app, the Mac app or Remindly in this session | Everything in section 3 was read in code. The pictures on the canvas are drawings, not screenshots. They were made before the new colours of 28.0.0, so they still show the teal and cream of 27.1.0, not the indigo and grey Magpie has now |
 | 2 | **Send to Remindly needs a change in Remindly first.** It is another repository; this session could not write there | It needs its own design and PR there. Until a Remindly with the inbox folder is installed, Magpie's tasks and notes work, and Send to Remindly is not shown |
 | 3 | The issue says "two-way". The recommended first build is one-way | Said plainly so it is your choice, not a surprise. Two-way is row 1 of section 8 |
 | 4 | Remindly was read at version 2.46.0 from a copy | If the real repository already has a way in, questions 1 and 2 change |
@@ -256,11 +258,12 @@ For after approval. Nothing here is built.
 | 1 | `ViewModels/ToolbarButtonVm.cs`, `Services/ReaderActions.cs`, `Views/ReaderHeadView.xaml(.cs)` | Buttons `task` / `note`, the `TaskStrip` (names `TaskStrip`, `TaskLines`, `NoteLine`, `TaskChip` for the chip look), the bin filter |
 | 2 | `Views/TaskCard.cs`, `Views/NoteCard.cs` (new, code-built) | The two cards |
 | 3 | `ViewModels/ThreadTasks.cs`, `ViewModels/MainViewModel.Tasks.cs` (new) | Reader strip; the **Tasks & notes** list (`NavKind.Tasks`), counts, toasts |
-| 4 | `ViewModels/ThreadItem` | Row marks |
+| 4 | `ViewModels/MainViewModel.cs` (the `ThreadItem` class) | Row marks |
 | 5 | `MainWindow.xaml(.cs)`, `MainWindow.Productivity.cs`, `Views/ThreadWindow.cs` | Right-click lines, `BulkTask`, keys T / N, Ctrl+K commands, the list's filter bar |
 | 6 | `Services/MagpieLink.cs` (new), `App.xaml.cs` | The `magpie:` entry for this Windows user at start; the pipe handler opens the email. The installer's uninstall should remove the entry (`windows/installer/Magpie.iss`) |
 | 7 | `ViewModels/SettingsTasks.cs` (new), `Views/SettingsWindow.xaml(.cs)`, `ViewModels/SettingsChanges.cs`, `SettingsViewModel.Index` | The rows of section 7, in `Snapshot()` and `SaveCore`; the keys T and N in the Keyboard shortcuts list (`FillKeys`) |
 | 8 | `Services/Icons.cs` | Icons `task`, `note`, `remindly`, each with a light and a dark pair |
+| 9 | Colours (new in 28.0.0) | The strip, the cards, the chip and the row marks take their colours from the theme's keys. Since 28.0.0 the build stops on a fill used as the colour of words or icons (`theme-role`) and on a pair of words and surface that is hard to read (`theme-contrast`), both in `windows/build/xaml_check.py`; a new text colour on a new surface is added to that check's list of pairs |
 
 **Mac:** nothing in the first build (section 6).
 
