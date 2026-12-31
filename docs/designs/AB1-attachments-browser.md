@@ -1,10 +1,12 @@
 # AB1 — Attachments page: every file in your mail, with a preview (queue Q56, issue #65)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
 
-Canvas with the pictures: `AB1-attachments-browser.html` (same folder). This file says the same in words and is enough to build from.
+Canvas: [open the canvas](https://claude.ai/artifact/9eXJc8jQ1SxWzvMd8PE56Y) (yours alone until you share it) · the same page as a file: `docs/designs/AB1-attachments-browser.html`
 
-Read from the code of `main` at 27.1.0. Nothing was built or run: there is no .NET SDK in this session, and nobody has run the Windows or the Mac app here.
+This file says the same as the canvas in words and is enough to build from.
+
+Read from the code of `main` at 27.1.0 on 26 Dec 2026. The files that changed up to 28.0.0 (41 files: the new colours, and the roadmap) were looked at again on 31 Dec 2026. Nothing in them changes the options or how the page behaves. Corrected: the version the build would get (build note 11), the two new colour checks of 28.0.0 (build note 8) and doubt 12; doubt 17 is new. Nothing was built or run: there is no .NET SDK in this session, and nobody has run the Windows or the Mac app here.
 
 ## 1. What you need to decide
 
@@ -15,7 +17,7 @@ Read from the code of `main` at 27.1.0. Nothing was built or run: there is no .N
 | 3 | Where does the preview show? | **A** beside the list · **B** in the preview window Magpie already has · **C** under the list | **A** — B stays as a setting |
 | 4 | A file whose email is not on this PC yet | **A** listed; it comes when you select it, up to 5 MB, bigger ones by a click · **B** listed; it always waits for your click · **C** not listed until its email is on this PC | **A** — B and C stay as settings |
 
-Answer with one line, for example: `AB1 approved: 1-A, 2-A, 3-A, 4-A`.
+Answer in one line. With the recommended picks it reads `AB1 approved: 1-A, 2-A, 3-A, 4-A` — the line the canvas shows until you tap another card.
 
 Why question 4 is a real question: with the choice every account starts with (**Only when I open the email**), Magpie keeps an email's text but not its files. A file is on this PC only after you opened it. So for most lines of the list, looking at a file means getting it first.
 
@@ -23,12 +25,12 @@ Why question 4 is a real question: with the choice every account starts with (**
 
 | SrNo. | Who, when | Words |
 |---|---|---|
-| 1 | Issue #65, opened 7 Oct 2026, "added automatically from the 7 Oct 2026 chat (Krishna's standing rule: everything mentioned goes in the queue until he rejects it)" | "Sidebar entry listing every attachment (search, sort, per account) with an inline preview for images / PDF / text." Status: "queued — design first". |
+| 1 | Issue #65, opened 7 Oct 2026, "Added automatically from the 7 Oct 2026 chat (Krishna's standing rule: everything mentioned goes in the queue until he rejects it)." | "Sidebar entry listing every attachment (search, sort, per account) with an inline preview for images / PDF / text." Status: "queued — design first". |
 | 2 | Issue #77 (desktop workspace plan, 7 Oct 2026), scope | "attachment hub" |
 | 3 | Issue #77, acceptance | "cached/offline views, bounded memory and saved state survive restart; duplicate Message-IDs cannot conflate different emails … Native light/dark keyboard-accessible UI, core regression tests and WPF checks." |
 | 4 | `docs/ROADMAP-1.2.0.md`, "#77 — The desktop workspace plan", checked against `main` on 26 Dec 2026 | Line 3: Attachment hub — "Partly". Missing: "A list of the files themselves (name, kind, size, from whom) across all mail". Piece 5 of the proposed order: "Attachment hub: the files themselves in one list". |
 
-There are no comments on issue #65.
+There are no comments on issue #65 (read again on 31 Dec 2026).
 
 ## 3. What Magpie has today
 
@@ -87,7 +89,7 @@ A, B and C do not live side by side in the first build: one home.
 | **B** A grid of tiles | Tiles with a small picture of each file | Good for photos | A small picture needs the file on this PC, and by default most are not, so most tiles would be plain kind badges. Needs a store of small pictures with a size limit. Poor for names, dates, sizes | Not for the first build |
 | **C** List, plus a grid for pictures | The list, and a **List / Pictures** switch that shows the pictures that are on this PC as tiles | The best of both for people with many photos | The same store of small pictures as B; two layouts to build and test | The follow-up, if you want a grid |
 
-If you want "the other options are settings" here, C is what it means. It adds the store of small pictures, which is why it is not in the first build.
+Your "Build" of 6 Dec 2026 was carried out with the recommended option as the default and the other options as settings. That is how `docs/ROADMAP-1.2.0.md` records it; it is not a rule you wrote down. If you want the same here, C is what it means for this question. It adds the store of small pictures, which is why it is not in the first build.
 
 ### Question 3 — Where does the preview show?
 
@@ -145,7 +147,7 @@ For 1-A, 2-A, 3-A, 4-A. New names in the last column are proposals.
 | 32 | Nothing to show | `No files in your mail yet.` · `No files match.` + `Clear search and filters` · `Add an account to see its files here.` | `AttachmentBrowser.EmptyText` |
 | 33 | The reader's file card gets a line that opens the page at that file. **Files from Anita** opens the page with her files; today it lists conversations (a change) | `Show in Attachments` | `HoverMenus.ForAttachment` (A10), `ReaderHover.DoFile` (A8, A10), `MainViewModel.ShowFile` / `ShowFilesFrom` |
 | 34 | Right-click on an email in the list, when the conversation has a file: the page, showing only that conversation's files | `Files in this conversation` | `MainWindow.OnListMenuOpened`, `MainViewModel.ShowFilesOf(thread)` |
-| 35 | Ctrl+K | `Open attachments` · `Every file in your mail, with a preview.` · `Ctrl+4` | `MainWindow.Productivity.cs` `OpenCommands` |
+| 35 | Ctrl+K | `Open attachments` · `Every file in your mail, with a preview.` · `Ctrl+4` | `MainWindow.Productivity.cs` `OpenCommands`; its **Return to mail** line has to leave this page too (doubt 17) |
 | 36 | `file:` in the mail search also finds files in emails whose text is not on this PC yet | — | `SearchQuery.ToSql` reads `attachment_files` |
 | 37 | An account that is removed takes its lines with it. An account with **Sync this account** off keeps its lines | — | `messages` rows go (`MailStore.DeleteAccount`); `attachment_files` follows by `ON DELETE CASCADE` |
 | 38 | Files inside an encrypted email are not listed. Magpie opens such an email only when you ask, and keeps nothing of it | — | `SecureMailService.IsProtected`; the outer file counts as automatic (row 11) |
@@ -207,7 +209,7 @@ Each can be queued on its own if wanted.
 
 | SrNo. | Doubt | What it means |
 |---|---|---|
-| 1 | Nothing was run | No .NET SDK here; nobody ran the Windows or the Mac app. Every fact about today's Magpie is read from the files named in section 3 |
+| 1 | Nothing was run | No .NET SDK here; nobody ran the Windows or the Mac app. Every fact about today's Magpie is read from the files named in section 3. The pictures on the canvas are drawings, made before the new colours of 28.0.0 (indigo, a light title bar); the big one still says 27.1.0 |
 | 2 | By default most files are not on this PC | `Account.DownloadAttachments` starts off, and a background download then writes no message file: only opening a file (or a small email that had no text yet) does. Read from `AccountSync.FetchBodiesAsync`, `FetchBodyCoreAsync` and `GetMimeAsync`; not measured on a real mailbox. It is the reason for question 4 |
 | 3 | Getting a file gets its whole email | `AccountSync.GetMimeAsync` downloads the email, not one part. A 300 KB PDF in a 24 MB email costs 24 MB. The "5 MB" of question 4 is therefore the size of the email |
 | 4 | Sizes before download are not exact | The server gives the size as sent (source 1), about a third bigger than the file when it is sent as base64. The design keeps three quarters of it for parts sent as base64; the exact size is known once the file is here. **Largest first** can be slightly off until then |
@@ -218,11 +220,12 @@ Each can be queued on its own if wanted.
 | 9 | Temporary copies | `ThreadViewModel.ExtractAttachmentAsync` writes copies to `%TEMP%\Magpie\…`. I found no code that removes them. The page must remove its own; the old ones are a fix of their own, not part of this design |
 | 10 | Copies of one email | `GetMimeAsync(row)` looks for the message file of that copy only. Another copy (All Mail) may have it. The page should look at every copy first (`MailStore.CopiesOf`), or it downloads twice. Read from the code, not tried |
 | 11 | Two different emails with the same Message-ID in one account | They show as one email today (roadmap, #77, line b). Their files would be listed as one email's files |
-| 12 | Designs shown the same day | Not compared with this one. Their files were only searched for Ctrl+4, and the new look (#101) was not at hand even for that: drag and drop (#63), saved searches (#67), search filter chips (#68), tasks and notes (#72), RSS feeds (#75), chat (#76), the workspace plan with Today (#77), the title-bar menu (#79) and the new look (#101). Several may add lines to the sidebar or change the search box. **Ctrl+4 is free on `main` today, but two designs shown the same day ask for it too:** the chat pane (CH1, #76) and option B of feeds (RS1, #75), as their branches read on 26 Dec 2026. Only one can have it; Ctrl+5 and Ctrl+6 are free too. You say which design keeps Ctrl+4. The page uses only brushes and styles that exist, so a new look would carry it along |
+| 12 | Other designs that wait for an answer | Not compared with this one, apart from a search for the keys they ask for. On 31 Dec 2026 they are open draft pull requests: drag to folders (DF1, #63), notification buttons (NB1, #64), print (PT1, #66), search filter chips (FC1, #68), feeds (RS1, #75), chat (CH1, #76) and the title-bar menu (MA1, #79). Several may add lines to the sidebar or change the search box. **Ctrl+4 is asked for more than once.** In the code of 28.0.0 only Ctrl+1 (mail), Ctrl+2 (Calendar) and Ctrl+3 (Contacts) are taken (`MainWindow.OnPreviewKeyDown`); Ctrl+4, Ctrl+5 and Ctrl+6 are not used. The chat pane asks for Ctrl+4 in option A, the one it recommends (CH1, draft PR #209). Feeds asks for it only in option B, which is not the one it recommends (RS1, draft PR #208). Both were read on their branches on 31 Dec 2026. The other five ask for none of Ctrl+4 to Ctrl+9. Only one design can have Ctrl+4; you say which. The two roadmap checks of the same days (saved searches #67, the workspace plan #77) are on `main` and ask for no key. The new look (#101): its colours are on `main` since 28.0.0. Its later steps are not started (`docs/ROADMAP-1.2.0.md`, "#76 UX1"); the floating panes and the one search box in the title bar may change where this page's panes and its search box sit. The page uses only brushes and styles that exist, so the new look carries it along |
 | 13 | Privacy: what leaves this PC | Nothing that does not leave it today. The list comes from what your mail server says about your own emails, over the connection Magpie already uses. Previews are drawn on this PC. No file, name or small picture goes to AI or to anyone. The build should not write file names to `magpie.log` |
 | 14 | Costs, licences, permissions | None new: no new library, no new sign-in permission, no paid service. Disk: the list is small; a file you look at is kept as its email's message file, so the mail folder grows as you browse |
 | 15 | Misleading names | A sender can name a file `invoice.pdf.exe`. The badge shows the last ending (EXE), and programs never preview. Whether today's reader strips hidden direction marks from names was not checked; the page should |
 | 16 | What could make it impossible | Nothing found. The weakest point is a server that refuses the descriptions in bulk: then older files appear only as their emails are opened. The page still works |
+| 17 | Found while checking the keys on 31 Dec 2026, not part of this design | Ctrl+K has no line for Contacts, and its **Return to mail** only closes the Calendar, so from Contacts it does nothing (`MainWindow.Productivity.cs` `OpenCommands`). Settings → Keyboard shortcuts lists none of Ctrl+1, Ctrl+2, Ctrl+3 and Ctrl+K (`Views/SettingsWindow.xaml.cs` `FillKeys`). Read in the code, not tried. For this design: **Return to mail** has to leave the Attachments page too (row 35). The design adds no line to Settings → Keyboard shortcuts, as Calendar and Contacts have none; listing the page keys there is a small fix of its own |
 
 Sources for what is not Magpie's own (read 26 Dec 2026; nothing was tried against a mail server or on a Windows PC):
 
@@ -246,10 +249,10 @@ For after approval.
 | 5 | Engine | `MailEngine.Files`, `FileCount`, `FilesToList`, `FileOnThisPc(row)` (any copy has a message file), `GetFileAsync(row, idx, ct)` — the extraction of `ThreadViewModel.ExtractAttachmentAsync` moved to Core so the reader and the page share it |
 | 6 | Search | `SearchQuery.ToSql`: `file:` reads `attachment_files` |
 | 7 | Settings | New `Settings/AttachmentSettings.cs` = `AppSettings.Attachments`: `PreviewBeside`, `NotOnPc` (SelectUpTo5Mb / AskFirst / DoNotList), `HideQuiet`, and the remembered state. `Normalise()`. No new id in `Appearance.ToolbarIds` |
-| 8 | Windows | `Views/AttachmentsView.xaml(.cs)`, `ViewModels/AttachmentsViewModel.cs`, `MainViewModel` (`IsAttachmentsView`, `Files`, `ShowFile`, `ShowFilesOf`, `ShowFilesFrom`), `MainWindow.xaml` and `.cs`, `MainWindow.Productivity.cs`, `Services/ReaderHover.cs`, `Services/Icons.cs`, `ViewModels/SettingsAttachments.cs`, `Views/SettingsWindow.xaml` (`RowAttachments`), `SettingsChanges.Snapshot()` + `SaveCore`, the Settings search `Index`. Names for the smoke test: `FileSearch`, `FileList`, `FileTypeMenu`, `FileAccountMenu`, `FileSortMenu`, `FileMoreMenu`, `FilePreview`, `FileGetButton`, `FileOpenEmail`. Any new brush goes into `Light.xaml` and `Dark.xaml` (the `theme-parity` check) |
+| 8 | Windows | `Views/AttachmentsView.xaml(.cs)`, `ViewModels/AttachmentsViewModel.cs`, `MainViewModel` (`IsAttachmentsView`, `Files`, `ShowFile`, `ShowFilesOf`, `ShowFilesFrom`), `MainWindow.xaml` and `.cs`, `MainWindow.Productivity.cs`, `Services/ReaderHover.cs`, `Services/Icons.cs`, `ViewModels/SettingsAttachments.cs`, `Views/SettingsWindow.xaml` (`RowAttachments`), `SettingsChanges.Snapshot()` + `SaveCore`, the Settings search `Index`. Names for the smoke test: `FileSearch`, `FileList`, `FileTypeMenu`, `FileAccountMenu`, `FileSortMenu`, `FileMoreMenu`, `FilePreview`, `FileGetButton`, `FileOpenEmail`. Any new brush goes into `Light.xaml` and `Dark.xaml` (the `theme-parity` check). Since 28.0.0 two more checks apply (`windows/build/README-checks.md`): `theme-role` — a fill such as `Brush.Accent` is not a colour for words or icons, they use `Brush.Accent.Text` — and `theme-contrast` — a new text colour on a new surface gets a line in `THEME_PAIRS` of `xaml_check.py` |
 | 9 | Tests | One `Release<version>Tests.cs`, Core only: `GroupOf` and `IsQuiet` tables; `InsertMessages` writes files; `SaveBody` replaces a listed-before-download list and keeps `pos`; one line per file with copies in Inbox and All Mail; two accounts with the same Message-ID give two lines; Trash and Spam only when asked; Drafts never; every sort; search words and `from:`; paging; lines go with `DeleteUids` and `DeleteAccount`; `file:` finds an email without text; the `GetPlan` table (on this PC, 5 MB or less, bigger, offline, Spam, each setting); `DecodedSize`; an old settings.json loads; the count words |
 | 10 | Windows smoke test | New `windows/build/ProductivitySmoke/AttachmentsSmoke.cs`: the main window in light and dark with a store of three emails with files (one whole on this PC, one not, one in Trash); open the page; two lines; the type filter; the preview of a small PNG and of a text file; the "not on this PC" card; **Open the email** opens `ThreadWindow`; the Settings anchors exist; Ctrl+K has **Open attachments** |
-| 11 | Version kind (VB1) | **New → x.** `release_prep.py` works the number out (28.0.0 if it is the next release). The change to **Files from …** and to `file:` rides along as `### Changed` lines |
+| 11 | Version kind (VB1) | **New → x.** `release_prep.py` works the number out (29.0.0 while the last release is 28.x). The change to **Files from …** and to `file:` rides along as `### Changed` lines |
 | 12 | `docs/FEATURES.md` row | Area **Attachments** — "A page in the sidebar (Ctrl+4) lists every file in your mail — search, sort, filter by type and account — with a preview of pictures, PDFs and text beside the list" — Since: the release — Windows: Yes — Mac: Not yet |
 | 13 | CHANGELOG and project notes | `### New` lines in the user's words, `<!-- closes: #65 -->`; a row in the "Where things are" table of the project notes at the top of the repository |
 | 14 | Windows / Mac | Windows: all of it. Mac: only the Core part (the list fills, `file:` finds more); no page. Say "not run on a Mac" until Krishna has tried it |

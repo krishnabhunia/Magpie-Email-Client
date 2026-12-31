@@ -196,13 +196,14 @@ footer{margin-top:36px;color:var(--muted);font-size:13px}
 <header>
   <div class="pills">
     <span class="pill id">Design AB1</span>
-    <span class="pill">26 Dec 2026</span>
+    <span class="pill">Written 26 Dec 2026</span>
+    <span class="pill">Shown 31 Dec 2026</span>
     <span class="pill">Queue Q56</span>
     <span class="pill">Issue #65</span>
   </div>
   <h1>Attachments page: every file in your mail, with a preview</h1>
   <p class="lead">One place in Magpie that lists the files themselves — name, kind, size, from whom — across all your accounts. You search, sort and filter them, and see a picture, a PDF or a text file without opening the email.</p>
-  <div class="status">Design shown 26 Dec 2026 — waiting for your answer. Nothing is built.</div>
+  <div class="status">Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for your answer. Nothing is built.</div>
 </header>
 
 <h2>What you decide</h2>
@@ -644,14 +645,16 @@ footer{margin-top:36px;color:var(--muted);font-size:13px}
 <!-- ───────────── Doubts ───────────── -->
 <h2>Doubts</h2>
 <ul class="plain">
-  <li><b>Nothing was run.</b> Nobody ran the Windows or the Mac app for this design. What Magpie has today is read from its code.</li>
+  <li><b>Nothing was run.</b> Nobody ran the Windows or the Mac app for this design. What Magpie has today is read from its code at 27.1.0, on 26 Dec 2026. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: nothing in them changes the options or how the page behaves.</li>
+  <li><b>The pictures are drawings,</b> made before the new colours of 28.0.0 (indigo, a light title bar). The big one still says 27.1.0.</li>
   <li><b>Getting a file gets its whole email.</b> A 300 KB PDF in a 24 MB email costs 24 MB. The "5 MB" of question 4 is the size of the email.</li>
   <li><b>Sizes before download are not exact.</b> The server gives the size as sent, often about a third bigger than the file. "Largest first" can be slightly off until a file is here.</li>
   <li><b>PDF and scripts.</b> Today's preview window lets its web part run scripts and load only the one file. Whether the PDF viewer works with scripts off was not tried. To be tried on Windows before the build.</li>
   <li><b>Speed with a very large mailbox</b> was not measured. Catching up on older emails asks the server, 500 emails a check; a server that refuses gives those files only as their emails are opened.</li>
   <li><b>Temporary copies.</b> A file you open today is copied to a temporary folder, and I found no code that removes it. The page must remove its own copies.</li>
-  <li><b>Ctrl+4 is asked for three times.</b> It is free today, but two designs shown the same day want it too: the chat pane (#76) and one option of feeds (#75). Only one can have it; Ctrl+5 and Ctrl+6 are free. You say which keeps Ctrl+4.</li>
-  <li><b>Other designs shown the same day</b> (drag and drop, saved searches, search filter chips, tasks, the new look) were not compared with this one. Several may add lines to the sidebar or change the search box.</li>
+  <li><b>Ctrl+4 is asked for more than once.</b> Today only Ctrl+1, Ctrl+2 and Ctrl+3 are taken (mail, Calendar, Contacts); Ctrl+4, Ctrl+5 and Ctrl+6 are not used. The chat pane (#76) asks for Ctrl+4 in the option it recommends. Feeds (#75) asks for it only in one option, which is not the one it recommends. Only one design can have it. You say which keeps Ctrl+4.</li>
+  <li><b>Other designs that wait for your answer</b> were not compared with this one, apart from the keys they ask for: seven draft pull requests (#63, #64, #66, #68, #75, #76, #79). Several may add lines to the sidebar or change the search box.</li>
+  <li><b>The new look.</b> Its colours are in Magpie since 28.0.0. Its later steps (floating panes, one search box in the title bar) are not started and may change where this page's panes and its search box sit.</li>
   <li><b>What mail servers and Windows do</b> is taken from the mail standard and Microsoft's pages, read 26 Dec 2026, and was not tried. The written design names the pages.</li>
   <li><b>Privacy.</b> Nothing leaves this PC that does not leave it today. No file, name or small picture goes to AI or to anyone. No new permission, cost or licence.</li>
 </ul>
@@ -668,7 +671,7 @@ footer{margin-top:36px;color:var(--muted);font-size:13px}
   </div>
 </div>
 
-<footer>Design AB1 · queue Q56 · issue #65 · 26 Dec 2026 · names and emails in the mock-ups are invented.</footer>
+<footer>Design AB1 · queue Q56 · issue #65 · written 26 Dec 2026, shown 31 Dec 2026 · names and emails in the mock-ups are invented.</footer>
 </div>
 
 <script>
