@@ -186,6 +186,14 @@ public static class FeedDialog
             if (!isNew) return;
             picked = null;   // another address: what was found no longer counts
             offersHead.Visibility = offersList.Visibility = Visibility.Collapsed;
+            // A look that is still on its way was for the old address: its answer must not pick a feed.
+            if (looking is { IsCancellationRequested: false } pending)
+            {
+                pending.Cancel();
+                looking = null;
+                look.IsEnabled = true;
+                look.Content = FeedText.Look;
+            }
         };
         addressBox.PreviewKeyDown += async (_, k) =>
         {

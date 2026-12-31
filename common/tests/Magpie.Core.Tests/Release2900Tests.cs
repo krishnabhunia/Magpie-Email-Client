@@ -806,4 +806,135 @@ public class Release2900Tests
         Assert.Equal(FeedBook.Colour(feed), FeedBook.Colour(feed));   // a feed keeps its colour
         Assert.Matches("^#[0-9A-Fa-f]{6}$", FeedBook.Colour(feed));
     }
+
+    // ───────────────────────── found by the review of the first build ─────────────────────────
+
+    [Fact]
+    public void An_atom_feed_whose_base_is_not_its_own_folder_gets_its_addresses_from_that_base()
+    {
+        // The feed file sits in /feeds/, but it says its addresses start at the site (and one entry names its own start).
+        const string text = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://example.org/">
+              <title>Based</title>
+              <link rel="alternate" href="home"/>
+              <entry>
+                <id>e1</id><title>One</title><updated>2026-12-29T09:15:00Z</updated>
+                <link href="posts/1"/>
+                <link rel="enclosure" href="audio/1.mp3" type="audio/mpeg" length="10"/>
+              </entry>
+              <entry xml:base="archive/2025/">
+                <id>e2</id><title>Two</title><updated>2026-12-28T09:15:00Z</updated>
+                <link href="two"/>
+              </entry>
+              <entry xml:base="file:///C:/Windows/">
+                <id>e3</id><title>Three</title><updated>2026-12-27T09:15:00Z</updated>
+                <link href="three"/>
+              </entry>
+            </feed>
+            """;
+        var feed = FeedParser.Parse(text, "https://example.org/feeds/atom.xml");
+        Assert.Equal("https://example.org/home", feed.Site);
+        Assert.Equal("https://example.org/posts/1", feed.Items[0].Link);
+        Assert.Equal("https://example.org/audio/1.mp3", Assert.Single(feed.Items[0].Files).Url);
+        Assert.Equal("https://example.org/archive/2025/two", feed.Items[1].Link);
+        // A base that is not a web address is not believed: the one above it stands.
+        Assert.Equal("https://example.org/three", feed.Items[2].Link);
+
+        // Without any base in the feed, addresses still start where the feed was read from.
+        var plain = FeedParser.Parse(text.Replace(" xml:base=\"https://example.org/\"", ""), "https://example.org/feeds/atom.xml");
+        Assert.Equal("https://example.org/feeds/posts/1", plain.Items[0].Link);
+    }
+
+    [Fact]
+    public async Task A_feed_whose_first_tag_has_a_prefix_is_still_a_feed()
+    {
+        const string atom = """
+            <?xml version="1.0"?>
+            <atom:feed xmlns:atom="http://www.w3.org/2005/Atom">
+              <atom:title>Prefixed</atom:title>
+              <atom:entry><atom:id>p1</atom:id><atom:title>Hello</atom:title><atom:link href="https://p.example.org/1"/><atom:updated>2026-12-29T09:15:00Z</atom:updated></atom:entry>
+            </atom:feed>
+            """;
+        Assert.True(FeedParser.LooksLikeFeed(atom));
+        Assert.True(FeedParser.LooksLikeFeed(Rdf.Replace("rdf:", "r:").Replace("xmlns:rdf", "xmlns:r")));
+        Assert.True(FeedParser.LooksLikeFeed(Rss2) && FeedParser.LooksLikeFeed(Atom) && FeedParser.LooksLikeFeed(Rdf));
+        Assert.False(FeedParser.LooksLikeFeed("<html><body><p>The word feed, and &lt;rss&gt; in the text.</p></body></html>"));
+        Assert.False(FeedParser.LooksLikeFeed("<?xml version=\"1.0\"?><svg:svg xmlns:svg=\"http://www.w3.org/2000/svg\"/>"));
+
+        var site = new Site();
+        var client = new FeedClient(FeedClient.NewHttp(site.Http));
+        site.Pages["https://p.example.org/atom.xml"] = req => Site.Feed(req, atom, type: "application/atom+xml");
+        var look = await FeedFinder.LookAsync(client, "https://p.example.org/atom.xml");
+        Assert.Equal("", look.Problem);
+        Assert.Equal("Prefixed", Assert.Single(look.Offers).Name);
+    }
+
+    [Fact]
+    public async Task A_feed_removed_while_its_answer_is_on_the_way_brings_nothing_back()
+    {
+        using var dir = new TempDir();
+        var (service, store, book, site, clock) = NewService(dir);
+        const string gone = "https://brief.example.org/feed.xml";
+        const string stays = "https://blog.example.net/atom.xml";
+        var leaving = FeedBook.Add(book, FeedBook.NewFeed(book, gone, "Morning Brief"), out _)!;
+        var staying = FeedBook.Add(book, FeedBook.NewFeed(book, stays, "The Workshop"), out _)!;
+        leaving.Notify = true;
+        var alerts = new List<string>();
+        service.NewItems += (f, _) => alerts.Add(f.Name);
+        // The user removes the feed while the site is still answering.
+        site.Pages[gone] = req => { Assert.True(service.Remove(leaving.Id)); return Site.Feed(req, Rss2, "\"v1\""); };
+        site.Pages[stays] = req => Site.Feed(req, Atom, type: "application/atom+xml");
+
+        Assert.Equal(1, await service.RunAsync());
+        Assert.Equal("Sharpening a plane", Assert.Single(store.ListFeedItems(new FeedQuery())).Title);
+        Assert.False(store.FeedStates().ContainsKey(leaving.Id));
+        Assert.True(store.FeedStates().ContainsKey(staying.Id));
+        Assert.Empty(alerts);
+        Assert.Equal(staying.Id, Assert.Single(book.List).Id);
+
+        // A feed changed while its answer was on the way is taken in as it is now (here: kept for 7 days only).
+        clock.Now = Now.AddDays(2);
+        var late = FeedBook.Add(book, FeedBook.NewFeed(book, gone, "Morning Brief"), out _)!;
+        site.Pages[gone] = req => { late.KeepDays = 7; return Site.Feed(req, Rss2.Replace("Thu, 31 Dec 2026", "Sun, 20 Dec 2026"), "\"v2\""); };   // one item 13 days old, one 3
+        await service.RunAsync(asked: new[] { late.Id });
+        Assert.Equal("Rates & you", Assert.Single(store.ListFeedItems(new FeedQuery { FeedIds = new[] { late.Id } })).Title);
+    }
+
+    [Fact]
+    public void The_search_box_filters_work_on_feed_items_with_or_without_words()
+    {
+        using var dir = new TempDir();
+        var store = new MailStore(dir.File("mail.db"));
+        var withFile = Entry("a", "Harbour traffic", Now.AddHours(-5));
+        withFile.Files.Add(new FeedFile { Url = "https://x.example.com/a.mp3", Type = "audio/mpeg", Length = 5 });
+        store.AddFeedItems("f1", new[] { withFile, Entry("b", "Harbour rates", Now.AddHours(-1)), Entry("c", "Garden notes", Now.AddHours(-3)) }, Now, 30);
+        var ids = store.ListFeedItems(new FeedQuery()).ToDictionary(i => i.Title, i => i.Id);
+        store.SetFeedItemsPinned(new[] { ids["Harbour rates"], ids["Garden notes"] }, true);
+        store.SetFeedItemsRead(new[] { ids["Garden notes"] }, true);
+
+        IEnumerable<string> Found(string search) => store.ListFeedItems(new FeedQuery { Search = search }).Select(i => i.Title);
+        Assert.Equal(new[] { "Harbour rates", "Garden notes" }, Found("is:pinned"));            // the Pinned button on an empty search
+        Assert.Equal(new[] { "Harbour rates" }, Found("harbour is:pinned"));
+        Assert.Equal(new[] { "Harbour traffic" }, Found("has:attachment"));                      // the Attachments button
+        Assert.Empty(Found("garden has:attachment"));
+        Assert.Equal(new[] { "Harbour rates", "Harbour traffic" }, Found("is:unread"));
+        Assert.Equal(new[] { "Harbour rates" }, Found("is:unread is:pinned"));
+        Assert.Empty(Found("\""));                                                               // still nothing for a search with no words and no filter
+        Assert.Equal(3, store.ListFeedItems(new FeedQuery()).Count);
+    }
+
+    [Fact]
+    public void A_long_list_can_be_read_a_page_at_a_time()
+    {
+        using var dir = new TempDir();
+        var store = new MailStore(dir.File("mail.db"));
+        store.AddFeedItems("f1", Enumerable.Range(0, 7).Select(n => Entry("g" + n, "Item " + n, Now.AddMinutes(-n))).ToArray(), Now, 30);
+        // The list asks for one more than its page: that is how it knows to offer "Show older items".
+        Assert.Equal(4, store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, Limit = 3 + 1 }).Count);
+        Assert.Equal(7, store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, Limit = 6 + 1 }).Count);
+        Assert.Equal(7, store.ListFeedItems(new FeedQuery { FeedIds = new[] { "f1" }, Limit = 9 + 1 }).Count);
+        Assert.Equal("Show older items", FeedText.ShowOlder);
+        Assert.True(FeedText.PageSize >= 100 && FeedText.PinnedPageSize >= 50);
+    }
 }

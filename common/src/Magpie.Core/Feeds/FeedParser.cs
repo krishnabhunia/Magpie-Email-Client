@@ -87,7 +87,8 @@ public static class FeedParser
         var t = (text ?? "").TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
         if (t.StartsWith('{')) return t.Contains("jsonfeed.org", StringComparison.OrdinalIgnoreCase);
         var head = t.Length > 2000 ? t[..2000] : t;
-        return Regex.IsMatch(head, @"<(rss|feed|rdf:RDF)[\s>]", RegexOptions.IgnoreCase) && !Regex.IsMatch(head, @"<html[\s>]", RegexOptions.IgnoreCase);
+        // The root may carry a prefix of its own choosing (<atom:feed …>, <r:RDF …>).
+        return Regex.IsMatch(head, @"<(?:[\w.-]+:)?(rss|feed|RDF)[\s>]", RegexOptions.IgnoreCase) && !Regex.IsMatch(head, @"<html[\s>]", RegexOptions.IgnoreCase);
     }
 
     /// <summary>Reads a feed. <paramref name="address"/> is where it came from: short addresses in it are made whole
@@ -131,7 +132,7 @@ public static class FeedParser
         var name = root.Name.LocalName;
         if (name.Equals("rss", StringComparison.OrdinalIgnoreCase)) return ParseRss(root, FeedKind.Rss2);
         if (name == "RDF") return ParseRss(root, FeedKind.Rss1);
-        if (name == "feed") return ParseAtom(root);
+        if (name == "feed") return ParseAtom(root, baseUri);
         throw new FeedFormatException(FeedText.NotAFeed);
     }
 
@@ -230,14 +231,14 @@ public static class FeedParser
         return Math.Min(Math.Max(1, minutes / times), 7 * 1440);
     }
 
-    private static ParsedFeed ParseAtom(XElement root)
+    private static ParsedFeed ParseAtom(XElement root, Uri? baseUri)
     {
         var ns = root.Name.Namespace;
         var feed = new ParsedFeed
         {
             Kind = FeedKind.Atom,
             Title = AtomText(root.Element(ns + "title")),
-            Site = AtomLink(root, ns, "alternate"),
+            Site = AtomLink(root, ns, "alternate", baseUri),
         };
         foreach (var e in root.Elements(ns + "entry"))
         {
@@ -247,7 +248,7 @@ public static class FeedParser
             {
                 Guid = Text(e.Element(ns + "id")),
                 Title = AtomText(e.Element(ns + "title")),
-                Link = AtomLink(e, ns, "alternate"),
+                Link = AtomLink(e, ns, "alternate", baseUri),
                 Html = content != null && AtomHtml(content).Length > 0 ? AtomHtml(content) : AtomHtml(summary),
                 Published = Date(Text(e.Element(ns + "published"))) ?? Date(Text(e.Element(ns + "updated"))),
                 Section = First((string?)e.Element(ns + "category")?.Attribute("label") ?? "", (string?)e.Element(ns + "category")?.Attribute("term") ?? "",
@@ -255,8 +256,9 @@ public static class FeedParser
             };
             foreach (var l in e.Elements(ns + "link").Where(l => (string?)l.Attribute("rel") == "enclosure"))
             {
-                var url = (string?)l.Attribute("href") ?? "";
+                var url = ((string?)l.Attribute("href") ?? "").Trim();
                 if (url.Length == 0) continue;
+                url = Whole(url, XmlBase(l, baseUri));
                 long.TryParse((string?)l.Attribute("length"), out var length);
                 entry.Files.Add(new FeedFile { Url = url, Type = (string?)l.Attribute("type") ?? "", Length = length });
             }
@@ -266,13 +268,31 @@ public static class FeedParser
     }
 
     /// <summary>The link of one kind; a link that names no kind is the page itself ("alternate").</summary>
-    private static string AtomLink(XElement parent, XNamespace ns, string rel)
+    private static string AtomLink(XElement parent, XNamespace ns, string rel, Uri? baseUri)
     {
         var links = parent.Elements(ns + "link").ToList();
         var hit = links.FirstOrDefault(l => (string?)l.Attribute("rel") == rel && ((string?)l.Attribute("type") ?? "text/html").Contains("html"))
             ?? links.FirstOrDefault(l => (string?)l.Attribute("rel") == rel)
             ?? links.FirstOrDefault(l => l.Attribute("rel") == null);
-        return ((string?)hit?.Attribute("href") ?? "").Trim();
+        var href = ((string?)hit?.Attribute("href") ?? "").Trim();
+        return href.Length == 0 || hit == null ? href : Whole(href, XmlBase(hit, baseUri));
+    }
+
+    /// <summary>
+    /// Where a short address inside an element starts from: the feed's own address, changed by every xml:base on
+    /// the way down to the element (a feed may say "my addresses start at the site, not at this file").
+    /// </summary>
+    private static Uri? XmlBase(XElement element, Uri? baseUri)
+    {
+        var from = baseUri;
+        foreach (var e in element.AncestorsAndSelf().Reverse())
+        {
+            var named = ((string?)e.Attribute(XNamespace.Xml + "base") ?? "").Trim();
+            if (named.Length == 0) continue;
+            if (Uri.TryCreate(named, UriKind.Absolute, out var whole) && whole.Scheme is "http" or "https") from = whole;
+            else if (from != null && Uri.TryCreate(from, named, out var joined) && joined.Scheme is "http" or "https") from = joined;
+        }
+        return from;
     }
 
     /// <summary>A title: plain text, or HTML whose tags are taken off later.</summary>

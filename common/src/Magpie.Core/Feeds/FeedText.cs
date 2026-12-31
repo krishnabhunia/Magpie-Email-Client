@@ -49,6 +49,10 @@ public static class FeedText
     public const string EmptyFeed = "Nothing here yet. New items arrive when the feed is next checked.";
     public const string EmptyUnread = "Nothing unread here.";
     public const string EmptySearch = "No feed items match your search.";
+    /// <summary>Under a long list: the next older items (a list starts with its newest <see cref="PageSize"/>).</summary>
+    public const string ShowOlder = "Show older items";
+    public const int PageSize = 500;
+    public const int PinnedPageSize = 100;
     public const string SearchHint = "Search this feed's items";
     public const string PinnedTip = "Pinned: kept at hand and never cleaned up";
     public const string NoTitle = "(no title)";

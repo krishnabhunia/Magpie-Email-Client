@@ -126,10 +126,14 @@ public sealed partial class MailStore
         using var cmd = c.CreateCommand();
         var sql = new StringBuilder($"SELECT {FeedListColumns} FROM feed_items WHERE removed=0");
         if (q.FeedIds != null) sql.Append(" AND feed_id IN (").Append(FeedIdList(cmd, q.FeedIds)).Append(')');
-        if (q.PinnedOnly) sql.Append(" AND pinned=1");
-        if (q.UnreadOnly) sql.Append(" AND is_read=0");
-        var fts = string.IsNullOrWhiteSpace(q.Search) ? null : SearchQuery.Parse(q.Search).FtsExpression();
-        if (!string.IsNullOrWhiteSpace(q.Search) && fts == null) return list;
+        // A search may hold the filters the search box offers (is:pinned, is:unread, has:attachment) with or without words.
+        var asked = string.IsNullOrWhiteSpace(q.Search) ? null : SearchQuery.Parse(q.Search);
+        var fts = asked?.FtsExpression();
+        var filters = asked is { } a && (a.Pinned || a.Unread || a.HasAttachment);
+        if (asked != null && fts == null && !filters) return list;
+        if (q.PinnedOnly || asked?.Pinned == true) sql.Append(" AND pinned=1");
+        if (q.UnreadOnly || asked?.Unread == true) sql.Append(" AND is_read=0");
+        if (asked?.HasAttachment == true) sql.Append(" AND files NOT IN ('','[]')");
         if (fts != null)
         {
             sql.Append(" AND id IN (SELECT rowid FROM feed_items_fts WHERE feed_items_fts MATCH $q)");

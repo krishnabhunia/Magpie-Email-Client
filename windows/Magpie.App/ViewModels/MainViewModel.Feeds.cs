@@ -149,6 +149,12 @@ public partial class MainViewModel
     /// <summary>"9 unread" above the list of a feed.</summary>
     [ObservableProperty] private string _feedHeadText = "";
     [ObservableProperty] private string _feedEmptyText = "";
+    /// <summary>The open feed view holds older items than the list shows ("Show older items").</summary>
+    [ObservableProperty] private bool _feedHasMore;
+    /// <summary>The same for the group of pinned feed items.</summary>
+    [ObservableProperty] private bool _pinnedFeedHasMore;
+    private int _feedLimit = FeedText.PageSize;
+    private int _pinnedFeedLimit = FeedText.PinnedPageSize;
     /// <summary>Every feed's unread items together, on the FEEDS heading.</summary>
     [ObservableProperty] private string _feedsUnreadText = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasFeedTicks))] private int _feedTickedCount;
@@ -290,8 +296,17 @@ public partial class MainViewModel
     }
 
     /// <summary>The view changed (called by <c>OnCurrentChanged</c>).</summary>
+    /// <summary>"Show older items" under a list of feed items: the next page of that list.</summary>
+    public void ShowOlderFeedItems(bool pinned)
+    {
+        if (pinned) _pinnedFeedLimit += FeedText.PinnedPageSize; else _feedLimit += FeedText.PageSize;
+        ReloadList();
+    }
+
     private void OnFeedViewChanged()
     {
+        _feedLimit = FeedText.PageSize;   // another view starts with its newest items again
+        _pinnedFeedLimit = FeedText.PinnedPageSize;
         FeedSelected = null;
         ClearFeedTicks();
         OnPropertyChanged(nameof(IsFeedView));
@@ -324,6 +339,7 @@ public partial class MainViewModel
         if (!nav.IsFeedLine)
         {
             if (FeedRows.Count > 0) FeedRows.Clear();
+            FeedHasMore = false;
             return false;
         }
         Threads.Clear();
@@ -331,7 +347,10 @@ public partial class MainViewModel
         EmptyText = "";
         var feeds = FeedsOf(nav).ToDictionary(f => f.Id, StringComparer.Ordinal);
         var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
-        var items = _e.Feeds.Items(new FeedQuery { FeedIds = feeds.Keys.ToList(), UnreadOnly = UnreadOnly, Search = search });
+        // One more than the page is asked for: that is how the list knows there are older items to show.
+        var items = _e.Feeds.Items(new FeedQuery { FeedIds = feeds.Keys.ToList(), UnreadOnly = UnreadOnly, Search = search, Limit = _feedLimit + 1 });
+        FeedHasMore = items.Count > _feedLimit;
+        if (FeedHasMore) items.RemoveRange(_feedLimit, items.Count - _feedLimit);
         var keep = FeedSelected?.Id;
         // The open item stays in an "Unread" list after opening marked it read.
         if (keep is { } open && UnreadOnly && items.All(i => i.Id != open) && _e.Feeds.Item(open) is { } still && feeds.ContainsKey(still.FeedId))
@@ -365,13 +384,21 @@ public partial class MainViewModel
         if (nav.Kind != NavKind.Pinned || _e.Config.Feeds.List.Count == 0)
         {
             if (PinnedFeedRows.Count > 0) { PinnedFeedRows.Clear(); OnPropertyChanged(nameof(ShowPinnedFeedRows)); }
+            PinnedFeedHasMore = false;
             return;
         }
         var feeds = _e.Config.Feeds.List.ToDictionary(f => f.Id, StringComparer.Ordinal);
         var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
-        var items = _e.Feeds.Items(new FeedQuery { PinnedOnly = true, UnreadOnly = UnreadOnly, Search = search, Limit = 100 })
-            .Where(i => feeds.ContainsKey(i.FeedId)).ToList();
+        var items = _e.Feeds.Items(new FeedQuery { FeedIds = feeds.Keys.ToList(), PinnedOnly = true, UnreadOnly = UnreadOnly, Search = search, Limit = _pinnedFeedLimit + 1 });
+        PinnedFeedHasMore = items.Count > _pinnedFeedLimit;
+        if (PinnedFeedHasMore) items.RemoveRange(_pinnedFeedLimit, items.Count - _pinnedFeedLimit);
         var keep = FeedSelected?.Id;
+        // The open item stays in an "Unread" list after opening marked it read (as in a feed's own list).
+        if (keep is { } open && UnreadOnly && items.All(i => i.Id != open) && _e.Feeds.Item(open) is { IsPinned: true } still && feeds.ContainsKey(still.FeedId))
+        {
+            var at = items.FindIndex(i => i.When < still.When);
+            items.Insert(at < 0 ? items.Count : at, still);
+        }
         var now = DateTimeOffset.Now;
         _feedReloading = true;
         try

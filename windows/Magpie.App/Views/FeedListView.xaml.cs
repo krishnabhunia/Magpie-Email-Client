@@ -57,12 +57,20 @@ public partial class FeedListView : UserControl
             FeedEmpty.Text = "";
         }
         FeedList.ItemsSource = _vm == null ? null : Pinned ? _vm.PinnedFeedRows : _vm.FeedRows;
+        SyncMore();
         SyncSelection();
     }
+
+    /// <summary>"Show older items" shows while this list holds more than it lists.</summary>
+    private void SyncMore() =>
+        FeedShowOlder.Visibility = _vm != null && (Pinned ? _vm.PinnedFeedHasMore : _vm.FeedHasMore) ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnShowOlder(object sender, RoutedEventArgs e) => _vm?.ShowOlderFeedItems(Pinned);
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.FeedSelected)) SyncSelection();
+        else if (e.PropertyName is nameof(MainViewModel.FeedHasMore) or nameof(MainViewModel.PinnedFeedHasMore)) SyncMore();
     }
 
     private void SyncSelection()

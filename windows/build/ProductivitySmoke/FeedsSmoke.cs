@@ -135,6 +135,8 @@ internal static partial class Program
             Assert(list.Items.Count == 3 && list.SelectedItem is FeedRow { } shown && shown.Id == ratesId, "The list view shows the three items and the open one is selected");
             var headLine = (listView.FindName("FeedHeadLine") as TextBlock)?.Text ?? "";
             Assert(headLine == FeedText.UnreadLine(3), "The list view says 3 unread (" + headLine + ")");
+            Assert(!vm.FeedHasMore && listView.FindName("FeedShowOlder") is Button { Visibility: Visibility.Collapsed } older && older.Content as string == FeedText.ShowOlder,
+                "A short list does not offer Show older items");
             list.ScrollIntoView(vm.FeedRows[0]);
             listHost.UpdateLayout();
             var first = list.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem ?? throw new InvalidOperationException("The first feed row was not made.");
@@ -274,6 +276,26 @@ internal static partial class Program
             Assert(again.IsVisible && againResult() == null && ((TextBlock)again.FindName("FeedLookStatus")).Text == FeedText.AlreadyThere && book.List.Count == 3,
                 "A feed that is already in the list is not added twice");
             again.Close();
+
+            // A look that is still on its way when the address is changed must not pick a feed for the new address.
+            var slow = new TaskCompletionSource<FeedLook>();
+            FeedDialog.Looker = (_, _) => slow.Task;
+            var late = FeedDialog.Build(owner, null, "", "paper.example.test", out var lateResult);
+            windows.Add(late);
+            late.ShowActivated = false;
+            late.Show();
+            var lateLook = (Button)late.FindName("FeedLook");
+            Press(lateLook);
+            Assert(!lateLook.IsEnabled, "While Magpie looks, Look is off");
+            ((TextBox)late.FindName("FeedAddress")).Text = "other.example.test";
+            Assert(lateLook.IsEnabled && lateLook.Content as string == FeedText.Look, "Changing the address ends the look that was on its way");
+            slow.SetResult(offers);
+            Settle();
+            Assert(((StackPanel)late.FindName("FeedOffers")).Visibility == Visibility.Collapsed, "The late answer for the old address lists nothing");
+            Press((Button)late.FindName("FeedOk"));
+            Assert(late.IsVisible && lateResult() == null && ((TextBlock)late.FindName("FeedLookStatus")).Text == FeedText.LookFirst && Book().List.Count == 3,
+                "Add feed then asks to look first: the feed of the old address is not added");
+            late.Close();
 
             var edit = FeedDialog.Build(owner, sport!, sport!.Folder, sport.Url, out var editResult);
             windows.Add(edit);

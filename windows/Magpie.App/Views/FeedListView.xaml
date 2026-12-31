@@ -12,6 +12,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- "9 unread" · Mark all as read -->
@@ -79,6 +80,9 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
+        <!-- A long list starts with its newest items; this brings the next older ones -->
+        <Button x:Name="FeedShowOlder" Grid.Row="3" Style="{StaticResource Button.Link}" Content="{x:Static feeds:FeedText.ShowOlder}" FontSize="12.5" MinHeight="26"
+                HorizontalAlignment="Center" Margin="0,4,0,6" Visibility="Collapsed" Click="OnShowOlder" />
         <TextBlock x:Name="FeedEmpty" Grid.Row="2" Text="{Binding FeedEmptyText}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" TextAlignment="Center"
                    VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="280" Margin="20" />
     </Grid>

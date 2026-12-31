@@ -429,11 +429,16 @@ Each is what section 8.3 called "my reading", or a point neither the canvas nor 
 | 19 | Settings → Feeds and Apply | The four choices wait for Apply. "Your feeds" (add, edit, remove, reorder, bring in) acts at once, as the sidebar's menus do. "Check new feeds every" and "Keep items for" are what a new feed starts with; each feed keeps its own |
 | 20 | The taskbar count | Left out (answer "a"): no switch, no count |
 | 21 | Settings → Keyboard shortcuts | B, and the feed meaning of F, Delete and F5, are listed (doubt 15) |
+| 22 | A long list | A feed's list starts with its newest 500 items (the Pinned group with 100); **Show older items** under the list brings the next page |
+| 23 | The search box in a feed view | Searches the open feed or folder. The Pinned and Attachments buttons under the box work on feed items too (`is:pinned`, `has:attachment`, also `is:unread`), with or without words. "Save view…" still saves a view of emails |
+| 24 | A feed removed or changed while it is being checked | The answer that was on its way brings nothing back for a removed feed; for a changed one, the feed as it is now decides how long items are kept and whether an alert is wanted |
+| 25 | An Atom feed's own base address | A feed that says where its short addresses start (xml:base, on the feed or on one entry) is followed, as long as that start is a web address; a feed whose first tag has a prefix (`<atom:feed>`) is read too |
 
 ### 9.4 Not verified
 
 - Nobody has run this build. The Windows app cannot be run in the cloud session it was written in; what was checked is the build (0 warnings), the static XAML check, the missing-assembly check, the Core tests and — on the Windows runner of CI — the on-screen check `FeedsSmoke.cs`.
 - No real feed was fetched from the internet. The tests read sample feeds written by hand (well-formed and damaged ones). Feeds in the wild are often slightly broken; the first real ones Krishna adds are the real test.
 - Whether B, F, J and K reach the window while the cursor is inside the article (the canvas's own open point) is still open: the keys are handled by the main window, and a click inside the article moves the keyboard into the web view. It needs a try on Windows.
+- Rows 22 to 25 of 9.3, and that the Add a feed window drops a look when the address is changed, came from the automated review of the first build (31 Dec 2026). The shared-code parts have tests; "Show older items" showing under a list of more than 500 items, and an open pinned item staying open in an Unread list, were not tried on a screen.
 - The settings backup holds the list of feeds because the list is part of the settings file; that was not tried on its own.
 - No Mac UI. The reading and keeping part is in the shared code.

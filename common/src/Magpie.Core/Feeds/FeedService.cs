@@ -63,6 +63,10 @@ public sealed class FeedService
 
     public FeedSettings Book => _settings();
 
+    /// <summary>Held while the list of feeds is changed here and while one feed's answer is taken in, so an answer
+    /// that was on its way when its feed was removed brings nothing back.</summary>
+    private readonly object _bookLock = new();
+
     // ───────────────────────── the loop ─────────────────────────
 
     public void Start(CancellationToken ct)
@@ -152,7 +156,8 @@ public sealed class FeedService
         var changed = false;
         try
         {
-            var feeds = Book.List.Select(f => f.Clone()).ToList();
+            List<Feed> feeds;
+            lock (_bookLock) feeds = Book.List.Select(f => f.Clone()).ToList();
             var states = _store.FeedStates();
             var now = _now();
             var due = feeds.Where(f =>
@@ -175,13 +180,22 @@ public sealed class FeedService
             var unreached = answers.Count(a => a.answer.Outcome == FeedFetch.NoConnection);
             if (unreached == answers.Count && (unreached >= 2 || !_online())) return 0;
 
-            foreach (var (f, s, a) in answers)
+            foreach (var (asked1, s, a) in answers)
             {
                 now = _now();
                 var first = s.LastOk == null;
-                var added = Apply(f, s, a, now);
-                _store.SaveFeedState(s);
-                _store.CleanFeedItems(f.Id, f.KeepDays, now, UndoWait);
+                Feed? f;
+                int added;
+                lock (_bookLock)
+                {
+                    // Removed while its answer was on the way: nothing of it is taken in. Changed meanwhile: the
+                    // feed as it is now decides how long items are kept and whether an alert is wanted.
+                    f = FeedBook.Find(Book, asked1.Id);
+                    if (f == null) continue;
+                    added = Apply(f, s, a, now);
+                    _store.SaveFeedState(s);
+                    _store.CleanFeedItems(f.Id, f.KeepDays, now, UndoWait);
+                }
                 total += added;
                 if (added > 0 && f.Notify && !first) NewItems?.Invoke(f, added);
             }
@@ -231,7 +245,8 @@ public sealed class FeedService
     /// <summary>Adds a feed and checks it at once. Null with the reason when it cannot be added.</summary>
     public Feed? Add(Feed feed, out string problem)
     {
-        var added = FeedBook.Add(Book, feed, out problem);
+        Feed? added;
+        lock (_bookLock) added = FeedBook.Add(Book, feed, out problem);
         if (added == null) return null;
         _save();
         Changed?.Invoke();
@@ -242,7 +257,8 @@ public sealed class FeedService
     /// <summary>Feeds brought in from a list file: those not here yet are added and checked.</summary>
     public (List<Feed> Added, int Already) BringIn(IEnumerable<Feed> fromFile)
     {
-        var result = FeedBook.BringIn(Book, fromFile);
+        (List<Feed> Added, int Already) result;
+        lock (_bookLock) result = FeedBook.BringIn(Book, fromFile);
         if (result.Added.Count > 0)
         {
             _save();
@@ -265,8 +281,11 @@ public sealed class FeedService
     /// <summary>Removes a feed with every item Magpie kept of it, pinned ones too.</summary>
     public bool Remove(string feedId)
     {
-        if (!FeedBook.Remove(Book, feedId)) return false;
-        _store.DeleteFeed(feedId);
+        lock (_bookLock)
+        {
+            if (!FeedBook.Remove(Book, feedId)) return false;
+            _store.DeleteFeed(feedId);
+        }
         _save();
         Changed?.Invoke();
         return true;
