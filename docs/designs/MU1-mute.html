@@ -6,7 +6,7 @@
 <title>MU1 — Mute a conversation or a sender (Magpie, queue Q52, issue #61)</title>
 <meta name="claude:search" content="Design MU1 for the Magpie email client: mute a conversation or a sender for a while, so that new emails arrive without a notification. The reader picks one option card for each of five questions and copies one line of picks to send back. The page shows option cards with small drawn pictures of the email list, the Mute menu and the Muted list in Settings, then tables of behaviour, connections, settings and doubts, in a light and a dark look.">
 <style>
-/* Colours are the brushes of Magpie's own themes: windows/Magpie.App/Themes/Light.xaml and Dark.xaml. */
+/* Colours are the brushes Magpie's themes had in 27.1.0 (windows/Magpie.App/Themes/Light.xaml and Dark.xaml). 28.0.0 changed them; the pictures were not redrawn. */
 :root{
   color-scheme:light;
   --bg:#F7F6F2;--title:#14181C;--title-fg:#F1EFE9;--title-muted:#B9B6AE;
@@ -173,10 +173,10 @@ svg.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-wid
 
 <div class="wrap">
 <header>
-  <span class="eyebrow">Magpie for Windows · design MU1 · 26 Dec 2026 · queue Q52 · issue #61</span>
+  <span class="eyebrow">Magpie for Windows · design MU1 · queue Q52 · issue #61</span>
   <h1>Mute a conversation or a sender for a while</h1>
   <p class="lede">A mute stops the new-mail notification and its sound, and nothing else. The emails still arrive, stay unread and are found by search. There are five questions. The recommended card is selected already: click another card to change a pick, then copy your picks at the bottom and send them back.</p>
-  <span class="status">Design shown 26 Dec 2026 — waiting for your answer. Nothing is built.</span>
+  <span class="status">Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for your answer. Nothing is built.</span>
 </header>
 
 <section aria-labelledby="h-decide">
@@ -434,7 +434,7 @@ svg.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-wid
 <!-- ============ Question 5 ============ -->
 <section data-q="5" aria-labelledby="h-q5">
   <div class="qhead"><span class="qid">Question 5</span><h2 id="h-q5">Sender priority and named sender groups</h2></div>
-  <p class="now"><b>Issue #61</b> names three things from plan B5: sender priority, named sender groups, and timed mute. MU1 designs the mute. The roadmap's list for #77 puts "Mute a conversation" first and "Priority senders" eighth. Named groups of people exist since 24.0.0 as recipient groups, for writing to.</p>
+  <p class="now"><b>Issue #61</b> names three things from plan B5: sender priority, named sender groups, and timed mute. MU1 designs the mute. The roadmap's list for #77 puts "Mute a conversation" first and "Priority senders" eighth. Named groups of people exist since 24.0.0 as recipient groups, for writing to. The roadmap calls those "a different thing"; one list for both, as in card A, is this design's idea, to be settled in piece 8.</p>
   <div class="opts">
     <button type="button" class="opt" data-opt="A" aria-pressed="true">
       <span class="ot"><span class="letter">A</span><span class="otitle">Later, and reuse the groups there are</span><span class="bd"><span class="rec">Recommended</span><span class="pick">Your pick</span></span></span>
@@ -550,7 +550,7 @@ svg.ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-wid
   <h2 id="h-doubt">Doubts</h2>
   <ol class="plain">
     <li>The text of plan B5 (7 Oct 2026) is not in the repository. This design is made from the three paragraphs of issue #61. If the plan fixed the lengths, the words or the overlap rule, say so.</li>
-    <li>Nobody ran Magpie for this design. How the notification works today was read from the code, not tried. Windows may play its own sound with a pop-up, also when Magpie's "Play a sound" is off; whether this PC does so was not tried. The Mac app has never been run by anyone.</li>
+    <li>Nobody ran Magpie for this design. How the notification works today was read from the code at 27.1.0 on 26 Dec 2026, not tried. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: in the program files this design names, 28.0.0 changed colours only, so what is said here about today still holds. Windows may play its own sound with a pop-up, also when Magpie's "Play a sound" is off; whether this PC does so was not tried. The Mac app has never been run by anyone. The pictures on this page are drawings, made before the new colours of 28.0.0 and not redrawn.</li>
     <li>Queue item 52 has no row in the roadmap's queue table (it goes from 51 to 53). The row still has to be added.</li>
     <li>Follow up, Back from snooze and event pop-ups show even when "Show a notification for new mail" is off. That is how the code reads today. MU1 does not change it.</li>
     <li>In Gmail the word "Mute" means later replies skip the Inbox and go to the archive, and its key is M too. Here it never moves mail; the bar says "Nothing else changes." Another word would be "Quiet".</li>
