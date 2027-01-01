@@ -1,6 +1,6 @@
 # PT1 — Print an email (queue Q57, issue #66)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.** This is the Q57 part of design SW1 of 3 Nov 2026, checked again against `main` (27.1.0) on 26 Dec 2026.
+**Built in 33.0.0 (1 Jan 2027) with Q57-a, place A and window A, the recommended picks, on Krishna's word "build #211 to #214 as stack". Section 11 says how it was built and what has not been tried. Design shown 26 Dec 2026.** This is the Q57 part of design SW1 of 3 Nov 2026, checked again against `main` (27.1.0) on 26 Dec 2026.
 
 Canvas: [open the canvas](https://claude.ai/artifact/WqomZSDe3PcLpancoyLj7j) (yours alone until you share it) · the same page as a file: `docs/designs/PT1-print.html` — the same design as option cards with pictures.
 
@@ -228,3 +228,46 @@ For after approval.
 | 11 | docs/FEATURES.md | One new row, next free SrNo.: Area "Print an email" · "Print… (⋯ above an email, right-click, the bar of ticked emails, Ctrl+P, Ctrl+K) puts the open email, the conversation or the ticked emails on paper through a print window with a preview; the pages are the ones a PDF is made from" · Since: the new version · Windows **Yes** · Mac **No**. |
 | 12 | Project notes | A "Where things are" row for Print (PT1) in the notes file at the root of the repository, added by the build pull request, not by this design. |
 | 13 | Windows / Mac | Windows only. No change under `macOS/`; the Mac builds the same version number without the feature, as it did for PDF in 25.0.0. |
+
+## 11. As built (1 Jan 2027, 33.0.0)
+
+Picks: **Q57-a** (the whole conversation; "Only the newest email" and "Ask each time" are the other choices of the setting), **place A** (Print… in ⋯, a toolbar button that starts switched off), **window A** (with a preview; "Windows' own" is the other choice). Place C is not built.
+
+| SrNo. | Part of the design | As built |
+|---|---|---|
+| 1 | Every word and rule | Core `Mail/EmailPrint.cs`: `PrintScope`, `PrintWindowKind`, `PrintSettings` (= `AppSettings.Printing`), `Pick`, `Asks`, `AskChoices`, `AskAbove` 20, `MaxEmails` 100, `ShowsPictures`, `HasRemotePictures`, `Title`, `BarText`, the notes and messages |
+| 2 | The page (row 10) | `EmailSaver.HtmlOfEmails(emails, title)`: the PDF's page, each email saying for itself whether its pictures from the internet are in; `HtmlOfConversation` calls it |
+| 3 | Print… (rows 1 to 9, 12, 18, 23) | Windows `Services/EmailPrintActions.cs`: `RunAsync(owner, main, what, reader)`, `Line`, `AllowRemote`; the emails and the loader are Save's (`EmailSaveActions.Of` / `Loader`) |
+| 4 | Magpie's Print window (rows 14 to 17, 19, 20) | `Views/PrintWindow.cs` (code-built; names `PrintBar`, `PrintNote`, `PrintAgainButton`, `PrintCloseButton`, `PrintWeb`): scripts off, a link on the page goes nowhere, one window at a time, the page's file is deleted on close; `PrintAskDialog` = the question of "Ask each time" |
+| 5 | Where it is (rows 1 to 6, 25) | Toolbar id `print` (last in `Appearance.ToolbarIds`, not in `ShownWhenAdded`), `ToolbarButtonVm.Defs`, `ReaderActions.Run` / `ActionItem`, icon `print`, `MainWindow` `PrintLine` / `PrintEmail` / `BulkPrint` / Ctrl+P, `ThreadWindow` Ctrl+P, two Ctrl+K lines, `FillKeys` |
+| 6 | Settings (row 22) | `ViewModels/SettingsPrinting.cs`, Settings `RowPrinting` / `RowPrintScope` / `RowPrintWindow` (saved through `SaveMoreOptions`, so in `Snapshot()` and `SaveCore`), three search rows |
+
+**Different from the text above**
+
+| SrNo. | Design | As built | Why |
+|---|---|---|---|
+| 1 | Doubt 6: Save as PDF and Save as web page get the reader's rule for pictures too | **Not built.** Save is as it was; only Print follows the reader (Load images, your own emails count as trusted) | Print was the item asked for; a change to Save is a second change and was not answered. So a PDF can lack pictures that the printed page has |
+| 2 | Row 18: the question above 20 emails has **Print…** / **Cancel** | Windows' own question box: **OK** / **Cancel** | The same box Magpie's other questions use |
+| 3 | Row 14: the title names the conversation | One conversation is named after its first email (the subject without "Re:") | Closest to the design's example |
+| 4 | Row 16: the window might close by itself after printing | It stays open; **Close** or Esc closes it | The web view tells Magpie nothing back (doubt 2); not tried |
+| 5 | Test note: a blocked picture has no internet address in the page | Its place holds an empty dot, so nothing is fetched; the address stays in the page as a note the page does not use — the same as in a saved web page and PDF | That is how the cleaned page is made today |
+| 6 | Row 5: Ctrl+P not in a quick reply or a search box | Ctrl+P is skipped while the cursor is in a text box, a password box or a box you can type in; it works with the cursor in the email's text | — |
+
+**Readings made (cloud session, no screen, no printer)**
+
+| SrNo. | Check | Result |
+|---|---|---|
+| 1 | Core tests | 26 new (`Release3300Tests.cs`), all pass; one older test (`Release2100Tests`) lists the toolbar's switched-off buttons and now names Print too |
+| 2 | App build, check program build | 0 warnings, 0 errors |
+| 3 | XAML check, missing-assembly check | 0 problems |
+
+**Not tried — needs a PC** (doubt 1 stands as written)
+
+| SrNo. | What | Why it matters |
+|---|---|---|
+| 1 | That the print window with the preview opens over Magpie's Print window at a size you can use, on a page whose scripts are off | The whole feature depends on it. If it does not, "Windows' own" in Settings is the fallback |
+| 2 | That Windows' own print window appears on the screen | The fallback has to work |
+| 3 | That Ctrl+P reaches Magpie when the cursor is in the email's text | The key is asked for most right there |
+| 4 | Paper: nothing was printed. The check program replaces the print window — the runner has no printer | It checks the page, the window and the lines, not the printer |
+| 5 | The Print row in Settings → Toolbar & buttons and the new button's look | Not seen |
+

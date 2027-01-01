@@ -7,6 +7,17 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 33.0.0 (1 Jan 2027)
+<!-- closes: #66 -->
+### New
+- **Print an email.** **Print…** is under ⋯ above an email, in the right-click menu of the list, on the bar of ticked emails, on **Ctrl+P** and in Ctrl+K. It also works in an email's own window.
+- **What goes on paper.** The whole conversation, oldest first, each email starting on a new page: From, To, Cc, Date and the subject, then the email as it was sent. The pages are the ones **Save as PDF** makes. Attachments are listed by name, not printed. Ticked emails are one print job.
+- **A Print window with a preview.** Magpie shows the page and opens the print window on top, where you see the pages and choose the printer, the copies and which pages. **Print…** there opens it again; **Close** or Esc closes it.
+- **Pictures follow the email.** Pictures inside the email are always printed. Pictures from the internet are printed only when the email shows them: press **Load images** above the email first. Printing never fetches a picture the email would not.
+- **Many emails.** Above 20 emails Magpie asks first; it takes up to 100 at a time. An email that cannot be fetched is left out, and the Print window says so.
+- **Settings → General → Printing**: **Print a conversation as** (Every email in it / Only the newest email / Ask each time) and **Print window** (With a preview / Windows' own). To have a **Print** button on the toolbar, tick it in Settings → Toolbar & buttons.
+- Settings → Keyboard shortcuts now lists **Ctrl+S** and **Ctrl+P**.
+
 ## 32.0.0 (1 Jan 2027)
 <!-- closes: #64 -->
 ### New

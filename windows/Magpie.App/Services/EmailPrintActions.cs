@@ -98,7 +98,8 @@ public static class EmailPrintActions
         }
         if (loaded.Count == 0) { EmailSaveActions.ReportError(EmailPrint.Heading, EmailPrint.CouldNotFetch); return null; }
 
-        var title = EmailPrint.Title(loaded[^1].Row.Subject, groups.Count, loaded.Count);
+        // One conversation is named after its first email: the subject without "Re:".
+        var title = EmailPrint.Title(loaded[0].Row.Subject, groups.Count, loaded.Count);
         var notes = new List<string>();
         if (missing > 0) notes.Add(EmailPrint.MissingText(missing));
         if (picturesLeftOut) notes.Add(EmailPrint.PicturesNote);

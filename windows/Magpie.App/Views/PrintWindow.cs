@@ -30,6 +30,7 @@ public sealed class PrintWindow : Window
     private readonly List<string> _notes;
     private readonly TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private string? _pageFile;
+    private bool _closed;
 
     /// <summary>Completes when the page is laid out (true) or could not be shown (false).</summary>
     public Task<bool> Ready => _ready.Task;
@@ -114,6 +115,7 @@ public sealed class PrintWindow : Window
         try
         {
             if (!await WebHost.InitAsync(_web, scripts: false)) { Say(EmailPrint.NeedsRuntime); _ready.TrySetResult(false); return; }
+            if (_closed) return;   // replaced by a newer Print… while the web view was starting
             var core = _web.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;
             // The page is paper: a link on it goes nowhere and nothing opens from it.
@@ -134,6 +136,7 @@ public sealed class PrintWindow : Window
 
     private void OnLaidOut(object? sender, CoreWebView2NavigationCompletedEventArgs a)
     {
+        if (_closed) return;
         _web.CoreWebView2.NavigationCompleted -= OnLaidOut;
         if (!a.IsSuccess) { Say(EmailPrint.NoPrintWindow); _ready.TrySetResult(false); return; }
         _again.IsEnabled = true;
@@ -143,7 +146,7 @@ public sealed class PrintWindow : Window
 
     private void OpenPrintUi()
     {
-        if (!_again.IsEnabled) return;
+        if (_closed || !_again.IsEnabled) return;
         try { EmailPrintActions.ShowUi(this); }
         catch (Exception ex)
         {
@@ -165,6 +168,7 @@ public sealed class PrintWindow : Window
 
     private void CleanUp()
     {
+        _closed = true;
         if (ReferenceEquals(_current, this)) _current = null;
         _ready.TrySetResult(false);
         try { _web.Dispose(); } catch (Exception ex) { Log.Warn("print window (close): " + ex.Message); }
