@@ -226,16 +226,17 @@ public static class SearchChips
 
     /// <summary>
     /// What Save view… keeps: the open view's own words, then the box, and is:unread when Unread is on. An account:
-    /// word goes into the dialog's Account field, not into the words. "Inbox folders only" starts unticked when the
-    /// list was looking in every folder.
+    /// word goes into the dialog's Account field, not into the words — unless it is the only filter: a view needs
+    /// words, so an account by itself keeps its word. "Inbox folders only" starts unticked when the list was
+    /// looking in every folder.
     /// </summary>
     public static ChipSave WordsToSave(string? text, IReadOnlyList<(string Id, string Email)> accounts, string? viewQuery = null, string? viewAccountId = null, bool unreadOn = false, bool lookedEverywhere = false)
     {
         var words = ((viewQuery ?? "").Trim() + " " + (text ?? "").Trim()).Trim();
         var q = SearchQuery.Parse(words, accounts);
         var account = q.AccountIds.Count == 1 ? q.AccountIds[0] : string.IsNullOrEmpty(viewAccountId) ? null : viewAccountId;
-        if (q.AccountIds.Count == 1) words = Clear(words, ChipKind.Account).Trim();
         if (unreadOn && !q.Unread) words = Append(words, WordOf(ChipKind.Unread));
+        if (q.AccountIds.Count == 1 && Clear(words, ChipKind.Account).Trim() is { Length: > 0 } rest) words = rest;
         return new ChipSave(words, account, !lookedEverywhere);
     }
 }

@@ -246,6 +246,12 @@ public sealed class Release3400Tests
 
         Assert.Equal("B", SearchChips.WordsToSave("x", Two, viewQuery: "y", viewAccountId: "B").AccountId);   // the open view's account is kept
         Assert.Equal("x account:example", SearchChips.WordsToSave("x account:example", Two).Words);           // two accounts: the words keep it
+        // The Account chip alone: a view needs words, so the word stays (and the Account field is filled too).
+        var alone = SearchChips.WordsToSave("account:northwind", Two);
+        Assert.Equal("account:northwind", alone.Words);
+        Assert.NotNull(alone.AccountId);
+        Assert.False(SearchQuery.Parse(alone.Words, Two).IsEmpty);
+        Assert.Equal("is:unread", SearchChips.WordsToSave("account:northwind", Two, unreadOn: true).Words);
         Assert.Equal("", SearchChips.WordsToSave("", Two).Words);
     }
 
