@@ -2002,12 +2002,12 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Deletion dates (design DD1, trial: every option can be tried here) -->
+                        <!-- Deletion dates (design DD1): ten looks, a normal setting since 28.1.0. The line of help and the names of the looks are in Core, DeleteDates -->
                         <TextBlock Text="DELETION DATES" Style="{StaticResource Text.SectionCaps}" Margin="0,26,0,10" />
                         <Border x:Name="RowDeleteDates" Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
-                                           Text="How an email with an auto-delete timer shows when it will be deleted. Pick an option for each place, press Apply, and look at an email from a sender with an auto-delete rule." />
+                                           Text="{Binding DeleteDatesHelp}" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
