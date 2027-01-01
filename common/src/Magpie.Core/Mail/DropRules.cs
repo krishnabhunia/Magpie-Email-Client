@@ -88,6 +88,13 @@ public static class DropRules
         account?.Kind == AccountKind.Gmail && folder.Role == FolderRole.Other && !folder.Path.StartsWith("[Gmail]", StringComparison.OrdinalIgnoreCase)
         && !folder.Path.StartsWith("[Google Mail]", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// A move that found nothing to move: the email is only in Gmail's All Mail (archived, listed by a search), which
+    /// a move never touches. Dropped on a label or on Inbox it gets that label instead, and stays in All Mail.
+    /// </summary>
+    public static bool LabelsInsteadOfMoving(Account? account, MailFolder dest) =>
+        IsGmailLabel(account, dest) || (account?.Kind == AccountKind.Gmail && dest.Role == FolderRole.Inbox);
+
     /// <summary>The row kind of a folder with a list of its own. Sent, Drafts and Gmail's All Mail, Starred and
     /// Important never take a drop (All Mail is "Archive" on Gmail: a drop there archives).</summary>
     public static DropRowKind KindOf(FolderRole role, bool gmail) => role switch
