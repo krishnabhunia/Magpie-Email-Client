@@ -252,7 +252,8 @@ public static class NewMailNotifier
                 {
                     Shower()?.OpenThread(outcome.AccountId, outcome.ThreadKey);
                     var inboxes = E.Folders(outcome.AccountId).Where(f => f.Role == FolderRole.Inbox).Select(f => f.Id).ToHashSet();
-                    var row = E.Store.GetThreadCopies(outcome.AccountId, outcome.ThreadKey).Where(m => inboxes.Contains(m.FolderId)).OrderBy(m => m.Date).LastOrDefault();
+                    // The email the notification was about, not whatever came into the conversation since.
+                    var row = NoticeActions.ReplyTo(E.Store.GetThreadCopies(outcome.AccountId, outcome.ThreadKey), inboxes, outcome.MessageId);
                     if (row != null) Replier(row);
                     break;
                 }

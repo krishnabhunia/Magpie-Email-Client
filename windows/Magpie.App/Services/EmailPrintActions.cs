@@ -30,6 +30,9 @@ public static class EmailPrintActions
     /// <summary>The question above <see cref="EmailPrint.AskAbove"/> emails.</summary>
     public static Func<Window, string, bool> Confirmer { get; set; } = (owner, text) => Ui.Confirm(EmailPrint.Heading, text, owner);
 
+    /// <summary>Which Print was asked for last: an older one that is still getting its emails never replaces it.</summary>
+    private static readonly PrintRequests Requests = new();
+
     /// <summary>The page the last Print made (the smoke test reads it).</summary>
     public static string LastPage { get; private set; } = "";
 
@@ -76,6 +79,8 @@ public static class EmailPrintActions
         if (total > EmailPrint.AskAbove && !Confirmer(owner, EmailPrint.AskManyText(total))) return null;
         if (total > 3 || groups.Any(g => g.Any(r => !r.BodyCached))) main.ShowNote(EmailPrint.GettingText(total), 4);
 
+        // From here on this is the job asked for last; a job that was still getting its emails is dropped when they arrive.
+        var request = Requests.Start();
         var loaded = new List<(MessageRow Row, MimeMessage Mime, bool AllowRemote)>();
         var missing = 0;
         var picturesLeftOut = false;
@@ -96,6 +101,7 @@ public static class EmailPrintActions
                 catch (Exception ex) { missing++; Log.Warn("print (fetch): " + ex.Message); }
             }
         }
+        if (!Requests.IsLatest(request)) return null;   // you asked to print something else meanwhile: that one stays
         if (loaded.Count == 0) { EmailSaveActions.ReportError(EmailPrint.Heading, EmailPrint.CouldNotFetch); return null; }
 
         // One conversation is named after its first email: the subject without "Re:".

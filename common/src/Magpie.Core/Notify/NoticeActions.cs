@@ -8,7 +8,7 @@ public enum NoticeDo { Nothing, Open, OpenInbox, Reply, Archive, Trash, MarkRead
 
 /// <summary>What a press comes to. <see cref="Say"/> is shown in Magpie only when its window is open.</summary>
 public sealed record NoticeOutcome(NoticeDo Do, string AccountId = "", string ThreadKey = "", IReadOnlyList<long>? Folders = null,
-    string Say = "", IReadOnlyList<NoticeTarget>? Targets = null, string Subject = "");
+    string Say = "", IReadOnlyList<NoticeTarget>? Targets = null, string Subject = "", string MessageId = "");
 
 /// <summary>
 /// Design NB1: the rules between a pressed button and the engine. A code works once and for three days. Archive and
@@ -16,6 +16,18 @@ public sealed record NoticeOutcome(NoticeDo Do, string AccountId = "", string Th
 /// </summary>
 public static class NoticeActions
 {
+    /// <summary>
+    /// The email Reply answers: the one the notification was about — its copy in the Inbox. Later emails of the same
+    /// conversation may have come since; they are not it. Only when that email is no longer in the Inbox is it the
+    /// newest one there.
+    /// </summary>
+    public static MessageRow? ReplyTo(IEnumerable<MessageRow> copies, IReadOnlyCollection<long> inboxFolders, string messageId)
+    {
+        var inInbox = copies.Where(m => inboxFolders.Contains(m.FolderId)).OrderBy(m => m.Date).ToList();
+        var id = Mail.Threading.NormalizeId(messageId);
+        return (id.Length == 0 ? null : inInbox.LastOrDefault(m => Mail.Threading.NormalizeId(m.MessageId) == id)) ?? inInbox.LastOrDefault();
+    }
+
     public static NoticeOutcome Resolve(MailStore store, Func<string, Account?> accountById, string code, NoticeAction action, DateTimeOffset? now = null)
     {
         if (code == NoticeLink.TestCode) return new(NoticeDo.Nothing, Say: NoticeText.TestNote);
@@ -39,7 +51,7 @@ public static class NoticeActions
         if (inInbox.Count == 0) return new(NoticeDo.Nothing, Say: NoticeText.NotInInbox);
         return action switch
         {
-            NoticeAction.Reply => new(NoticeDo.Reply, target.AccountId, target.ThreadKey, Subject: subject),
+            NoticeAction.Reply => new(NoticeDo.Reply, target.AccountId, target.ThreadKey, Subject: subject, MessageId: target.MessageId),
             NoticeAction.Archive => new(NoticeDo.Archive, target.AccountId, target.ThreadKey, inbox, Subject: subject),
             // No Trash folder: there Delete would be for good, so the button is not shown and a press does nothing.
             NoticeAction.Delete => folders.Any(f => f.Role == FolderRole.Trash)

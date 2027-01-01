@@ -128,3 +128,19 @@ public static class EmailPrint
         catch (RegexMatchTimeoutException) { return true; }
     }
 }
+
+/// <summary>
+/// Design PT1: one print job at a time is the one you asked for last. Getting the emails of a job can take a while;
+/// if you ask for another one meanwhile, the older job is dropped when its emails arrive — it never takes the place
+/// of the newer one's window.
+/// </summary>
+public sealed class PrintRequests
+{
+    private int _latest;
+
+    /// <summary>A new job starts: its number.</summary>
+    public int Start() => Interlocked.Increment(ref _latest);
+
+    /// <summary>Is this still the job asked for last?</summary>
+    public bool IsLatest(int request) => Volatile.Read(ref _latest) == request;
+}

@@ -26,7 +26,8 @@ public sealed record DropTarget(DropRowKind Kind, string Name, string? AccountId
 public enum DragFrom { Other, Trash, Spam }
 
 /// <summary>What is being dragged. <paramref name="SingleEmails"/>: the "Emails with …" list while it shows single emails.</summary>
-public sealed record DragLoad(int Count, IReadOnlyCollection<string> AccountIds, DragFrom From = DragFrom.Other, bool SingleEmails = false);
+/// <param name="NoTrash">An account of the dragged emails has no Trash folder: there "to Trash" would delete for good.</param>
+public sealed record DragLoad(int Count, IReadOnlyCollection<string> AccountIds, DragFrom From = DragFrom.Other, bool SingleEmails = false, bool NoTrash = false);
 
 /// <summary>What a drop would do, in the words of the label that follows the pointer.</summary>
 public sealed record DropVerdict(DropAction Action, string Text, string Hint = "")
@@ -41,6 +42,7 @@ public static class DropRules
     public const string OtherAccount = "This folder belongs to another account";
     public const string OneAccountAtATime = "Pick conversations from one account at a time to move them.";
     public const string AlreadyHere = "Already in this folder";
+    public const string NoTrashFolder = "This account has no Trash folder — use Delete on the email instead";
     public const string NotHere = "Emails can't be dropped here";
     public const string SingleEmailsList = "Open the email and use Move — this list shows single emails";
     public const string CtrlHint = "Hold Ctrl to add the label and keep them here";
@@ -128,6 +130,11 @@ public static class DropRules
         switch (target.Kind)
         {
             case DropRowKind.Archive: return new(DropAction.Archive, $"Archive {n}");
+            // A drop never deletes for good. From the Trash list (a search in it still shows Trash) a drop on Trash
+            // would: the emails are there already. So would a drop from an account that has no Trash folder.
+            case DropRowKind.Trash when load.From == DragFrom.Trash: return new(DropAction.None, AlreadyHere);
+            case DropRowKind.Trash when load.NoTrash: return new(DropAction.None, NoTrashFolder);
+            case DropRowKind.Spam when load.From == DragFrom.Spam: return new(DropAction.None, AlreadyHere);
             // From the Spam list the Delete action would remove the emails for good: there they are moved to Trash.
             case DropRowKind.Trash: return new(load.From == DragFrom.Spam ? DropAction.Move : DropAction.Trash, $"Move {n} to Trash");
             case DropRowKind.Spam: return new(DropAction.Spam, $"Move {n} to Spam");

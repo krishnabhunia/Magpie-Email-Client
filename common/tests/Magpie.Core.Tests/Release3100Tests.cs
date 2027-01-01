@@ -294,6 +294,50 @@ public sealed class Release3100Tests
     }
 
     [Fact]
+    public void In_an_archived_conversation_each_email_gets_the_label_by_itself()
+    {
+        // Two archived emails, one of them in the label already: a drop found by a search gives the other one the label.
+        using var dir = new TempDir();
+        using var e = Engine(dir, out var inbox, out _, out _);
+        var all = e.Store.UpsertFolder(new MailFolder { AccountId = "A", Path = "[Gmail]/All Mail", Name = "All Mail", Role = FolderRole.All });
+        var labelId = e.Store.UpsertFolder(new MailFolder { AccountId = "A", Path = "Receipts", Name = "Receipts" });
+        e.Store.InsertMessages(new[]
+        {
+            Rows.Make("A", all, "two", messageId: "one@x"), Rows.Make("A", all, "two", messageId: "two@x"),
+            Rows.Make("A", labelId, "two", messageId: "one@x"),
+        });
+        var label = e.Folders("A").Single(f => f.Id == labelId);
+        Assert.Equal(1, e.AddLabel("A", "two", new[] { inbox }, label));
+        var op = Assert.Single(e.Store.GetPendingOps("A"));
+        Assert.Equal((PendingOpKind.Copy, all, labelId), (op.Kind, op.FolderId, op.Arg));
+        Assert.Contains("two@x", op.MessageId);
+        Assert.Equal(0, e.AddLabel("A", "two", new[] { inbox }, label));   // now both have it, or have it waiting
+    }
+
+    [Fact]
+    public void A_drop_never_deletes_for_good()
+    {
+        foreach (var ctrl in new[] { false, true })
+            foreach (var mode in new[] { FolderDropMode.MoveCtrlLabel, FolderDropMode.AlwaysMove, FolderDropMode.Ask })
+            {
+                // From the Trash list — also while a search in it shows the row as not the one on screen.
+                var back = DropRules.For(new DropTarget(DropRowKind.Trash, "Trash", Showing: false), Load(from: DragFrom.Trash), ctrl, mode);
+                Assert.Equal((DropAction.None, DropRules.AlreadyHere), (back.Action, back.Text));
+                var spam = DropRules.For(new DropTarget(DropRowKind.Spam, "Spam", Showing: false), Load(from: DragFrom.Spam), ctrl, mode);
+                Assert.Equal((DropAction.None, DropRules.AlreadyHere), (spam.Action, spam.Text));
+                // An account with no Trash folder: there Delete removes the email for good, so the drop is refused.
+                var none = DropRules.For(new DropTarget(DropRowKind.Trash, "Trash"), new DragLoad(2, OneAccount, NoTrash: true), ctrl, mode);
+                Assert.Equal((DropAction.None, "This account has no Trash folder — use Delete on the email instead"), (none.Action, none.Text));
+                Assert.False(none.Takes);
+                var fromSpam = DropRules.For(new DropTarget(DropRowKind.Trash, "Trash"), new DragLoad(2, OneAccount, DragFrom.Spam, NoTrash: true), ctrl, mode);
+                Assert.Equal(DropAction.None, fromSpam.Action);
+            }
+        // Other rows are not touched by the missing Trash folder.
+        Assert.Equal(DropAction.Archive, DropRules.For(new DropTarget(DropRowKind.Archive, "Archive"), new DragLoad(2, OneAccount, NoTrash: true), false, FolderDropMode.MoveCtrlLabel).Action);
+        Assert.Equal(DropAction.Move, DropRules.For(new DropTarget(DropRowKind.Trash, "Trash"), Load(from: DragFrom.Spam), false, FolderDropMode.MoveCtrlLabel).Action);
+    }
+
+    [Fact]
     public void Add_label_reaches_an_email_listed_from_elsewhere_but_never_one_in_trash()
     {
         using var dir = new TempDir();
