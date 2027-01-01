@@ -340,6 +340,12 @@ public sealed class Release3100Tests
         };
         Assert.Equal(new long[] { 1, 2 }, DropRules.SourceFolders(folders, fromBinList: false));
         Assert.Equal(new long[] { 1, 2, 3, 4 }, DropRules.SourceFolders(folders, fromBinList: true));
+        // An archived conversation a search listed is only in All Mail: a drop on Trash or Spam takes it from there.
+        var withAll = folders.Append(new MailFolder { Id = 5, Role = FolderRole.All }).ToList();
+        var archived = new[] { Rows.Make("A", 5, "t", messageId: "one@x") };
+        Assert.Equal(new long[] { 5 }, DropRules.BinSource(archived, new List<long> { 1, 2 }, withAll));
+        Assert.Equal(new long[] { 1, 2 }, DropRules.BinSource(new[] { Rows.Make("A", 2, "t", messageId: "two@x") }, new List<long> { 1, 2 }, withAll));
+        Assert.Equal(new long[] { 1, 2 }, DropRules.BinSource(archived, new List<long> { 1, 2 }, folders));   // no All Mail: nothing else is touched
         // Other rows are not touched by the missing Trash folder.
         Assert.Equal(DropAction.Archive, DropRules.For(new DropTarget(DropRowKind.Archive, "Archive"), new DragLoad(2, OneAccount, NoTrash: true), false, FolderDropMode.MoveCtrlLabel).Action);
         Assert.Equal(DropAction.Move, DropRules.For(new DropTarget(DropRowKind.Trash, "Trash"), Load(from: DragFrom.Spam), false, FolderDropMode.MoveCtrlLabel).Action);
