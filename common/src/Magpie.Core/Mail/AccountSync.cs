@@ -1486,6 +1486,15 @@ public sealed class AccountSync : IDisposable
                                         }
                                     }
                                     break;
+                                case PendingOpKind.Copy:
+                                    // Design DF1, "Add label only". Gmail: the way Google's page names, X-GM-LABELS —
+                                    // one email with one more label. Other servers: a copy in the folder.
+                                    if (folders.TryGetValue(op.Arg, out var label))
+                                    {
+                                        if (UsesGmailLabels(client.Capabilities)) await f.AddLabelsAsync(uid, new[] { label.Path }, true, ct);
+                                        else await f.CopyToAsync(uid, await client.GetFolderAsync(label.Path, ct), ct);
+                                    }
+                                    break;
                                 case PendingOpKind.Delete:
                                     await f.StoreAsync(uid, new StoreFlagsRequest(StoreAction.Add, KitFlags.Deleted) { Silent = true }, ct);
                                     if (client.Capabilities.HasFlag(ImapCapabilities.UidPlus)) await f.ExpungeAsync(new[] { uid }, ct);
@@ -1518,6 +1527,10 @@ public sealed class AccountSync : IDisposable
     }
 
     internal const int MaxOpAttempts = 5;
+
+    /// <summary>Design DF1: a server that speaks Gmail's extensions adds a label with X-GM-LABELS; a copy there could
+    /// not be told apart from a second email by anything Google's page says.</summary>
+    internal static bool UsesGmailLabels(ImapCapabilities capabilities) => capabilities.HasFlag(ImapCapabilities.GMailExt1);
 
     /// <summary>A queued change the server refused for now: counted, kept for the next checks, dropped after <see cref="MaxOpAttempts"/>.</summary>
     private void RetryLater(PendingOp op, string why)

@@ -1,6 +1,6 @@
 # DF1 — Drag emails onto folders, drop files on Magpie (queue Q54, issue #63)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built. This is the Q54 part of design SW1 of 3 Nov 2026, checked again on 26 Dec 2026.**
+**Built in 31.0.0 (1 Jan 2027) with Q54-a + D + E + F, the recommended picks, on Krishna's word "build #211 to #214 as stack". Section 11 says how it was built and what has not been tried. Design shown 26 Dec 2026; this is the Q54 part of design SW1 of 3 Nov 2026.**
 
 SW1 was "five small wins" in one release. This design was checked against `main` (release 27.1.0). The options and their letters are SW1's, so an answer given to SW1 still means the same here.
 
@@ -254,3 +254,49 @@ After approval only. Nothing below exists yet.
 | Version (VB1) | **New → x** (a feature is added). The two fixes of section 9 rows 3 and 4 are **Fixed** lines in the same release. The number is worked out by `release_prep.py`, never typed |
 | `docs/FEATURES.md` | One new row: "Drag emails onto folders; drop files on Magpie to start an email" — Windows Yes, Mac Not yet |
 | Windows / Mac | Windows only. Mac: Core parts shared, no UI (section 6) |
+
+## 11. As built (1 Jan 2027, 31.0.0)
+
+Picks: **Q54-a** (a drop moves; Ctrl + drop on a Gmail label adds the label only) **+ D** (the strip for files) **+ E** (files anywhere on the main window) **+ F** ("Add label only" in Move). Options b and c are choices of the new setting.
+
+| SrNo. | Part of the design | As built |
+|---|---|---|
+| 1 | The rules and every word (5.1) | Core `Mail/DropRules.cs`: `For(target, load, ctrl, mode)` → `DropVerdict` (action, words, second line), `KindOf`, `IsGmailLabel`, `PointerText`, `AskMenu`, the words after a drop, the Settings names. Tested line by line in `Release3100Tests.cs` |
+| 2 | One drag for the sidebar and for email files | `Services/EmailDrag.cs`: the drag carries Magpie's mark `Magpie.Emails`; the email files are made the first time a program asks for them, at most once. The note about emails left out shows only when files were really made |
+| 3 | The label at the pointer | A small dark box that follows the pointer (`EmailDrag.Say`). If it cannot be shown the drag still works; the outline on the folder stays |
+| 4 | The sidebar as a drop target | `Services/FolderDrop.cs` on `SidebarScroll`: the row under the pointer, the outline (`FolderDrop.State` → `DropRing` in `Button.Folder`), opening a closed account or label group after 0.7 s, scrolling within 24 px of the top and bottom. The drop itself runs after the drag has ended, so Trash can ask first |
+| 5 | What a drop does | `MainViewModel.Drop.cs` `DropOn`: Archive, Trash, Spam and Not spam go through the same actions as the buttons; a move and a label-only change go through the list's wait with Undo (`"label"` is new there) |
+| 6 | Already in the folder | `MailEngine.MoveDropped` skips an email that is in the folder already and the bar says how many ("1 conversation was already in Receipts.") |
+| 7 | Label only (section 9, first doubt) | New queued change `PendingOpKind.Copy`, the last kind. On a server that speaks Gmail's extensions Magpie sends the label with `X-GM-LABELS` (MailKit `AddLabelsAsync`), the way Google's page names; on any other server a copy. Nothing changes on this PC until the next mail check lists the email in the label |
+| 8 | Move out of Trash (section 9) | `MailEngine.MoveTo` and `MoveDropped` keep an email that leaves Trash from the rule that put it there, as Restore does. This is the first **Fixed** line |
+| 9 | Files on the window (D + E) | `Services/FileDrops.cs`: strip `FilesDropStrip`; files only → `ComposeWindow.OpenWithFiles`; with a folder → `SendWithMagpie.Start(SendMode.Separate, …)`. The reading pane is a web page and gets drops itself: `DropRules.ReaderScript` hands the files to the window (message `dropFiles`) and stops a dropped file from being opened as a link — in the email window too, which takes no files. This is the second **Fixed** line |
+| 10 | "Add label only" in Move (F) | `ReaderActions.AddLabelOnly` for both Move menus; from the list it waits with Undo, from the toolbar and the email window it acts at once (`ThreadViewModel.AddLabel`) |
+| 11 | Settings and Ctrl+K | General → **Dragging and dropping** (`RowDragDrop`, `RowDropFiles`), `AppSettings.DragDrop`; Ctrl+K **Move to folder…** and **Dragging and dropping settings** |
+
+**Different from the text above**
+
+| SrNo. | Design | As built | Why |
+|---|---|---|---|
+| 1 | An account line shows nothing special | It says "Emails can't be dropped here" and opens after 0.7 s | The table of 5.1 lists the account line among the rows that never take emails |
+| 2 | Pointer label over a row with "Do nothing" | Nothing is said and no drag starts from the list unless emails may leave Magpie as files | With both off there is nothing a drag could do |
+| 3 | An archived Gmail email found by a search, dropped on a label | It gets the label (it is only in All Mail, which a move never touches) | Otherwise the drop would do nothing without saying so |
+| 4 | Email drag over the list or the open email | The "no" pointer | Only the sidebar takes emails |
+
+**Readings made (cloud session, no screen)**
+
+| SrNo. | Check | Result |
+|---|---|---|
+| 1 | Core tests | 1,730 pass, 38 of them new (`Release3100Tests.cs`) |
+| 2 | App build, check program build | 0 warnings, 0 errors |
+| 3 | XAML check, missing-assembly check | 0 problems |
+
+**Not tried — needs a PC**
+
+| SrNo. | What | Why it matters |
+|---|---|---|
+| 1 | A real mouse drag from the list onto the sidebar | The check program calls the drop code directly; it cannot move the mouse |
+| 2 | The label at the pointer on a screen (place, flicker, two monitors with different scaling) | It is moved from the pointer's position during the drag |
+| 3 | Dragging an email onto the Desktop with the new drag | The files are now made when asked for. The check program reads them the way File Explorer does, but File Explorer itself was not used |
+| 4 | Ctrl + drop on a label of a real Gmail account | That Gmail shows one email with one more label was not seen; it is what Google's page says |
+| 5 | Files dropped on an open email | The page's hand-over runs inside the reading pane; no check drives it |
+

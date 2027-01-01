@@ -129,6 +129,10 @@ public partial class MainWindow
         Add("Return to mail", "Switch to the mail workspace.", "Ctrl+1", "navigate", () => _vm.IsCalendarView = false);
         Add("Check for new mail", "Sync accounts; opening cached mail stays local.", "F5", "refresh update sync", () => _vm.SyncAllCommand.Execute(null));
         Add("Settings", "Open Magpie settings.", QuickMenu.SettingsKey, "preferences", () => SettingsWindow.Open(null));
+        // Design DF1 (queue 54): the keyboard's way to what a drag does, and the setting.
+        Add(DropRules.MoveCommand, DropRules.MoveCommandDetail, "", "move folder label drag drop file away",
+            MoveFromPalette, () => !_vm.IsCalendarView && (_vm.SelectedCount > 0 || _vm.Reader.HasThread), DropRules.MoveCommandNeeds);
+        Add(DropRules.SettingsCommand, DropRules.SettingsCommandDetail, "", "drag drop folder files settings mouse", () => SettingsWindow.OpenAt("General", "RowDragDrop"));
         // Design MA1 revision 2 (queue 68): the pages of the title bar's Menu are commands too.
         foreach (var c in QuickMenu.Commands)
         {
@@ -162,4 +166,11 @@ public partial class MainWindow
     private bool IsMailEditing()
         => Keyboard.FocusedElement is TextBoxBase or PasswordBox || Web.IsKeyboardFocusWithin
             || Keyboard.FocusedElement is System.Windows.Controls.ComboBox { IsEditable: true };
+
+    /// <summary>Design DF1: Ctrl+K → Move to folder… — the Move menu of the ticked conversations, else of the open one.</summary>
+    private void MoveFromPalette()
+    {
+        if (_vm.SelectedCount > 0) _ = RunOnItemsAsync(_vm.CheckedItems, "move", ThreadList);
+        else if (_vm.Reader.HasThread) ShowMenu(ThreadList, ReaderActions.MoveMenu(_vm.Reader));
+    }
 }

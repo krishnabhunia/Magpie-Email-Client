@@ -52,6 +52,10 @@ public partial class MainWindow : Window, IReaderHost
         Web.DefaultBackgroundColor = ThemeManager.WebBackground;
         ThemeManager.Changed += () => Web.DefaultBackgroundColor = ThemeManager.WebBackground;
         Loaded += async (_, _) => await InitWebAsync();
+        // Design DF1 (queue 54): emails dropped on the sidebar, files dropped on the window.
+        FolderDrop.Attach(SidebarScroll, _vm);
+        FileDrops.Attach(this, FilesDropStrip, text => _vm.ShowNote(text, 6));
+        AppServices.Engine.Settings.Changed += () => Ui.Post(TellPageAboutFiles);
         Closing += OnClosing;
         Deactivated += (_, _) => { _hoverTimer?.Stop(); _vm.HideHoverCard(); _deleteCard.Close(); ReaderHead.CloseCards(); };
         LocationChanged += (_, _) => { _deleteCard.Close(); ReaderHead.CloseCards(); };
@@ -96,6 +100,7 @@ public partial class MainWindow : Window, IReaderHost
 
     private void OnNavEnter(object sender, MouseEventArgs e)
     {
+        if (EmailDrag.Running) return;   // design DF1: no folder card while an email is dragged over the sidebar
         if (sender is not FrameworkElement { DataContext: NavItem item } el) return;
         if (!_vm.HoverCardsOn || item.IsFold) return;
         _hoverTarget = el;
@@ -299,6 +304,8 @@ public partial class MainWindow : Window, IReaderHost
                     mi.Icon = new IconChip { Icon = Icons.ForRole(f.Role), Size = 18 };
                     menu.Items.Add(mi);
                 }
+                // Design DF1 (F): Gmail — the label only; it waits with Undo like the move.
+                ReaderActions.AddLabelOnly(menu, accountId, label => _ = _vm.RunOnAsync(items, "label", label));
                 ShowMenu(anchor, menu);
                 return;
             }
@@ -333,6 +340,8 @@ public partial class MainWindow : Window, IReaderHost
                 _vm.Reader.OnLink(e.Uri);
             };
             core.WebMessageReceived += OnWebMessage;
+            // Design DF1: a file dropped on an email is never opened as a link; the page hands it to the window.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(DropRules.ReaderScript + DropRules.ReaderSwitch(FileDrops.On));
             core.ContextMenuRequested += (_, e) =>
             {
                 // Keep copy/select-all; drop navigation items that make no sense in a mail view.
@@ -359,9 +368,28 @@ public partial class MainWindow : Window, IReaderHost
         try
         {
             using var doc = JsonDocument.Parse(e.TryGetWebMessageAsString());
+            if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("t", out var t) && t.GetString() == "dropFiles")
+            {
+                OnFilesDroppedOnEmail(e.AdditionalObjects?.OfType<CoreWebView2File>().Select(f => f.Path).ToList() ?? new List<string>());
+                return;
+            }
             _hover.OnMessage(doc.RootElement);
         }
         catch (Exception ex) { Log.Warn("web message: " + ex.Message); }
+    }
+
+    /// <summary>Design DF1 (D + E): files dropped on the open email start a new message — never a reply. Emails that
+    /// Magpie itself was dragging a moment ago are not "files from outside".</summary>
+    private void OnFilesDroppedOnEmail(IReadOnlyList<string> paths)
+    {
+        if (EmailDrag.Running || (DateTime.UtcNow - EmailDrag.EndedAt).TotalSeconds < 2) return;
+        FileDrops.Start(paths, text => _vm.ShowNote(text, 6));
+    }
+
+    private void TellPageAboutFiles()
+    {
+        try { if (_webReady) _ = Web.CoreWebView2.ExecuteScriptAsync(DropRules.ReaderSwitch(FileDrops.On)); }
+        catch (Exception ex) { Log.Warn("reader page: " + ex.Message); }
     }
 
     private void OnGetWebView2(object sender, RoutedEventArgs e) =>
@@ -576,7 +604,8 @@ public partial class MainWindow : Window, IReaderHost
     {
         _dragFrom = null;
         _dragItem = null;
-        if (!EmailSaveActions.S.DragOut || e.ClickCount > 1 || Keyboard.Modifiers != ModifierKeys.None) return;
+        // Design DF1: Ctrl may be down already (a drop on a Gmail label then adds the label only).
+        if (!EmailDrag.CanStart(_vm.DragDrop, EmailSaveActions.S.DragOut) || e.ClickCount > 1 || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Control)) return;
         if (e.OriginalSource is not DependencyObject src || ItemsControl.ContainerFromElement(ThreadList, src) is not ListBoxItem row) return;   // the scroll bar, the empty part
         if (row.DataContext is not ThreadItem { LocalDraftId: null } item || IsRowControl(src, row)) return;   // not from the tick box, the avatar or a row button
         _dragFrom = e.GetPosition(ThreadList);
@@ -592,13 +621,19 @@ public partial class MainWindow : Window, IReaderHost
         _dragFrom = null;
         _dragItem = null;
         // The ticked conversations when the dragged row is one of them, else just that row.
-        var items = _vm.SelectedCount > 0 && _vm.CheckedItems.Contains(item) ? _vm.CheckedItems : new List<ThreadItem> { item };
-        var files = EmailSaveActions.DragFiles(EmailSaveActions.Of(items), out var missing, out var overLimit);
-        // Said before the drag: an email left out (not whole on this PC, or beyond the most one drag carries) is never a silent gap.
-        if (EmailSaver.DragNote(files.Count, missing, overLimit) is { Length: > 0 } note) _vm.ShowNote(note, 8);
-        if (files.Count == 0) return;
-        try { DragDrop.DoDragDrop(ThreadList, new DataObject(DataFormats.FileDrop, files.ToArray()), DragDropEffects.Copy); }
-        catch (Exception ex) { Log.Warn("drag email out: " + ex.Message); }
+        var items = _vm.SelectedCount > 0 && item.IsChecked ? _vm.CheckedItems : new List<ThreadItem> { item };
+        if (items.Count == 0) return;
+        // Design DF1: one drag for both — the sidebar reads Magpie's mark; the email files are made only when a
+        // program asks for them (a drop on the Desktop or a folder), so a drop on a folder of the sidebar costs nothing.
+        string? note = null;
+        Func<string[]>? files = !EmailSaveActions.S.DragOut ? null : () =>
+        {
+            var made = EmailSaveActions.DragFiles(EmailSaveActions.Of(items), out var missing, out var overLimit);
+            // An email left out (not whole on this PC, or beyond the most one drag carries) is never a silent gap.
+            note = EmailSaver.DragNote(made.Count, missing, overLimit);
+            return made.ToArray();
+        };
+        EmailDrag.Start(ThreadList, items, files, _ => { if (note is { Length: > 0 }) _vm.ShowNote(note, 8); });
     }
 
     // ───────────────────────── recipient groups (designs RG1–RG5) ─────────────────────────

@@ -560,6 +560,8 @@ public sealed class AppSettings
     public FeedSettings Feeds { get; set; } = new();
     /// <summary>Designs SE1–SE2 (OP2): Settings → General → Saving emails.</summary>
     public Magpie.Core.Mail.SaveEmailSettings SaveEmails { get; set; } = new();
+    /// <summary>Design DF1 (queue 54): dropping emails on folders, and files on the main window.</summary>
+    public DragDropSettings DragDrop { get; set; } = new();
     /// <summary>Design SM5: Settings → Right-click menu ("Send with Magpie" in File Explorer / Finder).</summary>
     public Magpie.Core.SendWith.SendWithSettings SendWithMagpie { get; set; } = new();
     public SidebarState Sidebar { get; set; } = new();
@@ -658,6 +660,7 @@ public sealed class SettingsStore
         (s.RecipientGroups ??= new()).Normalise();
         if (!Enum.IsDefined(s.Reorder)) s.Reorder = ReorderStyle.Grip;
         (s.SaveEmails ??= new()).Normalise();
+        (s.DragDrop ??= new()).Normalise();
         (s.AddAccount ??= new()).Normalise();
         (s.Feeds ??= new()).Normalise();
         (s.SendWithMagpie ??= new()).Normalise();

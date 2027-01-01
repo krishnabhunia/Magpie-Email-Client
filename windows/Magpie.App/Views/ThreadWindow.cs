@@ -424,6 +424,8 @@ public sealed class ThreadWindow : Window, IReaderHost
             };
             core.NewWindowRequested += (_, e) => { e.Handled = true; _reader.OnLink(e.Uri); };
             core.WebMessageReceived += OnWebMessage;
+            // Design DF1: a file dropped on the email is not opened as a link. This window takes no files.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(DropRules.ReaderScript + DropRules.ReaderSwitch(false));
             core.ContextMenuRequested += (_, e) =>
             {
                 foreach (var item in e.MenuItems.ToList())

@@ -491,9 +491,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="10,0" SnapsToDevicePixels="True">
-                        <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
-                    </Border>
+                    <Grid>
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="10,0" SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <!-- Design DF1: the outline of the folder a dragged email would be dropped on. -->
+                        <Border x:Name="DropRing" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource Brush.Accent}"
+                                Visibility="Collapsed" IsHitTestVisible="False" SnapsToDevicePixels="True" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Nav.Hover}" />
@@ -502,6 +507,10 @@
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Nav.Selected}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                        </Trigger>
+                        <Trigger Property="ty:FolderDrop.State" Value="Takes">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Accent.Subtle}" />
+                            <Setter TargetName="DropRing" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

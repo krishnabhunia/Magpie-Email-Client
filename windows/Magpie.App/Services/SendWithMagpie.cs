@@ -70,6 +70,9 @@ public static class SendWithMagpie
         }
     }
 
+    /// <summary>Design DF1: files and folders dropped on the main window go the same way as a right-click in File Explorer.</summary>
+    public static void Start(SendMode mode, IEnumerable<string> paths) => Handle(new SendRequest { Mode = mode, Paths = paths.ToList() });
+
     private static void Handle(SendRequest r)
     {
         if (AppServices.Updates?.IsProfileFrozen == true) return;

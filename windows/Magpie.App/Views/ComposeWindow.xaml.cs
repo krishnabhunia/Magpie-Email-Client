@@ -169,6 +169,17 @@ public partial class ComposeWindow : Window
 
     /// <summary>Design RS1, "Share by email" of a feed item: a new message from the first account with the item's
     /// title as the subject and its link and first lines as the text.</summary>
+    /// <summary>Design DF1 (D + E): files dropped on the main window — a new message with them attached. Never a reply.</summary>
+    public static void OpenWithFiles(IReadOnlyList<string> files)
+    {
+        if (AppServices.Updates?.IsProfileFrozen == true) return;
+        var e = AppServices.Engine;
+        if (e.Accounts.Count == 0) { AddAccountWindow.ShowAdd(Application.Current.MainWindow); return; }
+        var d = new Draft { AccountId = (e.Accounts.FirstOrDefault(a => a.Enabled) ?? e.Accounts[0]).Id, Mode = ComposeMode.New };
+        StartFresh(d);
+        Show(d, null)?.AttachDroppedFiles(files);
+    }
+
     public static void OpenShare(string subject, string text)
     {
         var e = AppServices.Engine;

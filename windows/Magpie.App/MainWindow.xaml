@@ -226,6 +226,14 @@
         </Border>
 
         <!-- ═══ Body ═══ -->
+        <!-- Design DF1 (D): shown while files from File Explorer are held over the window. -->
+        <Border x:Name="FilesDropStrip" Grid.Row="1" Panel.ZIndex="20" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"
+                Background="{DynamicResource Brush.Inverse.Background}" Padding="14,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <svc:IconChip Icon="compose" Size="18" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="FilesDropText" Text="Drop to start a new email with these files" Foreground="{DynamicResource Brush.Inverse.Text}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
         <Grid Grid.Row="1" x:Name="BodyGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="SidebarColumn" Width="{Binding SidebarColumnWidth, Mode=OneWay, Converter={StaticResource GridLen}}" />
@@ -300,7 +308,7 @@
                         </Border>
                     </Popup>
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="0,0,0,8">
                             <!-- Collapsible sections (design Q2). A closed section still shows what matters. -->
                             <ToggleButton Style="{StaticResource WideOnly.Toggle}" IsChecked="{Binding FoldersOpen, Mode=TwoWay}" Margin="8,2,8,4"
