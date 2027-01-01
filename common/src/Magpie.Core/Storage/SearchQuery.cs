@@ -7,6 +7,7 @@ namespace Magpie.Core.Storage;
 /// Search box syntax: free words (prefix-matched over subject, people and body), "exact phrases",
 /// from:anita  to:sandeep  with:anita (from, to or cc)  subject:invoice  file:contract (attachment name)
 /// has:attachment  is:unread  is:pinned  before:2026-09-01  after:2026-08-01
+/// date:today  date:7d  date:year (moves with the calendar)  account:me@example.com (design FC1)
 /// </summary>
 public sealed class SearchQuery
 {
@@ -38,8 +39,14 @@ public sealed class SearchQuery
     public bool Pinned { get; private set; }
     public DateTimeOffset? Before { get; private set; }
     public DateTimeOffset? After { get; private set; }
+    /// <summary>Design FC1: the value of a date: word ("today", "7d", "year") — it set <see cref="After"/>. Null without one.</summary>
+    public string? DateWord { get; private set; }
+    /// <summary>Design FC1: account: words as typed. Several mean any of them.</summary>
+    public List<string> Accounts { get; } = new();
+    /// <summary>The accounts those words name. Empty with a word typed = nothing is found, never everything.</summary>
+    public List<string> AccountIds { get; } = new();
 
-    public bool IsEmpty => Terms.Count == 0 && Phrases.Count == 0 && From.Count == 0 && To.Count == 0 && Subject.Count == 0 && With.Count == 0 && File.Count == 0
+    public bool IsEmpty => Accounts.Count == 0 && Terms.Count == 0 && Phrases.Count == 0 && From.Count == 0 && To.Count == 0 && Subject.Count == 0 && With.Count == 0 && File.Count == 0
                            && Mailbox.Count == 0 && Domain.Count == 0 && Labels.Count == 0 && Person == null && !HasAttachment && !Unread && !Pinned && Before == null && After == null;
 
     /// <summary>Design PE1: emails with exactly this address; <paramref name="mine"/> = the addresses of your own accounts.</summary>
@@ -54,10 +61,35 @@ public sealed class SearchQuery
         return q;
     }
 
-    public static SearchQuery Parse(string? text)
+    /// <summary>The account an account: word names: the whole address first, else a part of it. Null = none.</summary>
+    public static IEnumerable<string> AccountsFor(string typed, IEnumerable<(string Id, string Email)> accounts)
+    {
+        typed = typed.Trim();
+        var all = accounts.ToList();
+        var exact = all.Where(a => a.Email.Equals(typed, StringComparison.OrdinalIgnoreCase)).Select(a => a.Id).ToList();
+        return exact.Count > 0 || typed.Length == 0 ? exact : all.Where(a => a.Email.Contains(typed, StringComparison.OrdinalIgnoreCase)).Select(a => a.Id).ToList();
+    }
+
+    /// <summary>The first moment a date: word covers, or null when it is not one. A day starts at midnight on this PC.</summary>
+    public static DateTimeOffset? DateStart(string value, DateTimeOffset now)
+    {
+        var today = new DateTimeOffset(now.LocalDateTime.Date);
+        value = value.Trim().ToLowerInvariant();
+        if (value == "today") return today;
+        if (value == "year") return new DateTimeOffset(new DateTime(today.Year, 1, 1));
+        if (value.Length > 1 && value[^1] == 'd' && int.TryParse(value[..^1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var days)
+            && days is >= 1 and <= 36500)
+            return new DateTimeOffset(today.LocalDateTime.AddDays(-days));
+        return null;
+    }
+
+    /// <param name="accounts">Your accounts, for account: words (design FC1). Null: such a word finds nothing.</param>
+    /// <param name="now">The moment date: words count from; tests set it.</param>
+    public static SearchQuery Parse(string? text, IEnumerable<(string Id, string Email)>? accounts = null, DateTimeOffset? now = null)
     {
         var q = new SearchQuery();
         if (string.IsNullOrWhiteSpace(text)) return q;
+        var mine = accounts?.ToList() ?? new();
         foreach (var tok in Tokenize(text))
         {
             if (tok.quoted) { if (tok.value.Length > 0) q.Phrases.Add(tok.value); continue; }
@@ -82,6 +114,11 @@ public sealed class SearchQuery
                     case "is" when val is "pinned" or "flagged" or "starred": q.Pinned = true; continue;
                     case "before" when DateTime.TryParse(val, out var b): q.Before = new DateTimeOffset(b.Date); continue;
                     case "after" when DateTime.TryParse(val, out var a): q.After = new DateTimeOffset(a.Date); continue;
+                    case "date" when DateStart(val, now ?? DateTimeOffset.Now) is { } start: q.After = start; q.DateWord = val.Trim().ToLowerInvariant(); continue;
+                    case "account":
+                        q.Accounts.Add(val);
+                        foreach (var id in AccountsFor(val, mine)) if (!q.AccountIds.Contains(id)) q.AccountIds.Add(id);
+                        continue;
                 }
             }
             q.Terms.Add(t);
@@ -195,6 +232,17 @@ public sealed class SearchQuery
             cmd.Parameters.AddWithValue($"$sq_label{i}", "," + label.ToLowerInvariant() + ",");
             preds.Add($"instr(','||lower({m}.tags)||',',$sq_label{i})>0");
             i++;
+        }
+        if (Accounts.Count > 0)
+        {
+            // A word that names no account here finds nothing — never everything.
+            if (AccountIds.Count == 0) preds.Add("0=1");
+            else
+            {
+                var names = new List<string>();
+                foreach (var id in AccountIds) { cmd.Parameters.AddWithValue($"$sq_acc{i}", id); names.Add($"$sq_acc{i}"); i++; }
+                preds.Add($"{m}.account_id IN ({string.Join(",", names)})");
+            }
         }
         if (HasAttachment) preds.Add($"{m}.has_attach=1");
         if (Unread) preds.Add($"({m}.flags & 1)=0");

@@ -773,13 +773,14 @@ public partial class MainViewModel : ObservableObject
     }
 
     partial void OnCategoryChanged(Category? value) { AllInView = false; ReloadList(); }
-    partial void OnUnreadOnlyChanged(bool value) { AllInView = false; ReloadList(); }
+    partial void OnUnreadOnlyChanged(bool value) { AllInView = false; OnPropertyChanged(nameof(UnreadLit)); ReloadList(); }
     partial void OnSearchTextChanged(string value)
     {
         // Design PE1: typing in the search box turns the person list back into an ordinary search over every folder.
         if (IsPersonView && !_personSetting) LeavePerson();
         AllInView = false;
         OnPropertyChanged(nameof(ShowCategories));
+        OnPropertyChanged(nameof(UnreadLit));   // design FC1: is:unread in the box lights Unread
         _searchDebounce.Run(ReloadList);
     }
 
@@ -828,7 +829,7 @@ public partial class MainViewModel : ObservableObject
         DeletingBefore = nav.Kind == NavKind.DeletingSoon ? now.AddDays(7) : null,
         TrashReason = TrashReasonFor(nav),
         Tag = nav.Kind == NavKind.Tag ? nav.TagName : null,
-        Search = nav.SavedView is { } view ? SearchQuery.Parse(view.Query + " " + SearchText) : search,
+        Search = nav.SavedView is { } view ? ParseSearch(view.Query + " " + SearchText) : search,
         Limit = limit,
     };
 
@@ -870,7 +871,7 @@ public partial class MainViewModel : ObservableObject
 
         List<ThreadRow> rows;
         List<ThreadItem>? personItems = null;
-        var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchQuery.Parse(SearchText);
+        var search = string.IsNullOrWhiteSpace(SearchText) ? null : ParseSearch(SearchText);
         if (IsPersonView && PersonEachEmail)
         {
             // Design PE1: one row per email with the address, whatever is unread, snoozed or set aside.
@@ -1742,7 +1743,7 @@ public partial class MainViewModel : ObservableObject
         {
             if (!AllInView || Current is not { } nav) return Threads.Where(t => t.IsChecked && t.LocalDraftId == null).ToList();
             var now = DateTimeOffset.Now;
-            var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchQuery.Parse(SearchText);
+            var search = string.IsNullOrWhiteSpace(SearchText) ? null : ParseSearch(SearchText);
             var multi = _e.Accounts.Count > 1;
             return _e.Store.ListThreads(QueryFor(nav, search, now, int.MaxValue), now).Select(r =>
             {

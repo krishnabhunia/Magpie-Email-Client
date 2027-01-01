@@ -17,7 +17,9 @@ public sealed class InboxViewDialog : Window
     private readonly TextBlock _error = new() { TextWrapping = TextWrapping.Wrap };
     public Action<string, string, string?, bool>? Save { get; init; }
 
-    public InboxViewDialog(Window owner, string query = "", InboxView? view = null)
+    /// <param name="accountId">Design FC1: the account a new view starts with (an account: word of the search).</param>
+    /// <param name="inboxOnly">Design FC1: how the "Inbox folders only" tick starts for a new view; null = ticked.</param>
+    public InboxViewDialog(Window owner, string query = "", InboxView? view = null, string? accountId = null, bool? inboxOnly = null)
     {
         Owner = owner; Title = view == null ? "Save a mail view" : "Edit mail view";
         Width = 560; SizeToContent = SizeToContent.Height;
@@ -41,9 +43,9 @@ public sealed class InboxViewDialog : Window
         if (view?.AccountId is { } missing && scopes.All(a => a.Id != missing))
             scopes.Add(new Scope(missing, "Removed account (empty until restored)"));
         _account.ItemsSource = scopes;
-        _account.SelectedItem = scopes.First(a => a.Id == view?.AccountId);
+        _account.SelectedItem = scopes.FirstOrDefault(a => a.Id == (view != null ? view.AccountId : accountId)) ?? scopes[0];
         Field("Account", _account);
-        _inbox.Margin = new Thickness(0, 12, 0, 8); _inbox.IsChecked = view?.InboxOnly ?? true;
+        _inbox.Margin = new Thickness(0, 12, 0, 8); _inbox.IsChecked = view?.InboxOnly ?? inboxOnly ?? true;
         panel.Children.Add(_inbox);
         panel.Children.Add(new TextBlock { Text = "Saved on this PC. Uncheck Inbox folders only for a saved search across mail folders. Body search covers email already downloaded.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
@@ -55,7 +57,7 @@ public sealed class InboxViewDialog : Window
         save.SetResourceReference(StyleProperty, "Button.Primary");
         save.Click += (_, _) =>
         {
-            if (string.IsNullOrWhiteSpace(_name.Text) || SearchQuery.Parse(_query.Text).IsEmpty) { _error.Text = "Enter a view name and a search query."; return; }
+            if (string.IsNullOrWhiteSpace(_name.Text) || SearchQuery.Parse(_query.Text, AppServices.Engine.Accounts.Select(a => (a.Id, a.Email))).IsEmpty) { _error.Text = "Enter a view name and a search query."; return; }
             try { Save?.Invoke(_name.Text, _query.Text, (_account.SelectedItem as Scope)?.Id, _inbox.IsChecked == true); DialogResult = true; }
             catch (Exception ex) { _error.Text = ex.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) ? "A view already has this name. Choose another." : ex.Message; }
         };

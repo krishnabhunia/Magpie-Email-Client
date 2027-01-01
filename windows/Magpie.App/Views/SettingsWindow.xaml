@@ -184,6 +184,17 @@
                                         </StackPanel>
                                     </CheckBox>
                                 </Border>
+                                <!-- Design FC1, add-on S: when the row of filter chips under the search box shows -->
+                                <Border x:Name="RowFilterChips" Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <ComboBox x:Name="FilterChipsBox" DockPanel.Dock="Right" Width="220" VerticalAlignment="Center" ItemsSource="{Binding FilterChipsChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding FilterChips, Mode=TwoWay}" AutomationProperties.Name="Filter chips under the search box" />
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding FilterChipsName}" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding FilterChipsHelp}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
                                 <Border x:Name="RowMarkRead" Style="{StaticResource FeatureRow}">
                                     <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding MarkReadOnOpen, Mode=TwoWay}">
                                         <StackPanel>

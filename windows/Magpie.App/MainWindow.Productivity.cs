@@ -11,20 +11,18 @@ using Magpie.Core.Chat;
 using Magpie.Core.Mail;
 using Magpie.Core.Models;
 using Magpie.Core.Settings;
+using Magpie.Core.Storage;
 
 namespace Magpie.App;
 
 public partial class MainWindow
 {
-    private void OnSearchFilter(object sender, RoutedEventArgs e)
+    /// <summary>Design FC1: Save view… keeps everything that is lit — the open view's words, the box, Unread, the account.</summary>
+    private void OnSaveSearch(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Button { Tag: string filter }) return;
-        var parsed = Magpie.Core.Storage.SearchQuery.Parse(_vm.SearchText);
-        if (filter == "has:attachment" && parsed.HasAttachment || filter == "is:pinned" && parsed.Pinned) return;
-        _vm.SearchText = (_vm.SearchText.Trim() + " " + filter).Trim();
+        var keep = _vm.ChipWordsToSave();
+        EditWorkspaceView(null, keep.Words, keep.AccountId, keep.InboxOnly);
     }
-
-    private void OnSaveSearch(object sender, RoutedEventArgs e) => EditWorkspaceView(null, _vm.SearchText);
 
     private void OnCommands(object sender, RoutedEventArgs e) => OpenCommands();
 
@@ -91,6 +89,15 @@ public partial class MainWindow
         Add("Find pinned mail", "Search pinned mail on this PC.", "", "search important filter chip", () => _vm.SearchEverywhere("is:pinned"));
         Add("Find this sender", "Search locally across mail folders for the sender of the open message.", "", "from search",
             () => _vm.SearchEverywhere("from:\"" + (_vm.Reader.SenderAddress ?? "").Replace("\"", "") + "\""), MailSelected, selectedReason);
+        // Design FC1: the chips that open something, and the way into the row.
+        bool ChipsShown() => !_vm.IsCalendarView && _vm.ChipsApply;
+        const string chipsReason = "Open a list of emails first.";
+        Add("Filter by sender…", SearchChips.FromTip + ".", "", "from chip search person who sent", () => OpenChip(ChipKind.From), ChipsShown, chipsReason);
+        Add("Filter by recipient…", SearchChips.ToTip + ".", "", "to cc bcc chip search person sent to", () => OpenChip(ChipKind.To), ChipsShown, chipsReason);
+        Add("Filter by date…", SearchChips.DateTip + ".", "", "date today week month year range between chip search when", () => OpenChip(ChipKind.Date), ChipsShown, chipsReason);
+        Add("Filter by account…", SearchChips.AccountTip + ".", "", "account mailbox chip search which", () => OpenChip(ChipKind.Account),
+            () => ChipsShown() && _vm.SearchAccounts.Count >= 2, "This needs two or more accounts.");
+        Add(SearchChips.GoToChips, "From, To, Has attachment, Date, Account, Pinned.", SearchChips.GoToChipsKey, "filter chips row keyboard focus", FocusChips, ChipsShown, chipsReason);
         Add("Clear search", "Remove the current query.", "Esc in search", "reset filter", () => _vm.SearchText = "");
         Add("New inbox view", "Save a sender, domain, recipient, subject or label query on this PC.", "", "split inbox custom organize",
             () => EditWorkspaceView(null, ""));
@@ -159,9 +166,9 @@ public partial class MainWindow
         }
     }
 
-    private void EditWorkspaceView(InboxView? view, string query = "")
+    private void EditWorkspaceView(InboxView? view, string query = "", string? accountId = null, bool? inboxOnly = null)
     {
-        var dialog = new InboxViewDialog(this, query, view)
+        var dialog = new InboxViewDialog(this, query, view, accountId, inboxOnly)
         {
             Save = (name, text, account, inbox) => _vm.SaveWorkspaceView(name, text, account, inbox, view?.Id)
         };

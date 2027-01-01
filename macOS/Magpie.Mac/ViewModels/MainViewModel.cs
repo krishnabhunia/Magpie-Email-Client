@@ -210,7 +210,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (scope != _listScope) { _listScope = scope; _listLimit = ListLimit; }
         var now = DateTimeOffset.Now;
         var keep = Selected?.Key;
-        var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchQuery.Parse(SearchText);
+        var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchQuery.Parse(SearchText, E.Accounts.Select(a => (a.Id, a.Email)));   // design FC1: account: words
         List<ThreadRow> rows;
         try
         {

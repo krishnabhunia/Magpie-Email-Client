@@ -55,6 +55,7 @@ public partial class MainWindow : Window, IReaderHost
         // Design DF1 (queue 54): emails dropped on the sidebar, files dropped on the window.
         FolderDrop.Attach(SidebarScroll, _vm);
         FileDrops.Attach(this, FilesDropStrip, text => _vm.ShowNote(text, 6));
+        InitChips();   // design FC1
         AppServices.Engine.Settings.Changed += () => Ui.Post(TellPageAboutFiles);
         Closing += OnClosing;
         Deactivated += (_, _) => { _hoverTimer?.Stop(); _vm.HideHoverCard(); _deleteCard.Close(); ReaderHead.CloseCards(); };
@@ -728,6 +729,8 @@ public partial class MainWindow : Window, IReaderHost
         // Design RG2: Ctrl+Shift+N = a new email to the people of the open email you sent.
         if (ctrl && shift && e.Key == Key.N) { _vm.SamePeople(); e.Handled = true; return; }
         if (ctrl && e.Key == Key.N) { _vm.ComposeCommand.Execute(null); e.Handled = true; return; }
+        // Design FC1: Ctrl+Shift+F = the filter chips.
+        if (ctrl && shift && e.Key == Key.F && _vm.ChipsApply) { FocusChips(); e.Handled = true; return; }
         if (ctrl && e.Key == Key.F) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; return; }
         if (e.Key == Key.F5) { _vm.SyncAllCommand.Execute(null); e.Handled = true; return; }
         if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None) { InfoWindow.Open(this); e.Handled = true; return; }
@@ -736,6 +739,9 @@ public partial class MainWindow : Window, IReaderHost
         if (ctrl && e.Key is Key.D2 or Key.NumPad2) { _vm.IsCalendarView = true; e.Handled = true; return; }
         if (ctrl && e.Key is Key.D3 or Key.NumPad3) { _vm.IsContactsView = true; e.Handled = true; return; }
         if (IsMailEditing()) return;
+        // Design FC1: on a filter chip, Delete / Backspace / Esc / ↓ are the chip row's own keys. This handler runs
+        // before the row's, so without this Delete would delete the open email instead of clearing the chip.
+        if (FilterChipRow.IsKeyboardFocusWithin && Magpie.Core.Storage.SearchChips.RowTakes(e.Key.ToString())) return;
         if (!_vm.IsMailView) return;   // the mail keys don't act on the hidden list
         // Design RS1: a feed view, and a pinned feed item that is open, have keys of their own; no mail key reaches a feed item.
         if (_vm.IsFeedView || _vm.FeedSelected != null)

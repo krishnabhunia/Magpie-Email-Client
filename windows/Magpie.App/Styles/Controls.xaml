@@ -366,6 +366,15 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Design FC1: a filter chip under the search box — the chip style, smaller, with a line of its own when it has the keyboard. -->
+    <Style x:Key="Button.FilterChip" TargetType="ToggleButton" BasedOn="{StaticResource Button.Chip}">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="Margin" Value="0,0,5,4" />
+        <Setter Property="MaxWidth" Value="240" />
+    </Style>
+
     <!-- ═══════════════ TextBox ═══════════════ -->
     <Style x:Key="TextBox.Base" TargetType="TextBox">
         <Setter Property="ty:Typography.Role" Value="fieldValue" />
