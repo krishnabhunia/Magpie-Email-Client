@@ -462,6 +462,10 @@ public partial class SettingsViewModel : ObservableObject
         ("Link an email I write to a group", "General", "When the people are exactly a saved group, also when one or two differ, or never by itself", "link group reply all exactly near never update group ask at send", "RowGroupLink"),
         ("Drag to reorder", "Toolbar", "Move the rows of the toolbar, compose and row-button lists and of Rules with a grip, the whole row or in the preview", "drag reorder order move grip handle arrows rows list up down sort", "RowReorder"),
         ("Group icons", "Toolbar", "The icon of saved groups (pin, bookmark or save arrow) and whether every group line has an icon", "group icon icons pin bookmark arrow save recipients as group menu", "RowGroupIcons"),
+        ("Feeds", "Feeds", "Read sites and blogs beside your mail: RSS, Atom and JSON feeds in the sidebar", Magpie.Core.Feeds.FeedText.SearchWords + " site sidebar reader", "RowFeeds"),
+        ("Check new feeds every", "Feeds", "How often a feed you add is checked, and how long its items are kept", "feed feeds rss check every pace minutes hour day keep items days clean", "RowFeeds"),
+        ("Pictures in feed items", "Feeds", "As for emails, always show, or never show", "feed feeds rss pictures images photos show hide privacy", "RowFeeds"),
+        ("Your feeds", "Feeds", "Add, edit, remove and reorder feeds; bring in or save a list of feeds (OPML)", "feed feeds rss add edit remove reorder list opml import export bring in save", "RowFeeds"),
         ("Replies go to", "Accounts", "The Reply-To put in new messages, replies and forwards from an account", "reply to reply-to replies go to address answer account", "RowAccounts"),
         ("Start-up screen", "General", "The card you see while Magpie opens: every time, only after an update, or never", "splash start-up startup screen logo loading launch opening steps accounts", "RowSplash"),
         ("Tags", "General", "Your tags and their colours", "tags labels colour color", "RowTags"),
@@ -499,7 +503,7 @@ public partial class SettingsViewModel : ObservableObject
         ("Only for mail from people", "Notifications", "Stay quiet for newsletters and automatic mail", "notifications people only newsletters quiet", "RowNotifyPeople"),
         ("Notification sound", "Notifications", "Play a sound for new mail", "sound notifications alert new mail", "RowNotifySound"),
         ("Templates", "Templates", "Text you insert often in a new message", "templates categories category groups canned quick text snippets", "RowTemplates"),
-        ("Keyboard shortcuts", "Keys", "Every key Magpie understands", "keyboard keys shortcuts ctrl hotkeys", "RowKeys"),
+        ("Keyboard shortcuts", "Keys", "Every key Magpie understands", "keyboard keys shortcuts ctrl hotkeys feed browser", "RowKeys"),
         ("Choose a version or restore a backup", "Updates", "Stable and beta versions, rollback, history and paired data recovery", "update check download restart version github stable beta rollback restore history backup", "RowUpdateCard"),
         ("Check automatically", "Updates", "Pause or resume checks; choose and confirm every version change", "auto update automatic check pause resume daily version pin", "RowUpdateSwitches"),
         ("Include test versions", "Updates", "Pre-releases", "update prerelease beta test", "RowUpdateSwitches"),
@@ -517,7 +521,7 @@ public partial class SettingsViewModel : ObservableObject
 
     private static readonly Dictionary<string, (string Label, string Icon)> Pages = new()
     {
-        ["Fonts"] = ("Fonts & text", "toolbar"), ["AiReplies"] = ("AI writing", "summarise"),
+        ["Fonts"] = ("Fonts & text", "toolbar"), ["AiReplies"] = ("AI writing", "summarise"), ["Feeds"] = ("Feeds", "feed"),
         ["General"] = ("General", "general"), ["Toolbar"] = ("Appearance", "toolbar"), ["Accounts"] = ("Accounts", "accounts"), ["AI"] = ("AI features", "summarise"), ["Rules"] = ("Rules", "rules"), ["Signatures"] = ("Signatures & replies", "signature"),
         ["Notifications"] = ("Notifications", "notifications"), ["Templates"] = ("Templates", "templates"), ["Keys"] = ("Keyboard shortcuts", "keys"),
         ["Updates"] = ("Updates", "update"), ["About"] = ("About", "about"),
@@ -583,19 +587,12 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _deleteHover = "H1";
     [ObservableProperty] private string _deleteList = "L1";
     [ObservableProperty] private string _deleteReader = "R1";
-    public List<Choice<string>> DeleteHoverChoices { get; } = new()
-    {
-        new("H1", "H1 · A line in the date's tooltip"), new("H2", "H2 · A small card with Keep / Change rule / Delete now"), new("H3", "H3 · The row's tag grows to the full date and rule"),
-    };
-    public List<Choice<string>> DeleteListChoices { get; } = new()
-    {
-        new("L1", "L1 · Countdown pill, coloured by how soon"), new("L2", "L2 · The date becomes the deletion date"),
-        new("L3", "L3 · Red edge, clock and days left"), new("L4", "L4 · A ring that empties"),
-    };
-    public List<Choice<string>> DeleteReaderChoices { get; } = new()
-    {
-        new("R1", "R1 · Banner with a countdown bar"), new("R2", "R2 · A chip next to the subject"), new("R3", "R3 · On each email of the conversation"),
-    };
+    // The names of the ten looks and the line of help are in Core (DeleteDates). The ids H1 … R3 are the saved
+    // values only: the lists show what each look does, not its id (the trial ended in 28.1.0).
+    public string DeleteDatesHelp => DeleteDates.SettingsHelp;
+    public List<Choice<string>> DeleteHoverChoices { get; } = DeleteDates.HoverChoices.Select(c => new Choice<string>(c.Value, c.Label)).ToList();
+    public List<Choice<string>> DeleteListChoices { get; } = DeleteDates.ListChoices.Select(c => new Choice<string>(c.Value, c.Label)).ToList();
+    public List<Choice<string>> DeleteReaderChoices { get; } = DeleteDates.ReaderChoices.Select(c => new Choice<string>(c.Value, c.Label)).ToList();
     [ObservableProperty] private string _rowLimitNote = "";
 
     private void LoadRowActions(RowActionsSettings r)
@@ -950,7 +947,7 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>The window closed: stop listening to the engine.</summary>
-    public void Detach() { _e.StatusChanged -= OnAccountStatus; StopModelRefresh(); }
+    public void Detach() { _e.StatusChanged -= OnAccountStatus; StopModelRefresh(); DetachFeeds(); }
 
     partial void OnProviderChanged(AiProviderKind value)
     {
