@@ -89,6 +89,11 @@
                                  IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=AiReplies}">
                         <StackPanel Orientation="Horizontal"><svc:IconChip Icon="summarise" Size="24" Margin="0,0,10,0" /><TextBlock Text="AI writing" VerticalAlignment="Center" TextWrapping="Wrap" /></StackPanel>
                     </RadioButton>
+                    <!-- Design RS1: Settings → Feeds -->
+                    <RadioButton Style="{StaticResource Nav.Settings}" Command="{Binding GoCommand}" CommandParameter="Feeds"
+                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Feeds}">
+                        <StackPanel Orientation="Horizontal"><svc:IconChip Icon="feed" Size="24" Margin="0,0,10,0" /><TextBlock Text="Feeds" VerticalAlignment="Center" /></StackPanel>
+                    </RadioButton>
                     <RadioButton Style="{StaticResource Nav.Settings}" Command="{Binding GoCommand}" CommandParameter="Notifications"
                                  IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Notifications}">
                         <StackPanel Orientation="Horizontal"><svc:IconChip Icon="notifications" Size="24" Margin="0,0,10,0" /><TextBlock Text="Notifications" VerticalAlignment="Center" /><Border Background="{DynamicResource Brush.Accent}" CornerRadius="9" Padding="7,0" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="{Binding HitsNotifications, Converter={StaticResource BoolToVis}}"><TextBlock Text="{Binding HitsNotifications}" Foreground="{DynamicResource Brush.Text.OnAccent}" FontSize="10.5" FontWeight="Bold" /></Border></StackPanel>
@@ -135,6 +140,7 @@
 
                     <views:FontsTextView x:Name="RowTypography" Visibility="{Binding Page, Converter={StaticResource EqualsToVis}, ConverterParameter=Fonts}" />
                     <views:AiReplySettingsView x:Name="RowAiReplySettings" Visibility="{Binding Page, Converter={StaticResource EqualsToVis}, ConverterParameter=AiReplies}" />
+                    <views:FeedSettingsView x:Name="RowFeeds" Visibility="{Binding Page, Converter={StaticResource EqualsToVis}, ConverterParameter=Feeds}" />
 
                     <!-- ═══════════ Search results (design SS1) ═══════════ -->
                     <StackPanel Visibility="{Binding IsSearching, Converter={StaticResource BoolToVis}}">
@@ -968,7 +974,7 @@
                                                     ToolTip="{Binding Description}">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Opacity="0.85" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Opacity="0.9" TextWrapping="Wrap" Margin="0,3,0,0" />
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
@@ -1062,10 +1068,10 @@
                                                 <DataTemplate DataType="{x:Type vm:AiModelItem}">
                                                     <DockPanel MinWidth="360">
                                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                                            <Border Style="{StaticResource Tag.Indigo}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
+                                                            <Border Style="{StaticResource Tag.Ai}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock Text="New" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                                             </Border>
-                                                            <Border Style="{StaticResource Tag.Teal}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsRecommended, Converter={StaticResource BoolToVis}}">
+                                                            <Border Style="{StaticResource Tag.Accent}" Padding="7,1" Margin="4,0,0,0" Visibility="{Binding IsRecommended, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock Text="Recommended" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" />
                                                             </Border>
                                                             <Border Background="{DynamicResource Brush.Success.Subtle}" CornerRadius="4" Padding="7,1" Margin="4,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsInUse, Converter={StaticResource BoolToVis}}">
@@ -1148,7 +1154,7 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Summarise, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Teal}" Margin="0,0,14,0">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Accent}" Margin="0,0,14,0">
                                                 <TextBlock Text="Option B" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
@@ -1169,8 +1175,8 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Draft, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Indigo}" Margin="0,0,14,0">
-                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
+                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
                                                 <TextBlock Text="Write draft from prompt" FontWeight="Medium" FontSize="13.5" />
@@ -1190,8 +1196,8 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Rewrite, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Indigo}" Margin="0,0,14,0">
-                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
+                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
                                                 <TextBlock Text="Rewrite selection" FontWeight="Medium" FontSize="13.5" />
@@ -1212,8 +1218,8 @@
                                         </Border.Style>
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle.Ai}" IsChecked="{Binding Replies, Mode=TwoWay}" />
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Indigo}" Margin="0,0,14,0">
-                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" />
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag.Ai}" Margin="0,0,14,0">
+                                                <TextBlock Text="Option C" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" />
                                             </Border>
                                             <StackPanel Margin="0,0,14,0">
                                                 <TextBlock Text="Suggested replies" FontWeight="Medium" FontSize="13.5" />
@@ -1646,7 +1652,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Border Width="30" Height="20" CornerRadius="4" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" ClipToBounds="True">
                                                 <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                                                    <Border Background="#F7F6F2" CornerRadius="3,0,0,3" /><Border Grid.Column="1" Background="#111417" CornerRadius="0,3,3,0" /></Grid>
+                                                    <Border Background="#EEF0F4" CornerRadius="3,0,0,3" /><Border Grid.Column="1" Background="#15171C" CornerRadius="0,3,3,0" /></Grid>
                                             </Border>
                                             <TextBlock Text="Match Windows" VerticalAlignment="Center" />
                                         </StackPanel>
@@ -1654,14 +1660,14 @@
                                     <RadioButton GroupName="Theme" Margin="0,0,26,0" Command="{Binding SetThemeCommand}" CommandParameter="Light"
                                                  IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Light}">
                                         <StackPanel Orientation="Horizontal">
-                                            <Border Width="30" Height="20" CornerRadius="4" Background="#F7F6F2" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
+                                            <Border Width="30" Height="20" CornerRadius="4" Background="#EEF0F4" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
                                             <TextBlock Text="Light" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton GroupName="Theme" Command="{Binding SetThemeCommand}" CommandParameter="Dark"
                                                  IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Dark}">
                                         <StackPanel Orientation="Horizontal">
-                                            <Border Width="30" Height="20" CornerRadius="4" Background="#111417" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
+                                            <Border Width="30" Height="20" CornerRadius="4" Background="#15171C" BorderBrush="{DynamicResource Brush.Control.Border}" BorderThickness="1" Margin="0,0,8,0" />
                                             <TextBlock Text="Dark" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </RadioButton>
@@ -2002,12 +2008,12 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Deletion dates (design DD1, trial: every option can be tried here) -->
+                        <!-- Deletion dates (design DD1): ten looks, a normal setting since 28.1.0. The line of help and the names of the looks are in Core, DeleteDates -->
                         <TextBlock Text="DELETION DATES" Style="{StaticResource Text.SectionCaps}" Margin="0,26,0,10" />
                         <Border x:Name="RowDeleteDates" Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
-                                           Text="How an email with an auto-delete timer shows when it will be deleted. Pick an option for each place, press Apply, and look at an email from a sender with an auto-delete rule." />
+                                           Text="{Binding DeleteDatesHelp}" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />

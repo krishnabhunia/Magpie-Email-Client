@@ -1,0 +1,110 @@
+<UserControl x:Class="Magpie.App.Views.FeedSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:Magpie.App.Services"
+             xmlns:vm="clr-namespace:Magpie.App.ViewModels"
+             xmlns:feeds="clr-namespace:Magpie.Core.Feeds;assembly=Magpie.Core" svc:Typography.Role="fieldLabel">
+    <!-- Design RS1 (section 5.2): Settings → Feeds. The four choices wait for Apply; "Your feeds" acts at once, as the
+         sidebar's menus do. The switch for the taskbar count is left out of the first build. -->
+    <StackPanel>
+        <TextBlock Text="{x:Static feeds:FeedText.SettingsPage}" Style="{StaticResource Text.Serif}" FontSize="21" svc:Typography.Role="settingsTitle" />
+        <TextBlock Text="{x:Static feeds:FeedText.SettingsHelp}" svc:Typography.Role="helper" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <DockPanel x:Name="RowFeedsShow">
+                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding FeedsShowInSidebar, Mode=TwoWay}"
+                              AutomationProperties.Name="{x:Static feeds:FeedText.ShowInSidebar}" />
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{x:Static feeds:FeedText.ShowInSidebar}" FontWeight="Medium" FontSize="13.5" />
+                        <TextBlock Text="{x:Static feeds:FeedText.ShowInSidebarHelp}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+                <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Margin="0,14,0,14" />
+                <DockPanel x:Name="RowFeedsCheck">
+                    <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding FeedCheckChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                              SelectedValue="{Binding FeedsCheckMinutes, Mode=TwoWay}" AutomationProperties.Name="{x:Static feeds:FeedText.CheckNewLabel}" />
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{x:Static feeds:FeedText.CheckNewLabel}" FontWeight="Medium" FontSize="13.5" />
+                        <TextBlock Text="{x:Static feeds:FeedText.CheckNewHelp}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+                <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Margin="0,14,0,14" />
+                <DockPanel x:Name="RowFeedsKeep">
+                    <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding FeedKeepChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                              SelectedValue="{Binding FeedsKeepDays, Mode=TwoWay}" AutomationProperties.Name="{x:Static feeds:FeedText.KeepNewLabel}" />
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{x:Static feeds:FeedText.KeepNewLabel}" FontWeight="Medium" FontSize="13.5" />
+                        <TextBlock Text="{x:Static feeds:FeedText.KeepNewHelp}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+                <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Margin="0,14,0,14" />
+                <DockPanel x:Name="RowFeedsPictures">
+                    <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding FeedPictureChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                              SelectedValue="{Binding FeedsPictures, Mode=TwoWay}" AutomationProperties.Name="{x:Static feeds:FeedText.PicturesSettingLabel}" />
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{x:Static feeds:FeedText.PicturesSettingLabel}" FontWeight="Medium" FontSize="13.5" />
+                        <TextBlock Text="Each feed can have its own choice (Edit feed)." Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+            <StackPanel>
+                <TextBlock Text="{x:Static feeds:FeedText.YourFeeds}" svc:Typography.Role="settingsSection" FontWeight="SemiBold" FontSize="15" />
+                <TextBlock Text="Changes to this list are kept at once; they do not wait for Apply." svc:Typography.Role="helper" Style="{StaticResource Text.Caption}"
+                           TextWrapping="Wrap" Margin="0,5,0,8" />
+                <TextBlock x:Name="NoFeedsText" Text="{x:Static feeds:FeedText.NoFeedsYet}" Style="{StaticResource Text.Caption}" Margin="0,4,0,6"
+                           Visibility="{Binding NoFeedsYet, Converter={StaticResource BoolToVis}}" />
+                <ItemsControl x:Name="FeedLineList" ItemsSource="{Binding FeedLines}" Focusable="False"
+                              svc:DragReorder.Up="{Binding MoveFeedLineUpCommand}" svc:DragReorder.Down="{Binding MoveFeedLineDownCommand}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:FeedSettingsLine}">
+                            <Border BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Padding="0,6" Background="Transparent">
+                                <DockPanel Margin="{Binding Indent}">
+                                    <Grid DockPanel.Dock="Left" Width="22" Margin="0,0,6,0">
+                                        <svc:DragGrip Visibility="{Binding IsFeed, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsFeed, Converter={StaticResource BoolToVis}}">
+                                        <StackPanel Orientation="Horizontal" Margin="6,0,0,0"
+                                                    Visibility="{Binding DataContext.ShowReorderArrows, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                                            <Button Style="{StaticResource Button.Secondary}" Content="↑" Width="30" MinHeight="26" Padding="0" Margin="0,0,4,0" FontWeight="Normal"
+                                                    Command="{Binding DataContext.MoveFeedLineUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="Move this feed up" ToolTip="Move up" />
+                                            <Button Style="{StaticResource Button.Secondary}" Content="↓" Width="30" MinHeight="26" Padding="0" FontWeight="Normal"
+                                                    Command="{Binding DataContext.MoveFeedLineDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="Move this feed down" ToolTip="Move down" />
+                                        </StackPanel>
+                                        <Button Style="{StaticResource Button.Link}" Content="{x:Static feeds:FeedText.Edit}" Margin="8,0,0,0"
+                                                Command="{Binding DataContext.EditFeedLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button Style="{StaticResource Button.Link}" Content="{x:Static feeds:FeedText.RemoveWord}" Margin="6,0,0,0"
+                                                Command="{Binding DataContext.RemoveFeedLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                    <Grid DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,9,0" VerticalAlignment="Center">
+                                        <svc:IconChip Icon="folder" Size="20" Visibility="{Binding IsFolder, Converter={StaticResource BoolToVis}}" />
+                                        <Border CornerRadius="5" Background="{Binding Colour, Converter={StaticResource HexBrush}}" Visibility="{Binding IsFeed, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding Letter}" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Caption}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel Margin="0,12,0,0">
+                    <Button x:Name="AddFeedHere" Style="{StaticResource Button.Primary}" Content="{x:Static feeds:FeedText.AddFeed}" Margin="0,0,8,6" Command="{Binding AddFeedHereCommand}" />
+                    <Button x:Name="BringInFeeds" Style="{StaticResource Button.Secondary}" Content="{x:Static feeds:FeedText.BringIn}" Margin="0,0,8,6" Command="{Binding BringInFeedsCommand}" />
+                    <Button x:Name="SaveFeedList" Style="{StaticResource Button.Secondary}" Content="{x:Static feeds:FeedText.SaveList}" Margin="0,0,8,6" Command="{Binding SaveFeedListCommand}"
+                            IsEnabled="{Binding NoFeedsYet, Converter={StaticResource InvBool}}" />
+                </WrapPanel>
+                <TextBlock Text="The list file is the OPML file other feed readers use. The list of feeds is part of the settings backup; the items are not." Style="{StaticResource Text.Caption}"
+                           TextWrapping="Wrap" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

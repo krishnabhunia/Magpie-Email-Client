@@ -467,9 +467,9 @@
                 </Border.Style>
                 <StackPanel Margin="0,14,0,0">
                     <Button Style="{StaticResource Button.Ghost}" Width="32" Height="32" MinHeight="32" Padding="0" Command="{Binding ToggleAiPanelCommand}" ToolTip="Open the writing assistant" HorizontalAlignment="Center">
-                        <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai}" StrokeThickness="1.1" Width="15" Height="15" Stretch="Uniform" />
+                        <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai.Text}" StrokeThickness="1.1" Width="15" Height="15" Stretch="Uniform" />
                     </Button>
-                    <TextBlock Text="Assistant" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" HorizontalAlignment="Center" Margin="0,24,0,0">
+                    <TextBlock Text="Assistant" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" HorizontalAlignment="Center" Margin="0,24,0,0">
                         <TextBlock.LayoutTransform>
                             <RotateTransform Angle="-90" />
                         </TextBlock.LayoutTransform>
@@ -484,8 +484,8 @@
                     <DockPanel DockPanel.Dock="Top" Margin="16,12,8,6">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE711;" FontSize="10" Command="{Binding ToggleAiPanelCommand}" ToolTip="Close assistant" />
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai}" StrokeThickness="1.1" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" />
-                            <TextBlock Text="Assistant" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.Ai}" />
+                            <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai.Text}" StrokeThickness="1.1" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" />
+                            <TextBlock Text="Assistant" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.Ai.Text}" />
                         </StackPanel>
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding ProviderLabel}" FontSize="11.5" Foreground="{DynamicResource Brush.Text.Tertiary}" Margin="16,0,16,8" TextTrimming="CharacterEllipsis" />
@@ -551,7 +551,7 @@
                             <Border Background="{DynamicResource Brush.Card.Background}" BorderBrush="{DynamicResource Brush.Ai.Border}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,14,0,0"
                                     Visibility="{Binding AiPreview, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
-                                    <TextBlock Text="PREVIEW" Style="{StaticResource Text.SectionCaps}" Foreground="{DynamicResource Brush.Ai}" Margin="0,0,0,6" />
+                                    <TextBlock Text="PREVIEW" Style="{StaticResource Text.SectionCaps}" Foreground="{DynamicResource Brush.Ai.Text}" Margin="0,0,0,6" />
                                     <TextBox Text="{Binding AiPreview, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" BorderThickness="0"
                                              Background="Transparent" FontSize="12.5" Foreground="{DynamicResource Brush.Text.Body}" MaxHeight="320" VerticalScrollBarVisibility="Auto" />
                                     <WrapPanel Margin="0,10,0,0">

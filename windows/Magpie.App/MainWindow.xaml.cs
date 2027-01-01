@@ -643,9 +643,16 @@ public partial class MainWindow : Window, IReaderHost
 
     // ───────────────────────── keyboard ─────────────────────────
 
+    /// <summary>Alt+M. With Alt held a key arrives as <see cref="Key.System"/> and the letter is in the system key.</summary>
+    public static bool IsQuickMenuKey(Key key, Key systemKey, ModifierKeys modifiers) =>
+        modifiers == ModifierKeys.Alt && (key == Key.System ? systemKey : key) == Key.M;
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { OpenCommands(); e.Handled = true; return; }
+        // Design MA1 (keys K1): Alt+M opens the title bar's Menu; its letters work only while that list is open. Ctrl+, opens Settings.
+        if (IsQuickMenuKey(e.Key, e.SystemKey, Keyboard.Modifiers)) { if (!e.IsRepeat) OpenQuickMenu(MenuButton); e.Handled = true; return; }
+        if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { SettingsWindow.Open(null); e.Handled = true; return; }
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         // Sidebar (design H1): Ctrl+Shift+← / → narrower / wider, Ctrl+Shift+B show / hide.
@@ -675,6 +682,12 @@ public partial class MainWindow : Window, IReaderHost
         if (ctrl && e.Key is Key.D3 or Key.NumPad3) { _vm.IsContactsView = true; e.Handled = true; return; }
         if (IsMailEditing()) return;
         if (!_vm.IsMailView) return;   // the mail keys don't act on the hidden list
+        // Design RS1: a feed view, and a pinned feed item that is open, have keys of their own; no mail key reaches a feed item.
+        if (_vm.IsFeedView || _vm.FeedSelected != null)
+        {
+            if (OnFeedKey(e)) { e.Handled = true; return; }
+            return;   // no mail key acts while a feed view, or a feed item, is what is open
+        }
         // Sidebar headings and accounts (design Q2): ← closes, → opens the focused one.
         if (e.Key is Key.Left or Key.Right && Keyboard.FocusedElement is ToggleButton section && section.Style is { } st
             && (ReferenceEquals(st, TryFindResource("Toggle.SectionHeader")) || ReferenceEquals(st, TryFindResource("Toggle.Account"))))
@@ -785,6 +798,7 @@ public partial class MainWindow : Window, IReaderHost
 
     private void OnSearchKey(object sender, KeyEventArgs e)
     {
+        if (OnFeedSearchKey(e.Key)) { e.Handled = true; return; }   // design RS1: a list of feed items takes the key
         if (e.Key == Key.Escape) { _vm.SearchText = ""; ThreadList.Focus(); e.Handled = true; }
         else if (e.Key == Key.Down) { ThreadList.Focus(); if (_vm.Threads.Count > 0) _vm.Selected ??= _vm.Threads[0]; e.Handled = true; }
     }
@@ -792,6 +806,15 @@ public partial class MainWindow : Window, IReaderHost
     // ───────────────────────── accounts / settings ─────────────────────────
 
     private void OnSettings(object sender, RoutedEventArgs e) => SettingsWindow.Open(null);
+
+    // ───────────────────────── the title bar's Menu (design MA1 revision 2, A + K1) ─────────────────────────
+
+    private void OnQuickMenu(object sender, RoutedEventArgs e) => OpenQuickMenu(MenuButton);
+
+    /// <summary>A right-click on the gear shows the same list.</summary>
+    private void OnSettingsRightClick(object sender, MouseButtonEventArgs e) { OpenQuickMenu(SettingsButton); e.Handled = true; }
+
+    private void OpenQuickMenu(FrameworkElement anchor) => QuickMenuActions.Open(anchor, UpdateHost.DataContext as UpdateService ?? AppServices.Updates);
     private void OnVersionClick(object sender, RoutedEventArgs e) => SettingsWindow.Open("About");
     /// <summary>Design IN1: the ⓘ next to the version, and F1.</summary>
     private void OnInfoClick(object sender, RoutedEventArgs e) => InfoWindow.Open(this);
