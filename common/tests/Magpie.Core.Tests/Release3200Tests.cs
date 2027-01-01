@@ -163,6 +163,21 @@ public sealed class Release3200Tests
     }
 
     [Fact]
+    public void Emoji_and_rarer_letters_of_a_name_stay_in_the_text_and_half_a_pair_is_left_out()
+    {
+        var row = Mail(1);
+        row.Subject = "Launch \U0001F680 — \U00020BB7田";
+        row.FromName = "\U00020BB7田 \uD83D broken \uDE80 halves \uD83D";
+        var notice = NoticePlan.For(new[] { row }, NotifyButtons.ArchiveDeleteReply, true, _ => true, _ => "")[0];
+        var xml = XDocument.Parse(NoticeXml.Build(notice, NoticeLink.NewCode()));
+        var texts = xml.Root!.Descendants("text").Select(t => t.Value).ToList();
+        Assert.Equal("\U00020BB7田  broken  halves ", texts[0]);
+        Assert.Equal("Launch \U0001F680 — \U00020BB7田", texts[1]);
+        Assert.Equal("a\U0001F680b", NoticeXml.Esc("a\U0001F680b"));
+        Assert.Equal("ab", NoticeXml.Esc("a\uDE80\uD83Db"));   // the two halves the wrong way round
+    }
+
+    [Fact]
     public void The_test_notification_has_the_chosen_buttons_and_the_test_code()
     {
         var notice = NoticePlan.Test(NotifyButtons.MarkReadArchiveDelete, sound: false);
