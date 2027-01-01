@@ -238,6 +238,7 @@ public partial class MainWindow : Window, IReaderHost
             else SaveEmail(ask: false);
             return;
         }
+        if (id == "print") { PrintEmail(); return; }   // design PT1
         _ = RunOnItemsAsync(items, id, anchor);
     }
 
@@ -539,6 +540,7 @@ public partial class MainWindow : Window, IReaderHost
             var anyUnread = items.Any(i => i.IsUnread);
             menu.Items.Add(Item(anyUnread ? "Mark read" : "Mark unread", () => _ = _vm.RunOnAsync(items, anyUnread ? "markread" : "unread")));
             menu.Items.Add(SaveLine());   // design SE1
+            menu.Items.Add(PrintLine());   // design PT1
             menu.Items.Add(new Separator());
             menu.Items.Add(IconItem("Delete forever", "delete", () => _ = _vm.RunOnAsync(items, "deleteforever")));
             return;
@@ -548,9 +550,10 @@ public partial class MainWindow : Window, IReaderHost
         menu.Items.Add(IconItem(EmailWindow.OpenWords, "window", () => OpenInWindow(), AppServices.Engine.Config.OpenInWindowOnDoubleClick ? EmailWindow.OpenKey : null));
         menu.Items.Add(new Separator());
         var ids = a.MenuFollowsToolbar ? a.Toolbar.Where(b => b.Visible).Select(b => b.Id).ToList() : Core.Settings.Appearance.ToolbarIds.Take(Core.Settings.Appearance.DefaultVisible).ToList();
-        foreach (var id in ids.Where(id => id is not ("replyall" or "forward" or "window" or "samepeople" or "save")))
+        foreach (var id in ids.Where(id => id is not ("replyall" or "forward" or "window" or "samepeople" or "save" or "print")))
             menu.Items.Add(ActionItem(ToolbarButtonVm.For(id, a.ButtonStyle), ThreadList));
         menu.Items.Add(SaveLine());   // design SE1: always in the menu, wherever the toolbar has the button
+        menu.Items.Add(PrintLine());   // design PT1: under Save, in every folder
         // Design DX1: the same delete choices as Delete ▾.
         menu.Items.Add(IconItem("Delete forever…", "delete", DeleteForever, "Shift+Del"));
         var from = new MenuItem { Header = "Delete emails from…", Icon = new IconChip { Icon = "clock", Size = 18 } };
@@ -595,6 +598,21 @@ public partial class MainWindow : Window, IReaderHost
         if (!CanSaveEmail) return;
         _ = ask ? EmailSaveActions.SaveAsAsync(this, _vm, EmailsToSave()) : EmailSaveActions.RunAsync(this, _vm, EmailsToSave());
     }
+
+    // ───────────────────────── print (design PT1) ─────────────────────────
+
+    private MenuItem PrintLine() => EmailPrintActions.Line(this, _vm, EmailsToSave, _vm.Reader, many: _vm.SelectedCount > 1);
+
+    /// <summary>Ctrl+P, the bar of ticked emails, Ctrl+K: the ticked emails when any are ticked, else the open email — the rule Ctrl+S has.</summary>
+    public void PrintEmail()
+    {
+        if (!CanSaveEmail) return;
+        _ = EmailPrintActions.RunAsync(this, _vm, EmailsToSave(), _vm.Reader);
+    }
+
+    /// <summary>Ctrl+P works with the cursor in the email's text, but not while you type in a box (search, a quick reply).</summary>
+    private static bool IsTypingInBox() =>
+        Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox or System.Windows.Controls.ComboBox { IsEditable: true };
 
     // Design SE1 D: an email dragged from the list onto a folder outside Magpie becomes an .eml file there.
     private Point? _dragFrom;
@@ -705,6 +723,8 @@ public partial class MainWindow : Window, IReaderHost
         { _vm.ToggleCheck(picked, shift); e.Handled = true; return; }
         // Design SE1: Ctrl+S saves the open (or ticked) email as a file, Ctrl+Shift+S asks where.
         if (ctrl && e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Alt) == 0 && !IsMailEditing() && CanSaveEmail) { SaveEmail(ask: shift); e.Handled = true; return; }
+        // Design PT1: Ctrl+P prints the open (or ticked) email.
+        if (ctrl && !shift && e.Key == Key.P && (Keyboard.Modifiers & ModifierKeys.Alt) == 0 && !IsTypingInBox() && CanSaveEmail) { PrintEmail(); e.Handled = true; return; }
         // Design RG2: Ctrl+Shift+N = a new email to the people of the open email you sent.
         if (ctrl && shift && e.Key == Key.N) { _vm.SamePeople(); e.Handled = true; return; }
         if (ctrl && e.Key == Key.N) { _vm.ComposeCommand.Execute(null); e.Handled = true; return; }

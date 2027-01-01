@@ -34,6 +34,7 @@ public partial class SettingsViewModel
         LoadAddAccount(c);   // design OP4
         LoadFeeds(c);   // design RS1
         LoadDragDrop(c);   // design DF1
+        LoadPrinting(c);   // design PT1
     }
 
     partial void SaveMoreOptions(AppSettings c)
@@ -43,6 +44,7 @@ public partial class SettingsViewModel
         AddAccountTo(c);   // design OP4
         FeedsTo(c);   // design RS1
         DragDropTo(c);   // design DF1
+        PrintingTo(c);   // design PT1
     }
 
     partial void LoadSaveEmails(AppSettings c);
@@ -54,4 +56,6 @@ public partial class SettingsViewModel
     partial void DetachFeeds();
     partial void LoadDragDrop(AppSettings c);
     partial void DragDropTo(AppSettings c);
+    partial void LoadPrinting(AppSettings c);
+    partial void PrintingTo(AppSettings c);
 }

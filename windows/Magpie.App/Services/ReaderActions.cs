@@ -65,6 +65,7 @@ public static class ReaderActions
             case "forward": r.ForwardCommand.Execute(null); break;
             case "samepeople": if (r.LatestMine is { } sent) GroupActions.SamePeople(sent); break;   // design RG2
             case "save": _ = EmailSaveActions.RunAsync(host.Window, host.Main, EmailSaveActions.Of(r)); break;   // design SE1
+            case "print": _ = EmailPrintActions.RunAsync(host.Window, host.Main, EmailSaveActions.Of(r), r); break;   // design PT1
             case "window": if (!host.OwnWindow && r.CurrentThreadRow is { } row) ThreadWindow.Open(host.Main, row); break;
         }
     }
@@ -175,6 +176,7 @@ public static class ReaderActions
         var name = b.Id == "pin" && r.IsPinned ? "Unpin" : b.Id == "setaside" && r.IsSetAside ? "Back to Inbox" : b.Id == "unread" ? "Mark as unread"
             : b.Id == "window" ? EmailWindow.OpenWords : b.Name;
         if (b.Id == "save") return EmailSaveActions.MenuLine(host.Window, host.Main, () => EmailSaveActions.Of(r));   // design SE1
+        if (b.Id == "print") return EmailPrintActions.Line(host.Window, host.Main, () => EmailSaveActions.Of(r), r);   // design PT1
         if (b.Id == "move")
         {
             var move = new MenuItem { Header = "Move to", Icon = new IconChip { Icon = "move", Size = 18 } };

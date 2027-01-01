@@ -423,6 +423,10 @@ public partial class ThreadViewModel : ObservableObject
         _imagesAllowedOnce || _e.Config.RemoteImages == RemoteImages.Always
         || (_e.Config.RemoteImages == RemoteImages.Ask && rows.All(r => IsMine(r) || _e.Config.TrustedImageSenders.Contains(r.FromAddress, StringComparer.OrdinalIgnoreCase)));
 
+    /// <summary>Design PT1: true when Load images was pressed for the conversation these emails belong to (Print follows the reader).</summary>
+    public bool ImagesLoadedFor(IEnumerable<MessageRow> rows) =>
+        _imagesAllowedOnce && HasThread && rows.All(r => Messages.Any(m => m.AccountId == r.AccountId && m.ThreadKey == r.ThreadKey));
+
     private Dictionary<long, string> _loadErrors = new();
 
     private List<RenderMessage> BuildRenderList(string accountId, List<MessageRow> rows, Dictionary<long, (MessageBody? body, Dictionary<string, string> images)> bodies,

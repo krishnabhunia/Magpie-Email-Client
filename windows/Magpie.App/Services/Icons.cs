@@ -51,6 +51,7 @@ public static class Icons
         ["savegroupmark"] = new("Save as group", "M8 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6z M2.5 19.5c0-3.2 2.5-5 5.5-5s5.5 1.8 5.5 5 M14.5 5.4a3 3 0 0 1 0 5.2 M16 12.5h5.5V21l-2.75-2-2.75 2z", "#0369A1", "#E0F2FE", "#BAE6FD", "#0C4A6E"),
         ["savegrouparrow"] = new("Save as group", "M8 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6z M2.5 19.5c0-3.2 2.5-5 5.5-5s5.5 1.8 5.5 5 M14.5 5.4a3 3 0 0 1 0 5.2 M19 12v5.5 M16.5 15.2l2.5 2.5 2.5-2.5 M15.5 21h7", "#0369A1", "#E0F2FE", "#BAE6FD", "#0C4A6E"),
         // Design SE1: save an email as a file — an arrow down onto a line.
+        ["print"] = new("Print", "M7 9V4h10v5 M7 17H5v-6h14v6h-2 M7 14h10v6H7z", "#475569", "#E2E8F0", "#CBD5E1", "#1E293B"),
         ["save"] = new("Save", "M12 4v10 M8 10.5l4 4 4-4 M5 19h14", "#15803D", "#DCFCE7", "#BBF7D0", "#14532D"),
         ["unread"] = new("Mark unread", "M4 6h16v12H4z M4 7l8 6 8-6 M19 4h.01", "#1D4ED8", "#DBEAFE", "#BFDBFE", "#1E3A8A"),
         ["summarise"] = new("Summarise", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", "#6D28D9", "#EDE9FE", "#DDD6FE", "#4C1D95"),
