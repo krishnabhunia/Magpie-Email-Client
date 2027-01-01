@@ -739,6 +739,9 @@ public partial class MainWindow : Window, IReaderHost
         if (ctrl && e.Key is Key.D2 or Key.NumPad2) { _vm.IsCalendarView = true; e.Handled = true; return; }
         if (ctrl && e.Key is Key.D3 or Key.NumPad3) { _vm.IsContactsView = true; e.Handled = true; return; }
         if (IsMailEditing()) return;
+        // Design FC1: on a filter chip, Delete / Backspace / Esc / ↓ are the chip row's own keys. This handler runs
+        // before the row's, so without this Delete would delete the open email instead of clearing the chip.
+        if (FilterChipRow.IsKeyboardFocusWithin && Magpie.Core.Storage.SearchChips.RowTakes(e.Key.ToString())) return;
         if (!_vm.IsMailView) return;   // the mail keys don't act on the hidden list
         // Design RS1: a feed view, and a pinned feed item that is open, have keys of their own; no mail key reaches a feed item.
         if (_vm.IsFeedView || _vm.FeedSelected != null)

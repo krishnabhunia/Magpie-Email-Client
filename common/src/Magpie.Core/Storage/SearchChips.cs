@@ -225,6 +225,16 @@ public static class SearchChips
     };
 
     /// <summary>
+    /// The keys the chip row acts on itself while the keyboard is on a chip (the names of <c>System.Windows.Input.Key</c>):
+    /// Delete and Backspace clear the chip, Esc goes back to the box, ↓ to the list. The window's mail keys must not
+    /// run for them — Delete there deletes the open email.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RowKeys = ["Delete", "Back", "Escape", "Down"];
+
+    /// <summary>Does the chip row take this key while the keyboard is on a chip?</summary>
+    public static bool RowTakes(string? key) => key != null && RowKeys.Contains(key);
+
+    /// <summary>
     /// What Save view… keeps: the open view's own words, then the box, and is:unread when Unread is on. An account:
     /// word goes into the dialog's Account field, not into the words — unless it is the only filter: a view needs
     /// words, so an account by itself keeps its word. "Inbox folders only" starts unticked when the list was
@@ -234,9 +244,12 @@ public static class SearchChips
     {
         var words = ((viewQuery ?? "").Trim() + " " + (text ?? "").Trim()).Trim();
         var q = SearchQuery.Parse(words, accounts);
-        var account = q.AccountIds.Count == 1 ? q.AccountIds[0] : string.IsNullOrEmpty(viewAccountId) ? null : viewAccountId;
+        // The open view's own account stays: a search inside a view of one account never leaves that account,
+        // so a word naming another account is kept as typed (the new view finds nothing, as the search did).
+        var typed = q.AccountIds.Count == 1 ? q.AccountIds[0] : null;
+        var account = string.IsNullOrEmpty(viewAccountId) ? typed : viewAccountId;
         if (unreadOn && !q.Unread) words = Append(words, WordOf(ChipKind.Unread));
-        if (q.AccountIds.Count == 1 && Clear(words, ChipKind.Account).Trim() is { Length: > 0 } rest) words = rest;
+        if (typed != null && typed == account && Clear(words, ChipKind.Account).Trim() is { Length: > 0 } rest) words = rest;
         return new ChipSave(words, account, !lookedEverywhere);
     }
 }

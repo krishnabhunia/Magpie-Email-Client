@@ -253,6 +253,24 @@ public sealed class Release3400Tests
         Assert.False(SearchQuery.Parse(alone.Words, Two).IsEmpty);
         Assert.Equal("is:unread", SearchChips.WordsToSave("account:northwind", Two, unreadOn: true).Words);
         Assert.Equal("", SearchChips.WordsToSave("", Two).Words);
+        // Inside a view of one account, a word that names another account: the view's account stays and the word
+        // is kept, so the new view finds what the search found (nothing), not the other account's emails.
+        var other = SearchChips.WordsToSave("invoice account:example.in", Two, viewQuery: "has:attachment", viewAccountId: "A");
+        Assert.Equal("A", other.AccountId);
+        Assert.Equal("has:attachment invoice account:example.in", other.Words);
+        // The same account typed again inside its own view: the word goes into the Account field as before.
+        var same = SearchChips.WordsToSave("invoice account:northwind", Two, viewQuery: "has:attachment", viewAccountId: "A");
+        Assert.Equal("A", same.AccountId);
+        Assert.Equal("has:attachment invoice", same.Words);
+    }
+
+    [Fact]
+    public void On_a_chip_the_rows_own_keys_never_reach_the_mail_shortcuts()
+    {
+        // Delete on a chip clears the chip; it must not delete the open email. The window asks this before its mail keys.
+        foreach (var key in new[] { "Delete", "Back", "Escape", "Down" }) Assert.True(SearchChips.RowTakes(key));
+        foreach (var key in new[] { "J", "K", "E", "R", "Space", "Return", "Tab", "" }) Assert.False(SearchChips.RowTakes(key));
+        Assert.False(SearchChips.RowTakes(null));
     }
 
     // ───────────────────────── the line under the row, the setting ─────────────────────────
