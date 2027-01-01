@@ -121,6 +121,10 @@ internal static partial class Program
         var mode = engine.Config.DragDrop.OnFolder;
         var opener = FileDrops.Opener;
         var asker = FolderDrop.Asker;
+        // The label-only change is Gmail's: for this check the account is a Gmail one.
+        var account0 = engine.AccountById("A")!;
+        var kind = account0.Kind;
+        account0.Kind = AccountKind.Gmail;
         engine.Config.Appearance.RowActions.BulkUndoSeconds = 30;
         engine.Config.DragDrop.OnFolder = FolderDropMode.MoveCtrlLabel;
         void ClearOps() { foreach (var op in engine.Store.GetPendingOps("A")) engine.Store.RemovePendingOp(op.Id); }
@@ -255,6 +259,7 @@ internal static partial class Program
         {
             FileDrops.Opener = opener;
             FolderDrop.Asker = asker;
+            account0.Kind = kind;
             engine.Config.Appearance.RowActions.BulkUndoSeconds = undoSeconds;
             engine.Config.DragDrop.OnFolder = mode;
             ClearOps();
