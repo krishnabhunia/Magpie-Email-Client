@@ -1,0 +1,91 @@
+<UserControl x:Class="Magpie.App.Views.FeedReaderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ty="clr-namespace:Magpie.App.Services"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             xmlns:svc="clr-namespace:Magpie.App.Services"
+             xmlns:feeds="clr-namespace:Magpie.Core.Feeds;assembly=Magpie.Core">
+    <!-- Design RS1 (option A): the reading pane of a feed item. Its DataContext is the main view model; the page is the
+         text the feed sent, cleaned like an email, in a web view of its own with scripts switched off. Every link in
+         it, and the full article, opens in the browser. Nothing here is shared with the reader of an email, so no
+         button made for emails (Reply, Archive, Move, Tags…) can ever reach a feed item. -->
+    <Grid Background="{DynamicResource Brush.Card.Background}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- The five buttons -->
+        <Border Grid.Row="0" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1" Padding="18,10"
+                Visibility="{Binding FeedReader.HasItem, Converter={StaticResource BoolToVis}}">
+            <WrapPanel x:Name="FeedButtons">
+                <Button x:Name="FeedOpenButton" Style="{StaticResource Button.Primary}" MinHeight="34" Padding="14,5" Margin="0,0,8,4"
+                        Command="{Binding FeedOpenCommand}" IsEnabled="{Binding FeedReader.CanOpen}" ToolTip="{x:Static feeds:FeedText.OpenTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <svc:IconChip Icon="browser" Size="14" Plain="True" Stroke="{DynamicResource Brush.Text.OnAccent}" Margin="0,0,6,0" />
+                        <TextBlock Text="{x:Static feeds:FeedText.OpenInBrowser}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="FeedShareButton" Style="{StaticResource Button.ToolbarIcon}" Command="{Binding FeedShareOpenCommand}"
+                        IsEnabled="{Binding HasAccounts}" ToolTip="{Binding FeedShareTip}" ToolTipService.ShowOnDisabled="True">
+                    <StackPanel Orientation="Horizontal">
+                        <svc:IconChip Icon="forward" Size="22" Margin="0,0,7,0" />
+                        <TextBlock Text="{x:Static feeds:FeedText.ShareByEmail}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="FeedPinButton" Style="{StaticResource Button.ToolbarIcon}" Command="{Binding FeedTogglePinCommand}" ToolTip="{x:Static feeds:FeedText.PinTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <svc:IconChip Icon="pin" Size="22" Margin="0,0,7,0" />
+                        <TextBlock Text="{Binding FeedReader.PinText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="FeedUnreadButton" Style="{StaticResource Button.ToolbarIcon}" Command="{Binding FeedMarkUnreadCommand}" ToolTip="{x:Static feeds:FeedText.UnreadTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <svc:IconChip Icon="unread" Size="22" Margin="0,0,7,0" />
+                        <TextBlock Text="{x:Static feeds:FeedText.MarkUnread}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="FeedRemoveButton" Style="{StaticResource Button.ToolbarIcon}" Command="{Binding FeedRemoveOpenCommand}" ToolTip="{x:Static feeds:FeedText.RemoveTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <svc:IconChip Icon="delete" Size="22" Margin="0,0,7,0" />
+                        <TextBlock Text="{x:Static feeds:FeedText.Remove}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+        </Border>
+
+        <!-- Title, then "Morning Brief · News desk · Today, 08:10" -->
+        <StackPanel Grid.Row="1" Margin="24,14,24,10" Visibility="{Binding FeedReader.HasItem, Converter={StaticResource BoolToVis}}">
+            <TextBlock x:Name="FeedTitle" Text="{Binding FeedReader.Title}" Style="{StaticResource Text.Serif}" FontSize="19" TextWrapping="Wrap" TextTrimming="None" />
+            <TextBlock x:Name="FeedSource" Text="{Binding FeedReader.SourceLine}" FontSize="12.5" Margin="0,5,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Brush.Text.Secondary}" ty:Typography.Role="listPreview" />
+        </StackPanel>
+
+        <!-- "Pictures are hidden." -->
+        <Border x:Name="FeedPicturesStrip" Grid.Row="2" Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="6" Padding="12,6" Margin="24,0,24,8"
+                Visibility="{Binding FeedReader.PicturesHidden, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="FeedShowPictures" Style="{StaticResource Button.Link}" Content="{x:Static feeds:FeedText.ShowPictures}" FontSize="12" MinHeight="22" Padding="6,0"
+                            Command="{Binding FeedReader.ShowPicturesCommand}" />
+                    <Button x:Name="FeedAlwaysPictures" Style="{StaticResource Button.Link}" Content="{x:Static feeds:FeedText.AlwaysShowForFeed}" FontSize="12" MinHeight="22" Padding="6,0"
+                            Command="{Binding FeedReader.AlwaysShowForFeedCommand}" />
+                </StackPanel>
+                <TextBlock Text="{x:Static feeds:FeedText.PicturesHidden}" FontSize="12" Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+
+        <!-- The item's text -->
+        <Grid Grid.Row="3">
+            <wv2:WebView2 x:Name="FeedWeb" DefaultBackgroundColor="White" Visibility="{Binding FeedReader.HasItem, Converter={StaticResource BoolToVis}}" />
+            <Border x:Name="FeedNoRuntime" Visibility="Collapsed" Background="{DynamicResource Brush.Card.Background}">
+                <TextBlock Style="{StaticResource Text.Caption}" Text="Reading here needs Microsoft Edge WebView2. Use Open in browser to read this item." TextWrapping="Wrap"
+                           VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" />
+            </Border>
+            <TextBlock x:Name="FeedPickText" Text="{x:Static feeds:FeedText.PickItem}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                       Visibility="{Binding FeedReader.NoItem, Converter={StaticResource BoolToVis}}" />
+        </Grid>
+    </Grid>
+</UserControl>

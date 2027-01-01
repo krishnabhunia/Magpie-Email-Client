@@ -65,6 +65,9 @@ public sealed class MailEngine : IDisposable
     public Calendar.CalendarService Calendar { get; }
     /// <summary>Design B4: Google contacts of every Google account, kept on this PC.</summary>
     public Contacts.ContactsService Contacts { get; }
+    /// <summary>Design RS1: the feeds (RSS, Atom, JSON Feed) and their items.</summary>
+    public Feeds.FeedService Feeds { get; }
+    private readonly HttpClient _feedHttp;
     /// <summary>Design SY1: the accounts copy in the home mailbox (bring my accounts to other PCs).</summary>
     public AccountsCopyService AccountsCopy { get; }
 
@@ -116,6 +119,9 @@ public sealed class MailEngine : IDisposable
         Ai = new AiService(Http, () => Settings.Current.Ai, id => Vault.Get(SecretVault.AiKeyFor(id))) { SaveSettings = () => Settings.Save(notify: false) };
         Calendar = new Calendar.CalendarService(Store, Http, () => Accounts, (a, ct) => OAuth.GetAccessTokenAsync(a, ct), OAuth.GrantedScopes);
         Contacts = new Contacts.ContactsService(Store, Http, () => Accounts, (a, ct) => OAuth.GetAccessTokenAsync(a, ct), OAuth.GrantedScopes);
+        // Design RS1: feeds have a web client of their own, which keeps no cookies and sends no sign-in.
+        _feedHttp = Magpie.Core.Feeds.FeedClient.NewHttp(httpHandler);
+        Feeds = new Feeds.FeedService(Store, new Feeds.FeedClient(_feedHttp), () => Settings.Current.Feeds, () => Settings.Save(notify: false));
         AccountsCopy = new AccountsCopyService(this);
         // Design SA1: which sign-in app this PC uses, so a copied Google / Microsoft sign-in from another app isn't used here.
         Magpie.Core.Settings.AccountsCopy.ClientFor = kind => OAuth.ConfigFor(kind)?.ClientId ?? "";
@@ -170,6 +176,7 @@ public sealed class MailEngine : IDisposable
         _rules = Task.Run(() => DeferredRulesLoopAsync(_cts.Token));
         Calendar.Start(_cts.Token);
         Contacts.Start(_cts.Token);
+        Feeds.Start(_cts.Token);
         AccountsCopy.Start(_cts.Token);
     }
 
@@ -230,6 +237,7 @@ public sealed class MailEngine : IDisposable
     {
         foreach (var (id, s) in _syncs)
             if (accountId == null || id == accountId) s.Poke();
+        if (accountId == null) Feeds.CheckNow();   // design RS1: F5 checks mail and feeds
     }
 
     /// <summary>The user opened these folders: list their older emails first.</summary>
@@ -2185,11 +2193,12 @@ public sealed class MailEngine : IDisposable
             .Select(sync => sync.StopForVersionChangeAsync(ct)).ToArray();
         var calendars = Calendar.StopForVersionChangeAsync(ct);
         var contacts = Contacts.StopForVersionChangeAsync(ct);
+        var feeds = Feeds.StopForVersionChangeAsync(ct);
         foreach (var task in new[] { _timers, _rules }.Where(t => t != null))
             try { await task!.WaitAsync(ct); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
         await drain;
-        await Task.WhenAll(accountStops.Append(calendars).Append(contacts));
+        await Task.WhenAll(accountStops.Append(calendars).Append(contacts).Append(feeds));
         Settings.Save(notify: false);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
@@ -2202,5 +2211,6 @@ public sealed class MailEngine : IDisposable
         foreach (var s in _syncs.Values) s.Dispose();
         _syncs.Clear();
         CloudFiles.Dispose();
+        _feedHttp.Dispose();
     }
 }
