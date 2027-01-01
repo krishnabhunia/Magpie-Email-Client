@@ -202,6 +202,18 @@ public sealed class Release3300Tests
         Assert.DoesNotContain("alert(1)", page);
     }
 
+    [Fact]
+    public void A_print_that_was_still_getting_its_emails_never_replaces_the_one_asked_for_later()
+    {
+        var requests = new PrintRequests();
+        var slow = requests.Start();
+        Assert.True(requests.IsLatest(slow));
+        var quick = requests.Start();      // you pick another conversation and press Print again
+        Assert.False(requests.IsLatest(slow));   // the first one's emails arrive: it is dropped
+        Assert.True(requests.IsLatest(quick));
+        Assert.NotEqual(slow, quick);
+    }
+
     private static string Flat(List<List<int>> groups) => string.Join("|", groups.Select(g => string.Join(" ", g)));
 
     private static int Count(string text, string part)
