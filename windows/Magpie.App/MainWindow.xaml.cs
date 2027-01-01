@@ -643,9 +643,16 @@ public partial class MainWindow : Window, IReaderHost
 
     // ───────────────────────── keyboard ─────────────────────────
 
+    /// <summary>Alt+M. With Alt held a key arrives as <see cref="Key.System"/> and the letter is in the system key.</summary>
+    public static bool IsQuickMenuKey(Key key, Key systemKey, ModifierKeys modifiers) =>
+        modifiers == ModifierKeys.Alt && (key == Key.System ? systemKey : key) == Key.M;
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { OpenCommands(); e.Handled = true; return; }
+        // Design MA1 (keys K1): Alt+M opens the title bar's Menu; its letters work only while that list is open. Ctrl+, opens Settings.
+        if (IsQuickMenuKey(e.Key, e.SystemKey, Keyboard.Modifiers)) { if (!e.IsRepeat) OpenQuickMenu(MenuButton); e.Handled = true; return; }
+        if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { SettingsWindow.Open(null); e.Handled = true; return; }
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         // Sidebar (design H1): Ctrl+Shift+← / → narrower / wider, Ctrl+Shift+B show / hide.
@@ -799,6 +806,15 @@ public partial class MainWindow : Window, IReaderHost
     // ───────────────────────── accounts / settings ─────────────────────────
 
     private void OnSettings(object sender, RoutedEventArgs e) => SettingsWindow.Open(null);
+
+    // ───────────────────────── the title bar's Menu (design MA1 revision 2, A + K1) ─────────────────────────
+
+    private void OnQuickMenu(object sender, RoutedEventArgs e) => OpenQuickMenu(MenuButton);
+
+    /// <summary>A right-click on the gear shows the same list.</summary>
+    private void OnSettingsRightClick(object sender, MouseButtonEventArgs e) { OpenQuickMenu(SettingsButton); e.Handled = true; }
+
+    private void OpenQuickMenu(FrameworkElement anchor) => QuickMenuActions.Open(anchor, UpdateHost.DataContext as UpdateService ?? AppServices.Updates);
     private void OnVersionClick(object sender, RoutedEventArgs e) => SettingsWindow.Open("About");
     /// <summary>Design IN1: the ⓘ next to the version, and F1.</summary>
     private void OnInfoClick(object sender, RoutedEventArgs e) => InfoWindow.Open(this);

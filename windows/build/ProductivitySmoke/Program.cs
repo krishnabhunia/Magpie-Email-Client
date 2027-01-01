@@ -177,6 +177,7 @@ internal static partial class Program
             CheckEmailWindowLook(window!);
             CheckInfoEntryPoints(window!);
             CheckFeedsLook(window!);
+            CheckQuickMenu(window!);
         }
         finally
         {

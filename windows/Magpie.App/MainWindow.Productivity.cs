@@ -128,7 +128,16 @@ public partial class MainWindow
         Add("Open calendar", "Switch to the calendar workspace.", "Ctrl+2", "navigate", () => _vm.IsCalendarView = true);
         Add("Return to mail", "Switch to the mail workspace.", "Ctrl+1", "navigate", () => _vm.IsCalendarView = false);
         Add("Check for new mail", "Sync accounts; opening cached mail stays local.", "F5", "refresh update sync", () => _vm.SyncAllCommand.Execute(null));
-        Add("Settings", "Open Magpie settings.", "", "preferences", () => SettingsWindow.Open(null));
+        Add("Settings", "Open Magpie settings.", QuickMenu.SettingsKey, "preferences", () => SettingsWindow.Open(null));
+        // Design MA1 revision 2 (queue 68): the pages of the title bar's Menu are commands too.
+        foreach (var c in QuickMenu.Commands)
+        {
+            var id = c.Id;
+            var updates = UpdateHost.DataContext as UpdateService ?? AppServices.Updates;
+            if (id == QuickMenu.Update)
+                Add(c.Title, c.Detail, c.Key, c.Aliases, () => QuickMenuActions.Runner(id, updates), () => updates is { CanOpenVersionWindow: true }, QuickMenu.UpdateBusy);
+            else Add(c.Title, c.Detail, c.Key, c.Aliases, () => QuickMenuActions.Runner(id, updates));
+        }
         // Design CH1 (queue 67): the try-out that comes before the chat pane.
         Add(ChatTryout.PaletteTitle, ChatTryout.PaletteDetail, "", ChatTryout.PaletteAliases, () => ChatTryoutWindow.Open());
 
