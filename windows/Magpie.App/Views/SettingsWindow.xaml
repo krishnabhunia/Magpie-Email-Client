@@ -1287,6 +1287,15 @@
                                         </StackPanel>
                                     </CheckBox>
                                 </Border>
+                                <Border x:Name="RowNotifyButtons" Style="{StaticResource FeatureRow}">
+                                    <StackPanel IsEnabled="{Binding Notifications}">
+                                        <TextBlock Text="{Binding NotificationButtonsName}" FontWeight="Medium" FontSize="13.5" />
+                                        <ComboBox x:Name="NotifyButtonsBox" HorizontalAlignment="Left" Width="320" Margin="0,6,0,4" ItemsSource="{Binding NotificationButtonChoices}"
+                                                  SelectedIndex="{Binding NotificationButtons, Mode=TwoWay}" AutomationProperties.Name="Buttons on the notification" />
+                                        <TextBlock Text="{Binding NotificationButtonsHelp}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="NotifyWindowsOff" Visibility="Collapsed" Style="{StaticResource Text.Caption}" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
                                 <Border x:Name="RowNotifySound" Style="{StaticResource FeatureRow}">
                                     <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding NotificationSound, Mode=TwoWay}" IsEnabled="{Binding Notifications}">
                                         <TextBlock Text="Play a sound" FontWeight="Medium" FontSize="13.5" />

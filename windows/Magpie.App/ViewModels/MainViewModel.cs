@@ -1985,6 +1985,8 @@ public partial class MainViewModel : ObservableObject
         /// <summary>Design DF1: the folders a drop takes the conversations out of, per account, as the list showed
         /// them at the drop. Null: those of the view on screen when the wait ends (the buttons).</summary>
         public Dictionary<string, List<long>>? From;
+        /// <summary>Design NB1: started from a notification. A failure is a note with these words, never a message box.</summary>
+        public string? Quiet;
         /// <summary>Design DF1: the move is a drop — an email already in the folder is skipped and said so.</summary>
         public bool Dropped;
     }
@@ -1996,11 +1998,11 @@ public partial class MainViewModel : ObservableObject
     public bool BulkPending => _pendingBulk != null;
 
     private void StartPendingBulk(IReadOnlyList<ThreadItem> items, string action, MailFolder? folder,
-        FolderRole? toRole = null, Dictionary<string, List<long>>? from = null, bool dropped = false)
+        FolderRole? toRole = null, Dictionary<string, List<long>>? from = null, bool dropped = false, string? quiet = null)
     {
         _ = CommitPendingBulk();   // one at a time: an earlier one goes ahead now
         var secs = _e.Config.Appearance.RowActions.BulkUndoSeconds;
-        var pb = new PendingBulk { Action = action, Folder = folder, Until = DateTimeOffset.Now.AddSeconds(secs), Items = items.ToList(), ToRole = toRole, From = from, Dropped = dropped };
+        var pb = new PendingBulk { Action = action, Folder = folder, Until = DateTimeOffset.Now.AddSeconds(secs), Items = items.ToList(), ToRole = toRole, From = from, Dropped = dropped, Quiet = quiet };
         // A label-only change takes nothing out of the list: its rows stay (design DF1).
         if (action != "label") foreach (var t in items) pb.Keys.Add(t.Key);
         _pendingBulk = pb;
@@ -2041,6 +2043,29 @@ public partial class MainViewModel : ObservableObject
         }
         OnPropertyChanged(nameof(BulkPending));
         OnPropertyChanged(nameof(HasSelection));
+    }
+
+    /// <summary>
+    /// Design NB1: Archive or Delete pressed on a new-mail notification. It goes through the same wait with Undo as
+    /// the buttons on a row, but with its own folders — the account's Inbox, whatever list is on screen when the
+    /// wait ends (in Trash or Spam a Delete would be for good).
+    /// </summary>
+    public bool RunFromNotification(string accountId, string threadKey, string action, IReadOnlyList<long> inbox,
+        Magpie.Core.Notify.NoticeAction pressed, string subject)
+    {
+        if (action is not ("archive" or "delete") || inbox.Count == 0) return false;
+        var item = Threads.FirstOrDefault(t => t.Row.AccountId == accountId && t.Row.ThreadKey == threadKey);
+        if (item == null)
+        {
+            var rows = _e.Store.GetThread(accountId, threadKey);
+            if (rows.Count == 0) return false;
+            var acc = _e.AccountById(accountId);
+            item = new ThreadItem(new ThreadRow { AccountId = accountId, ThreadKey = threadKey, Latest = rows.Last(), Count = rows.Count },
+                acc?.Color ?? "#14606E", _e.Accounts.Count > 1, DateTimeOffset.Now, acc?.Email ?? "");
+        }
+        StartPendingBulk(new[] { item }, action, null, from: new Dictionary<string, List<long>> { [accountId] = inbox.ToList() },
+            quiet: Magpie.Core.Notify.NoticeText.CouldNot(pressed, subject));
+        return true;
     }
 
     /// <summary>Undo in the bulk bar: nothing has happened yet, the rows just come back.</summary>
@@ -2105,7 +2130,9 @@ public partial class MainViewModel : ObservableObject
                 catch (Exception ex)
                 {
                     Log.Error("bulk " + pb.Action, ex);
-                    Ui.Post(() => Ui.Error("Magpie", ex.Message));
+                    // Design NB1: started from a notification — Magpie's window may be hidden, so no message box.
+                    if (pb.Quiet != null) Ui.Post(() => ShowNote(pb.Quiet + ". " + ex.Message, 8));
+                    else Ui.Post(() => Ui.Error("Magpie", ex.Message));
                     break;
                 }
             }

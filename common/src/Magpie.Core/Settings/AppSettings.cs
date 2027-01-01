@@ -517,6 +517,8 @@ public sealed class AppSettings
     /// <summary>Spark-style: only notify for mail from people (not newsletters / notifications).</summary>
     public bool NotifyPeopleOnly { get; set; } = true;
     public bool NotificationSound { get; set; } = true;
+    /// <summary>Design NB1: the buttons of a new-mail notification; None = the balloon of before.</summary>
+    public Magpie.Core.Notify.NotifyButtons NotificationButtons { get; set; } = Magpie.Core.Notify.NotifyButtons.ArchiveDeleteReply;
 
     /// <summary>Smart-inbox choices made by the user ("always put this sender in People").</summary>
     public Dictionary<string, Category> SenderCategories { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -661,6 +663,7 @@ public sealed class SettingsStore
         if (!Enum.IsDefined(s.Reorder)) s.Reorder = ReorderStyle.Grip;
         (s.SaveEmails ??= new()).Normalise();
         (s.DragDrop ??= new()).Normalise();
+        if (!Enum.IsDefined(s.NotificationButtons)) s.NotificationButtons = Magpie.Core.Notify.NotifyButtons.ArchiveDeleteReply;
         (s.AddAccount ??= new()).Normalise();
         (s.Feeds ??= new()).Normalise();
         (s.SendWithMagpie ??= new()).Normalise();

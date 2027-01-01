@@ -1,6 +1,6 @@
 # NB1 — Buttons on the new-email notification (queue 55, issue #64)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built.** This is the Q55 part of design SW1 of 3 Nov 2026 ("five small wins"), checked again on 26 Dec 2026 against `main` (release 27.1.0).
+**Built in 32.0.0 (1 Jan 2027) with Q55-a and way A, the recommended picks, on Krishna's word "build #211 to #214 as stack". Section 11 says how it was built and what has not been tried. Design shown 26 Dec 2026.** This is the Q55 part of design SW1 of 3 Nov 2026 ("five small wins"), checked again on 26 Dec 2026 against `main` (release 27.1.0).
 
 Canvas: [open the canvas](https://claude.ai/artifact/Kf1ui6mvPJrq1ix3PHpabR) (yours alone until you share it) · the same page as a file: `docs/designs/NB1-notification-buttons.html` (the same design with pictures). Answer in one line, in SW1's own form: `NB1 approved: Q55-a, 2-A`.
 
@@ -255,3 +255,46 @@ For the recommended picks: Q55-a with way A. Where option c differs it says so.
 9. What Magpie can ask Windows about its notifications: `learn.microsoft.com/uwp/api/windows.ui.notifications.notificationsetting`.
 10. Which way Microsoft names for which kind of app: `learn.microsoft.com/windows/apps/develop/notifications/`.
 11. The call a desktop app gets for a notification in the notification centre (section 9, row 3): `learn.microsoft.com/windows/win32/api/notificationactivationcallback/nf-notificationactivationcallback-inotificationactivationcallback-activate`.
+
+## 11. As built (1 Jan 2027, 32.0.0)
+
+Picks: **Q55-a** (Archive · Delete · Reply; option c is the second choice of the setting, "No buttons (as before)" the third) with **way A** (Windows' own notification, no new library). Option b is not built.
+
+| SrNo. | Part of the design | As built |
+|---|---|---|
+| 1 | Which notifications (5a rows 1 to 3) | Core `Notify/NewMailNotice.cs`: `NoticePlan.For` — one per email up to `MaxSingles` (3), shown oldest first so the newest ends on top, else one summary; `NoticeText` = every word; `NoticeXml.Build` = the text handed to Windows |
+| 2 | The links (5b rows 20 and 21) | `Notify/NoticeLink.cs`: `magpie-mail:<action>/<code>`, the code 32 random characters, nothing of the email in it; `TryParse` refuses anything else; `IsQuiet` |
+| 3 | What Magpie remembers | `Storage/MailStore.Notices.cs`: table `notice_actions`, created on every start (the schema number does not change); `TakeNotice` gives a code's emails once, for three days |
+| 4 | The rules of a press (5b rows 3 to 11) | `Notify/NoticeActions.Resolve`: Archive and Delete get the account's Inbox folder only; an email that left the Inbox, a removed account, a used or unknown code do nothing; no Trash folder → no Delete |
+| 5 | Showing it | Windows `Services/NewMailNotifier.cs`: `Show` (false → the balloon of before), `ShowTest`, `Handle`, `Sweep`, `Apply` (the registry entries), `BlockedByWindows` |
+| 6 | The wait with Undo (section 9 rows 5 and 16) | `MainViewModel.RunFromNotification` → the list's wait with its own folders (`PendingBulk.From`, the Inbox) and `Quiet`: a failure is a note in Magpie, never a message box. **Exit Magpie** now finishes a waiting action (`App.Quit`) |
+| 7 | Started by a press (5b rows 1 and 2) | The second `Magpie.exe` hands the link over the pipe (`App.StartUi`); when Magpie was closed, Archive / Delete / Mark read start it without the start-up screen or a window (`Program.StartSplash`, `startHidden`) |
+| 8 | The setting | `AppSettings.NotificationButtons`; Settings → Notifications `RowNotifyButtons`; Ctrl+K **Notification settings**; the installer removes the two registry keys on uninstall |
+
+**Different from the text above**
+
+| SrNo. | Design | As built | Why |
+|---|---|---|---|
+| 1 | Two registry entries | The same two keys, and Magpie's icon saved once as a picture file in its own data folder (`notification-icon.png`) | Windows takes the icon of a notification from a picture file, not from the EXE |
+| 2 | A click on a notification whose email left the Inbox does nothing | A button does nothing; a click on the notification itself still opens the conversation where it is now | Opening changes nothing, and is what the click asked for |
+| 3 | Every new email gets a notification with buttons | Only mail announced from the Inbox. Anything a rule announces from another folder keeps the balloon | The buttons act on the Inbox only |
+| 4 | — | If Windows takes a notification and then reports that it could not show it, Magpie shows the balloon | So new mail is never announced worse than before |
+
+**Readings made (cloud session, no screen)**
+
+| SrNo. | Check | Result |
+|---|---|---|
+| 1 | Core tests | 40 new (`Release3200Tests.cs`), all pass |
+| 2 | App build, check program build | 0 warnings, 0 errors |
+| 3 | XAML check, missing-assembly check | 0 problems |
+
+**Not tried — needs a PC** (section 9 rows 1 to 3 stand as written)
+
+| SrNo. | What | Why it matters |
+|---|---|---|
+| 1 | Whether Windows shows a notification from Magpie at all with way A (no Start-menu shortcut), portable and installed | If it refuses, you get the balloon of before and no buttons |
+| 2 | What a press looks like: a second `Magpie.exe` starts for a moment; whether Windows shows a busy cursor or asks which app opens the link | "Without opening Magpie" depends on it |
+| 3 | Whether the notification stays in Windows' notification centre with working buttons | Old notifications pressed later depend on it |
+| 4 | The icon and the name Windows draws on the notification | Read from the registry entry; not seen |
+| 5 | The check program cannot show or press a real notification | It checks what Magpie hands to Windows and what a link does |
+
