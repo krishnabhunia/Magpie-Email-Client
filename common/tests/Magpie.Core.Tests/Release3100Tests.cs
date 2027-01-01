@@ -332,6 +332,14 @@ public sealed class Release3100Tests
                 var fromSpam = DropRules.For(new DropTarget(DropRowKind.Trash, "Trash"), new DragLoad(2, OneAccount, DragFrom.Spam, NoTrash: true), ctrl, mode);
                 Assert.Equal(DropAction.None, fromSpam.Action);
             }
+        // Outside the Trash and Spam lists a drop never takes a copy out of Trash or Spam (Pinned and tag lists name every folder).
+        var folders = new[]
+        {
+            new MailFolder { Id = 1, Role = FolderRole.Inbox }, new MailFolder { Id = 2 },
+            new MailFolder { Id = 3, Role = FolderRole.Trash }, new MailFolder { Id = 4, Role = FolderRole.Junk },
+        };
+        Assert.Equal(new long[] { 1, 2 }, DropRules.SourceFolders(folders, fromBinList: false));
+        Assert.Equal(new long[] { 1, 2, 3, 4 }, DropRules.SourceFolders(folders, fromBinList: true));
         // Other rows are not touched by the missing Trash folder.
         Assert.Equal(DropAction.Archive, DropRules.For(new DropTarget(DropRowKind.Archive, "Archive"), new DragLoad(2, OneAccount, NoTrash: true), false, FolderDropMode.MoveCtrlLabel).Action);
         Assert.Equal(DropAction.Move, DropRules.For(new DropTarget(DropRowKind.Trash, "Trash"), Load(from: DragFrom.Spam), false, FolderDropMode.MoveCtrlLabel).Action);
