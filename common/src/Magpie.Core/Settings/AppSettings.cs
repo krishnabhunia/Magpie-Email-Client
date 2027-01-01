@@ -225,8 +225,14 @@ public sealed class ToolbarButton
 }
 
 /// <summary>Look and toolbar choices (designs C1–C3, S1).</summary>
+/// <summary>Design FC1, add-on S: when the row of filter chips under the search box shows.</summary>
+public enum FilterChipsMode { Always = 0, WhileSearching = 1 }
+
 public sealed class Appearance
 {
+    /// <summary>Design FC1: the filter chips under the search box — always (default) or only while searching.</summary>
+    public FilterChipsMode FilterChips { get; set; } = FilterChipsMode.Always;
+
     /// <summary>Every button the toolbar can show, in default order; the first <see cref="DefaultVisible"/> are on.</summary>
     public static readonly string[] ToolbarIds = { "archive", "delete", "snooze", "setaside", "remind", "tag", "pin", "move", "window", "unread", "replyall", "forward", "samepeople", "save", "print" };
     public const int DefaultVisible = 9;
@@ -293,6 +299,7 @@ public sealed class Appearance
         (RowActions ??= new()).Normalise();
         (DeleteDates ??= new()).Normalise();
         if (!Enum.IsDefined(Theme)) Theme = ThemeMode.MatchWindows;
+        if (!Enum.IsDefined(FilterChips)) FilterChips = FilterChipsMode.Always;   // design FC1
         if (!Enum.IsDefined(Splash)) Splash = SplashMode.Always;
     }
 
