@@ -1,13 +1,15 @@
 # CH1 — A chat pane next to mail (queue Q67, issue #76)
 
-**Status: design shown 26 Dec 2026 (canvas). Waiting for two answers from Krishna: which way (A, B or C), and which chat with what kind of account. Nothing is built. The try on Windows that option A depends on has not been done.**
+**Status: the try-out is built (1 Jan 2027, section 10). It is the first step of option A and waits for Krishna's try on his PC. The chat pane is not built. The try on Windows that option A depends on has not been done.**
+
+How the two questions stand: "lets continue with PR#209" (Krishna, 1 Jan 2027) was read as option A, which the canvas says starts with a try-out on his PC before anything else is built. Question 2 (which chat, what kind of account) is not answered; the try-out does not need it, because it offers all three.
 
 | What | Where |
 |---|---|
 | Canvas (what Krishna was shown) | https://claude.ai/artifact/Wh8w5UdsxwuueVaYfoAGUH — "Magpie chat pane design (CH1)", four boards |
 | Roadmap | `docs/ROADMAP-1.2.0.md`, queue row 67 |
 | Issue | #76 "[Q67] Chat (Google Chat / Teams) pane" |
-| This file | Sections 2–7 are the canvas in words, nothing added. Sections 8 and 9 are checks made on 26 Dec 2026 and are not part of what was shown. |
+| This file | Sections 2–7 are the canvas in words, nothing added. Sections 8 and 9 are checks made on 26 Dec 2026 and are not part of what was shown. Section 10 is the try-out built on 1 Jan 2027. |
 
 ## 1. What you need to decide
 
@@ -389,3 +391,97 @@ Read in the code of this branch (cut from `main`, release 27.1.0). Nothing was b
 | 5 | Version numbers on the canvas | The drawings show "v29.0.0" and say "the colours of 28.0.0". `main` is 27.1.0. Only the drawings' label; nothing depends on it. |
 | 6 | The contact's card (6.2 row 1) | Not looked at in the code. `ContactsView.xaml` was only skimmed. |
 | 7 | The Mac | Same sign-in doubt as Windows, and Google's 2021 post names WKWebView. Nobody has run the Mac app yet. |
+
+## 10. The try-out (built 1 Jan 2027)
+
+The canvas says of option A: "First step if you pick this: a small try-out on your PC, before the pane is built, to see whether both sites let you sign in inside Magpie." This section is that try-out. It is one window, opened from Ctrl+K. It is not the pane: no button in the title bar, no Settings page, no dot, nothing in the More menu.
+
+Nothing in this section was seen on a screen. It was built and checked in a Linux session; the Windows app cannot be run there. The on-screen test in CI starts the window with a real web part and a stand-in page of its own. No chat site was opened and nobody signed in. What Teams and Google Chat do inside the window is exactly what the try is for.
+
+### 10.1 How to run it
+
+| SrNo. | Step | What to do |
+|---|---|---|
+| 1 | Get the build | Install the test version of this pull request (Settings → Updates → Include test versions), or the release once the pull request is merged. |
+| 2 | Open it | Ctrl+K, type "chat", choose **Chat try-out**. |
+| 3 | Choose the site | **Teams (work or school account)**, **Teams (personal account)** or **Google Chat**, then **Open**. |
+| 4 | Do the seven steps | They are listed in the window, and in 10.2 with the doubt each one answers. |
+| 5 | Send what you saw | **Copy the notes**, paste them in the chat or on the pull request, and add what you saw for each step. |
+
+### 10.2 The seven steps and what each answers
+
+| SrNo. | Step in the window | Answers | Doubt in this file |
+|---|---|---|---|
+| 1 | Choose the chat you use and press Open. Sign in on the site's own page. | Does the site let you sign in inside Magpie? | 8.10 rows 1 and 2; 7, "Not verified" row 1 |
+| 2 | If the site refuses the sign-in, that is the answer for that site. Note what it says. | Which site sinks option A, and with what words | 8.1 rows 1 and 2 |
+| 3 | Close the window, open it again and see whether you are still signed in. | Does the sign-in stay between starts? | 8.10 row 3; 5.1 row 5 |
+| 4 | With an unread chat waiting, look at the Title line. | Does the page title carry the number of unread chats? The dot depends on it. | 8.10 row 4; 8.3 row 3; 5.1 row 6 |
+| 5 | Tick **Show at the pane's width**. | Is the site usable in a pane 330 wide? | 9.3 row 3 |
+| 6 | Teams only: type a colleague's email address and press **Start a chat**. | Does Teams' chat link work inside the window? | 8.10 row 5; 5.1 row 11 |
+| 7 | Press **Copy the notes** and send them. | — | — |
+
+### 10.3 What the window does and does not do
+
+| SrNo. | Point | In the try-out |
+|---|---|---|
+| 1 | Its own stored sign-in | A folder of its own, `ChatTryout`, beside the reader's web data on this PC. Not a private one: it has to keep the sign-in for step 3. The first web part on main that keeps a sign-in (9.2 row 6). |
+| 2 | Sign out | **Sign out of chat and clear what it stored** (the words of 5.2 row 5) asks once, then removes everything the web part stored and shows an empty page. |
+| 3 | What may load | Any page over https, and the empty page. Not limited to the chat sites: a work sign-in can pass through the organisation's own sign-in site. Everything else (http, a file, a link that starts another app such as the Teams app) is refused and noted. |
+| 4 | Its name towards the site | The web part's own. Magpie does not pretend to be another browser (8.2 row 5). The on-screen test checks that the name is not changed. |
+| 5 | What Magpie reads | The site's name from the address, and the page's title. Nothing from inside a page. |
+| 6 | What Magpie puts into the page | Nothing: no script, no text, no way for the page to call Magpie. Saved passwords and form filling are off. |
+| 7 | A page asks for a new window | It opens in the same window, and the notes say so. If a sign-in needs a real second window, this is where it shows. |
+| 8 | A page asks for the microphone, the camera, alerts, your location | Refused and noted (5.1 row 8: the pane has no camera or microphone). |
+| 9 | A download | Stopped and noted. The try-out saves no files. |
+| 10 | The unread number | The first number in round brackets in the title, 1 to 3 digits, "(99+)" reads as 99, "(0)" and "(2026)" read as none. A guess until step 4 has been looked at on the real sites. |
+| 11 | A page without a title | The web part then gives the address as the title. A sign-in address can carry secrets, so a title that looks like an address is shown and noted as "no title". |
+| 12 | The notes | Time, then one line: which site was opened, the site names the window went through, whether a page loaded (and the site's answer when it was 400 or more), each title with the number read from it, and what was refused. Never more of an address than the site's name. At most 200 lines; only in memory, gone when the window closes. |
+| 13 | One window | A second Ctrl+K → Chat try-out brings the open one to the front: two would share one sign-in. |
+| 14 | Esc | Does not close the window (5.1 row 2: the chat page uses Esc itself). |
+
+### 10.4 Where it is in the code
+
+| SrNo. | Part | File |
+|---|---|---|
+| 1 | Every word and rule (the sites, what may open, the title and the number in it, Teams' chat link, the notes) | `common/src/Magpie.Core/Chat/ChatTryout.cs` |
+| 2 | The window (built in code, its own web part) | `windows/Magpie.App/Views/ChatTryoutWindow.cs` |
+| 3 | The Ctrl+K line | `windows/Magpie.App/MainWindow.Productivity.cs` |
+| 4 | Tests of the rules | `common/tests/Magpie.Core.Tests/Release2910Tests.cs` |
+| 5 | On-screen test (a real web part, a stand-in page, no chat site) | `windows/build/ProductivitySmoke/ChatTryoutSmoke.cs` |
+
+The rule for the unread number and Teams' chat address are the two pieces 5.3 row 2 names as shared code for the pane. They are written once here and the pane can use them.
+
+### 10.5 Connections (CN1) of the try-out
+
+| SrNo. | Place | Reached | What happens there, or why not |
+|---|---|---|---|
+| 1 | New message | No | The try-out is a window of its own; it can stay open beside one. |
+| 2 | Reply | No | Nothing to connect before the pane exists. |
+| 3 | Reply all | No | The same. |
+| 4 | Forward | No | The same. |
+| 5 | Drafts | No | The same. |
+| 6 | The email window | No | The try-out opens from the main window's Ctrl+K only. |
+| 7 | Right-click | No | No menu has a line for it. |
+| 8 | The bar of ticked emails | No | Nothing chat can do with ticked emails. |
+| 9 | Ctrl+K | Yes | **Chat try-out**: opens the window, or brings it to the front. Found under chat, Teams, Google Chat, pane, try, test, sign in, message. |
+| 10 | Settings | No | No setting. The try-out is switched on by opening it and leaves nothing behind but its own folder, which its Sign out button empties. |
+| 11 | The Mac | No | Not built. Google's 2021 post names the Mac's web part (8.2 row 7); nobody has run the Mac app yet. |
+
+### 10.6 What the try-out cannot tell
+
+| SrNo. | Point | Why |
+|---|---|---|
+| 1 | Whether the pane can lie over the reader in a narrow window | That is about two web parts in one window (9.3 row 2). The try-out has one. |
+| 2 | Calls and meetings | Kept out of the pane by the design. The try-out refuses the microphone and the camera, so a call started there will not work. |
+| 3 | How an organisation's sign-in rules treat the finished pane | The try-out shows how they treat this window on this PC today; an organisation can change its rules. |
+| 4 | A sign-in that needs a real second window | The try-out opens it in the same window. If the sign-in then fails, the notes show the new-window line just before, and the pane will need a second window for sign-in. |
+
+### 10.7 After the try
+
+| SrNo. | What the try shows | What follows |
+|---|---|---|
+| 1 | The chat you use signs in and stays signed in | The pane of sections 3.1 and 5 can be built. Two points are settled first: the email window (9.3 row 1) and the narrow window (9.3 row 2). |
+| 2 | Teams signs in, Google Chat refuses | The pane is built for Teams only; Google Chat gets "In my browser" (option C's way, 5.2 row 2). Your call. |
+| 3 | Both refuse | Option A is off. Option C, or nothing. B stays the very large build of 3.2. |
+| 4 | The title carries no number | The pane is built without the dot (5.1 row 6 already says "No dot if the title carries none"). |
+| 5 | The pane is built | The try-out is taken out in the same release; its folder is removed at the first start of that version. |

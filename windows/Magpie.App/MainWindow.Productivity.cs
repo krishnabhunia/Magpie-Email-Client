@@ -7,6 +7,7 @@ using Magpie.App.Services;
 using Magpie.App.ViewModels;
 using Magpie.App.Views;
 using Magpie.Core.Ai;
+using Magpie.Core.Chat;
 using Magpie.Core.Mail;
 using Magpie.Core.Models;
 using Magpie.Core.Settings;
@@ -128,6 +129,8 @@ public partial class MainWindow
         Add("Return to mail", "Switch to the mail workspace.", "Ctrl+1", "navigate", () => _vm.IsCalendarView = false);
         Add("Check for new mail", "Sync accounts; opening cached mail stays local.", "F5", "refresh update sync", () => _vm.SyncAllCommand.Execute(null));
         Add("Settings", "Open Magpie settings.", "", "preferences", () => SettingsWindow.Open(null));
+        // Design CH1 (queue 67): the try-out that comes before the chat pane.
+        Add(ChatTryout.PaletteTitle, ChatTryout.PaletteDetail, "", ChatTryout.PaletteAliases, () => ChatTryoutWindow.Open());
 
         var palette = new CommandPaletteWindow(this, commands);
         if (palette.ShowDialog() == true && palette.Picked is { Enabled: true } command)
