@@ -97,6 +97,7 @@ public partial class App : Application
         tray.ExitRequested += ExitApp;
 
         engine.NewMail += OnNewMail;
+        engine.Feeds.NewItems += OnNewFeedItems;   // design RS1: only feeds with "Tell me about new items"
         engine.SendFailed += (item, err) => Ui.Post(() => tray.ShowBalloon("Couldn't send \"" + item.Subject + "\"", err + " Magpie will retry.", () => ShowMain()));
         engine.ReminderDue += r => Ui.Post(() => tray.ShowBalloon("Follow up", r.Subject, () => ShowMain()?.OpenThread(r.AccountId, r.ThreadKey)));
         // Design B2: an event starts soon.
@@ -182,6 +183,18 @@ public partial class App : Application
     {
         if (sender is Window w) w.ContentRendered -= OnFirstRender;
         if (StartupSplash.Current is { } splash) Log.Info(splash.Finish());
+    }
+
+    /// <summary>Design RS1: one alert per feed and check, under the main switch for alerts; none while Magpie is in front.</summary>
+    private void OnNewFeedItems(Magpie.Core.Settings.Feed feed, int count)
+    {
+        if (!AppServices.Engine.Config.Notifications || !feed.Notify || count <= 0) return;
+        Ui.Post(() =>
+        {
+            if (MainWindow is MainWindow { IsActive: true }) return;
+            AppServices.Tray?.ShowBalloon(Magpie.Core.Feeds.FeedText.AlertTitle(feed.Name), Magpie.Core.Feeds.FeedText.AlertText(count, feed.Name),
+                () => ShowMain()?.OpenFeed(feed.Id));
+        });
     }
 
     private void OnNewMail(IReadOnlyList<MessageRow> rows)

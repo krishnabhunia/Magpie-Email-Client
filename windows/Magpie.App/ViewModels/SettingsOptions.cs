@@ -92,5 +92,7 @@ public partial class SettingsViewModel
         SaveMoreOptions(c);
         // Where Save as… opened last changes as emails are saved: never a settings change.
         if (c.SaveEmails != null) c.SaveEmails.LastFolder = "";
+        // Design RS1: feeds are added, edited, moved and removed at once: only the four choices are a settings change.
+        if (c.Feeds != null) { c.Feeds.List = new(); c.Feeds.Folders = new(); }
     }
 }
