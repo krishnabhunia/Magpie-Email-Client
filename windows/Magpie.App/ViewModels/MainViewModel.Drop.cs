@@ -62,6 +62,12 @@ public partial class MainViewModel
             map[accountId] = searched == null ? ActionFolders(accountId)
                 : _e.Folders(accountId).Where(f => searched.Contains(f.Id)
                     && f.Role is not (FolderRole.Sent or FolderRole.Drafts or FolderRole.All or FolderRole.Flagged or FolderRole.Important)).Select(f => f.Id).ToList();
+        // Pinned, a tag and a view of every folder name Trash and Spam too, but do not show what is in them.
+        foreach (var accountId in map.Keys.ToList())
+        {
+            var named = map[accountId].ToHashSet();
+            map[accountId] = DropRules.SourceFolders(_e.Folders(accountId).Where(f => named.Contains(f.Id)), IsBinView);
+        }
         return map;
     }
 

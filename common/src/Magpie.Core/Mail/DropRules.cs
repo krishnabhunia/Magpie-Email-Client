@@ -91,6 +91,14 @@ public static class DropRules
         && !folder.Path.StartsWith("[Google Mail]", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The folders a drop may take emails out of. Outside the Trash and Spam lists a drop never touches a copy that
+    /// is in Trash or Spam: the list does not show those emails (Pinned, a tag and a view of every folder name all
+    /// folders), and Delete on a copy that is already in Trash removes it for good.
+    /// </summary>
+    public static List<long> SourceFolders(IEnumerable<MailFolder> folders, bool fromBinList) =>
+        folders.Where(f => fromBinList || f.Role is not (FolderRole.Trash or FolderRole.Junk)).Select(f => f.Id).ToList();
+
+    /// <summary>
     /// A move that found nothing to move: the email is only in Gmail's All Mail (archived, listed by a search), which
     /// a move never touches. Dropped on a label or on Inbox it gets that label instead, and stays in All Mail.
     /// </summary>
