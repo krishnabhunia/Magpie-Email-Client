@@ -291,6 +291,11 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _notifications;
     [ObservableProperty] private bool _notifyPeopleOnly;
     [ObservableProperty] private bool _notificationSound;
+    /// <summary>Design NB1: the place in <see cref="Magpie.Core.Notify.NoticeText.Choices"/> = the value of NotifyButtons.</summary>
+    [ObservableProperty] private int _notificationButtons;
+    public IReadOnlyList<string> NotificationButtonChoices => Magpie.Core.Notify.NoticeText.Choices;
+    public string NotificationButtonsName => Magpie.Core.Notify.NoticeText.SettingName;
+    public string NotificationButtonsHelp => Magpie.Core.Notify.NoticeText.SettingHelp;
 
     // Accounts
     public ObservableCollection<EditableAccount> Accounts { get; } = new();
@@ -504,6 +509,7 @@ public partial class SettingsViewModel : ObservableObject
         ("New-mail notification", "Notifications", "Show a notification for new mail", "notifications alert new mail toast", "RowNotify"),
         ("Only for mail from people", "Notifications", "Stay quiet for newsletters and automatic mail", "notifications people only newsletters quiet", "RowNotifyPeople"),
         ("Notification sound", "Notifications", "Play a sound for new mail", "sound notifications alert new mail", "RowNotifySound"),
+        (Magpie.Core.Notify.NoticeText.SettingName, "Notifications", Magpie.Core.Notify.NoticeText.SettingHelp, "notification buttons archive delete reply mark read toast action", "RowNotifyButtons"),
         ("Templates", "Templates", "Text you insert often in a new message", "templates categories category groups canned quick text snippets", "RowTemplates"),
         ("Keyboard shortcuts", "Keys", "Every key Magpie understands", "keyboard keys shortcuts ctrl hotkeys feed browser", "RowKeys"),
         ("Choose a version or restore a backup", "Updates", "Stable and beta versions, rollback, history and paired data recovery", "update check download restart version github stable beta rollback restore history backup", "RowUpdateCard"),
@@ -868,6 +874,7 @@ public partial class SettingsViewModel : ObservableObject
         foreach (var b in c.Gatekeeper.Blocked) Blocked.Add(b);
         _notifyPeopleOnly = c.NotifyPeopleOnly;
         _notificationSound = c.NotificationSound;
+        _notificationButtons = (int)c.NotificationButtons;
         _googleClientId = c.GoogleClientId;
         _googleClientSecret = c.GoogleClientSecret;
         _microsoftClientId = c.MicrosoftClientId;
@@ -1159,6 +1166,7 @@ public partial class SettingsViewModel : ObservableObject
         c.Notifications = Notifications;
         c.NotifyPeopleOnly = NotifyPeopleOnly;
         c.NotificationSound = NotificationSound;
+        c.NotificationButtons = (Magpie.Core.Notify.NotifyButtons)Math.Clamp(NotificationButtons, 0, 2);
         var openGate = c.Gatekeeper.Enabled && !Gatekeeper;
         c.Gatekeeper.Enabled = Gatekeeper;
         c.GoogleClientId = GoogleClientId.Trim();

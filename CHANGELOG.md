@@ -7,6 +7,20 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 32.0.0 (1 Jan 2027)
+<!-- closes: #64 -->
+### New
+- **Buttons on the new-mail notification.** A new email is now announced with Windows' own notification, with three buttons: **Archive**, **Delete** and **Reply**. Archive and Delete act without opening Magpie; Reply opens Magpie's reply window on that email. A click on the notification itself opens the email, as before.
+- **The notification shows more.** Under the sender and the subject it shows the first words of the email, and with two or more accounts the address it arrived in.
+- **Several emails at once.** Up to three new emails get a notification each. Four or more get one notification, "5 new emails", with **Open Magpie** and **Mark all read**.
+- **Delete is never for good.** Delete on a notification moves the email to Trash, and Archive and Delete wait 8 seconds first, the same wait with **Undo** as the buttons on an email row. To put a deleted email back later: Trash → the email → Restore.
+- **Old notifications.** A notification goes away by itself when its email is read, archived, deleted or moved. A button on one that is still in Windows' notification centre works for three days; after that, or once the email has left the Inbox, it does nothing.
+- **Windows' own sound and do not disturb.** With **Play a sound** on, Windows plays its new-mail sound with the notification, and stays quiet during do not disturb.
+- **Settings → Notifications → Buttons on the notification**: **Archive · Delete · Reply**, **Mark read · Archive · Delete**, or **No buttons (as before)**. **Send a test notification** shows the buttons you chose; pressing one changes nothing. Also from Ctrl+K: **Notification settings**.
+- If Windows does not take a notification, Magpie shows the notification of before, without buttons.
+### Fixed
+- **Exit Magpie** right after Archive or Delete on an email row no longer drops that action: it is done before Magpie closes.
+
 ## 31.0.0 (1 Jan 2027)
 <!-- closes: #63 -->
 ### New

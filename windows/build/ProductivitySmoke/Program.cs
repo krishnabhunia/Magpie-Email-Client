@@ -131,6 +131,7 @@ internal static partial class Program
             await CheckGroupsReorderSaveAsync(owner, vm, engine, root, inbox);
             CheckFeeds(owner, vm, engine);
             await CheckDragFoldersAsync(vm, engine, inbox);
+            await CheckNotificationsAsync(owner, vm, engine, inbox);
             owner.Close();
             Console.WriteLine("PRODUCTIVITY_SMOKE_PASSED assertions=" + _assertions);
             return 0;

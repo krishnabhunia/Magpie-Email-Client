@@ -133,6 +133,9 @@ public partial class MainWindow
         Add(DropRules.MoveCommand, DropRules.MoveCommandDetail, "", "move folder label drag drop file away",
             MoveFromPalette, () => !_vm.IsCalendarView && (_vm.SelectedCount > 0 || _vm.Reader.HasThread), DropRules.MoveCommandNeeds);
         Add(DropRules.SettingsCommand, DropRules.SettingsCommandDetail, "", "drag drop folder files settings mouse", () => SettingsWindow.OpenAt("General", "RowDragDrop"));
+        // Design NB1 (queue 55): the buttons of a new-mail notification.
+        Add(Magpie.Core.Notify.NoticeText.Command, Magpie.Core.Notify.NoticeText.CommandDetail, "", "notification buttons archive delete reply mark read alert toast",
+            () => SettingsWindow.OpenAt("Notifications", "RowNotifyButtons"));
         // Design MA1 revision 2 (queue 68): the pages of the title bar's Menu are commands too.
         foreach (var c in QuickMenu.Commands)
         {

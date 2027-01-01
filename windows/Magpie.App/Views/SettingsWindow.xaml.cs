@@ -47,6 +47,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(string? page)
     {
         InitializeComponent();
+        Loaded += (_, _) => ShowWindowsOffNote();   // design NB1
         _vm = new SettingsViewModel(page);
         DataContext = _vm;
         ApiKeyBox.Password = _vm.ApiKey;
@@ -158,11 +159,25 @@ public partial class SettingsWindow : Window
         AppliedNote.Visibility = Visibility.Collapsed;
     }
 
+    /// <summary>Design NB1: says so when Windows' own settings show no notifications from Magpie.</summary>
+    private void ShowWindowsOffNote()
+    {
+        var off = NewMailNotifier.BlockedByWindows();
+        NotifyWindowsOff.Text = off ? Magpie.Core.Notify.NoticeText.WindowsOff : "";
+        NotifyWindowsOff.Visibility = off ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>A sample new-mail notification, as the settings on the page say (design N1).</summary>
     private void OnTestNotification(object sender, RoutedEventArgs e)
     {
         if (!_vm.Notifications) { Ui.Error("Test notification", "Notifications are off. Switch on \"Show notifications\" first.", this); return; }
-        AppServices.Tray?.ShowBalloon("Anita Rao (test)", "Lunch on Friday? — this is how a new email is announced.", () => ((App)Application.Current).ShowMain());
+        // Design NB1: the sample has the buttons chosen on this page; a press on one changes nothing.
+        if (NewMailNotifier.ShowTest((Magpie.Core.Notify.NotifyButtons)Math.Clamp(_vm.NotificationButtons, 0, 2), _vm.NotificationSound))
+        {
+            ShowWindowsOffNote();
+            return;
+        }
+        AppServices.Tray?.ShowBalloon(Magpie.Core.Notify.NoticeText.TestTitle, Magpie.Core.Notify.NoticeText.TestLine, () => ((App)Application.Current).ShowMain());
         if (_vm.NotificationSound) System.Media.SystemSounds.Asterisk.Play();
     }
 
