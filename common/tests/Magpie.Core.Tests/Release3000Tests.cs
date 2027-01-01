@@ -1132,7 +1132,8 @@ public class Release3000Tests
     [Fact]
     public void A_blocked_card_offers_Allow_once_and_Always_allow_with_the_senders_address()
     {
-        var card = CardOf(Page(Shown(7, Policy(pictures: true))).Html, 7);
+        // "Always allow" needs the app's tracker settings (Windows): only there can a sender be taken off again.
+        var card = CardOf(Page(Shown(7, Policy(pictures: true)), settingsLink: true).Html, 7);
         Assert.Contains("<button type=\"button\" class=\"tp-p tp-once\" onclick=\"tpDo(event,'tponce',7,this)\">Allow once</button>", card);
         Assert.Contains("<button type=\"button\" class=\"tp-always\" data-a=\"news@northwind.example\" data-n=\"Northwind Travel\" onclick=\"tpDo(event,'tpallow',7,this)\">"
             + "Always allow trackers from Northwind Travel</button>", card);
@@ -1142,13 +1143,19 @@ public class Release3000Tests
         Assert.StartsWith("<div class=\"rd tp\" id=\"tp7\" hidden role=\"group\" aria-label=\"Blocked in this email\" onclick=\"event.stopPropagation()\">", card);
 
         // One's own email, and an email with no sender address, have nobody to allow for good.
-        var own = CardOf(Page(Shown(7, Policy(true, sender: "mira@example.com"), row: Mail(7, "Mira Rao", "mira@example.com"), mine: true)).Html, 7);
+        var own = CardOf(Page(Shown(7, Policy(true, sender: "mira@example.com"), row: Mail(7, "Mira Rao", "mira@example.com"), mine: true), settingsLink: true).Html, 7);
         Assert.Contains("tponce", own);
         Assert.DoesNotContain("tpallow", own);
-        Assert.DoesNotContain("tpallow", CardOf(Page(Shown(7, Policy(true, sender: ""), row: Mail(7, "Northwind", ""))).Html, 7));
+        Assert.DoesNotContain("tpallow", CardOf(Page(Shown(7, Policy(true, sender: ""), row: Mail(7, "Northwind", "")), settingsLink: true).Html, 7));
+
+        // The Mac (no tracker settings, no window that lists the allowed senders): "Allow once" only.
+        var mac = CardOf(Page(Shown(7, Policy(pictures: true))).Html, 7);
+        Assert.Contains("tponce", mac);
+        Assert.DoesNotContain("tpallow", mac);
+        Assert.DoesNotContain("tpsettings", mac);
 
         // A sender's name is text, whatever is in it.
-        var odd = CardOf(Page(Shown(7, Policy(true), row: Mail(7, "Tom \"<b>&</b>\" O'Neil", "tom@northwind.example"))).Html, 7);
+        var odd = CardOf(Page(Shown(7, Policy(true), row: Mail(7, "Tom \"<b>&</b>\" O'Neil", "tom@northwind.example")), settingsLink: true).Html, 7);
         Assert.DoesNotContain("<b>", odd);
         Assert.Contains("data-n=\"Tom &quot;&lt;b&gt;&amp;&lt;/b&gt;&quot; O&#39;Neil\"", odd);
         Assert.Contains("Always allow trackers from Tom &quot;&lt;b&gt;&amp;&lt;/b&gt;&quot; O&#39;Neil</button>", odd);

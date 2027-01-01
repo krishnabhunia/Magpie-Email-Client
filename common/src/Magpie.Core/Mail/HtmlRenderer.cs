@@ -892,8 +892,9 @@ public static class HtmlRenderer
         if (!allowed)
         {
             sb.Append("<div class=\"tp-x\">").Append(Button("tp-p tp-once", "tponce", TrackerText.AllowOnce));
-            // One's own emails and a sender who is on the list already need no "always".
-            if (!m.IsMine && !policy.AllowedSender && row.FromAddress.Trim().Length > 0 && who.Length > 0)
+            // One's own emails and a sender who is on the list already need no "always". An app without the
+            // tracker settings (the Mac) has no window to take a sender off the list again, so it is not offered there.
+            if (settingsLink && !m.IsMine && !policy.AllowedSender && row.FromAddress.Trim().Length > 0 && who.Length > 0)
                 sb.Append(Button("tp-always", "tpallow", TrackerText.AlwaysAllow(who), $" data-a=\"{Esc(row.FromAddress.Trim())}\" data-n=\"{Esc(row.FromName.Trim())}\""));
             sb.Append("</div>");
             foot = TrackerText.CardFooter;

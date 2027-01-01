@@ -22,6 +22,8 @@ public sealed partial class ReaderViewModel : ObservableObject
     private CancellationTokenSource _cts = new();
     private Func<string, List<long>> _actionFolders = _ => new();
     private bool _imagesAllowedOnce;
+    /// <summary>Design TP1 (row 12): "Allow once" on the tracker card, until another conversation is opened.</summary>
+    private bool _trackersAllowedOnce;
     private Dictionary<long, string> _loadErrors = new();
     private Dictionary<long, (MessageBody? Body, Dictionary<string, string> Images)> _lastBodies = new();
     private readonly LruCache<string, ReaderPage> _pageCache = new(64, 64 * 1024 * 1024);
@@ -90,7 +92,7 @@ public sealed partial class ReaderViewModel : ObservableObject
     {
         _actionFolders = actionFolders;
         var same = row.AccountId == AccountId && row.ThreadKey == ThreadKey;
-        if (!same) _imagesAllowedOnce = false;
+        if (!same) _imagesAllowedOnce = _trackersAllowedOnce = false;
         AccountId = row.AccountId;
         ThreadKey = row.ThreadKey;
         LocalDraftId = null;
@@ -224,7 +226,10 @@ public sealed partial class ReaderViewModel : ObservableObject
         var context = PageContext;
         var hover = E.Config.Appearance.FolderHover.DelayMs;
         var key = AccountId + "\n" + ThreadKey;
-        var list = BuildRenderList(rows, bodies);
+        // Design TP1 (row 31): each email's picture policy, so trackers stay out when pictures are shown.
+        var trackersOnce = _trackersAllowedOnce;
+        var policies = rows.ToDictionary(r => r.Id, r => E.PicturePolicyFor(r, allow, trackersOnce));
+        var list = BuildRenderList(rows, bodies, policies);
         var fp = ReaderPage.ContentFingerprint(subject, list, allow, dark, hover, DateTimeOffset.Now, E.Store.BodyFingerprint);
         ReaderPage page;
         if (_pageCache.TryGet(key, out var hit) && hit.Fingerprint == fp && hit.Context == context) page = hit;
@@ -232,14 +237,15 @@ public sealed partial class ReaderViewModel : ObservableObject
         {
             var result = await Task.Run(() => HtmlRenderer.BuildConversation(subject, list, allow, DateTimeOffset.Now, dark, hover), ct);
             ct.ThrowIfCancellationRequested();
-            page = new ReaderPage(key, fp, result.Html, result.BlockedImages, context);
+            page = new ReaderPage(key, fp, result.Html, result.BlockedImages, context) { Trackers = result.Trackers };
             _pageCache.Set(key, page, page.Bytes);
         }
-        BlockedImages = allow ? 0 : page.BlockedImages;
+        BlockedImages = allow || trackersOnce ? 0 : page.BlockedImages;
         PageReady?.Invoke(page with { ReadStates = rows.ToDictionary(r => r.Id, r => r.IsSeen) });
     }
 
-    private List<RenderMessage> BuildRenderList(List<MessageRow> rows, Dictionary<long, (MessageBody? Body, Dictionary<string, string> Images)> bodies)
+    private List<RenderMessage> BuildRenderList(List<MessageRow> rows, Dictionary<long, (MessageBody? Body, Dictionary<string, string> Images)> bodies,
+        Dictionary<long, PicturePolicy> policies)
     {
         var account = E.AccountById(AccountId);
         var where = account?.Kind switch
@@ -257,6 +263,7 @@ public sealed partial class ReaderViewModel : ObservableObject
             IsMine = IsMine(r),
             LoadingText = $"Downloading from {where}…",
             LoadError = _loadErrors.TryGetValue(r.Id, out var err) ? err : null,
+            Policy = policies.TryGetValue(r.Id, out var policy) ? policy : null,
         }).ToList();
     }
 
@@ -404,9 +411,20 @@ public sealed partial class ReaderViewModel : ObservableObject
                 case "forward": Compose(ComposeMode.Forward, Num("id")); break;
                 case "att": _ = OpenAttachmentAsync(Num("id"), (int)Num("i")); break;
                 case "retry": Reload(markRead: false); break;
+                // Design TP1 (rows 12, 31): the tracker card's two buttons. The Mac's card has no "Always allow".
+                case "tponce": SetTrackersOnce(Num("id"), true); break;
+                case "tpblock": SetTrackersOnce(Num("id"), false); break;
             }
         }
         catch (Exception ex) { Log.Warn("reader message: " + ex.Message); }
+    }
+
+    /// <summary>"Allow once" and "Block again" of the tracker card: only for an email of the open conversation.</summary>
+    private void SetTrackersOnce(long rowId, bool allowed)
+    {
+        if (!HasThread || _trackersAllowedOnce == allowed || Messages.All(m => m.Id != rowId)) return;
+        _trackersAllowedOnce = allowed;
+        _ = RenderAsync(Messages, _lastBodies, _cts.Token);
     }
 
     public void OnLink(string href)

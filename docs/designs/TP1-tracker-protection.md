@@ -1,6 +1,6 @@
 # TP1 — Tracker protection (queue Q68, issue #77)
 
-**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026. Taken as approved with the recommended picks on 1 Jan 2027 — 1-A, 2-A, 3-A, 4-A — and built in 30.0.0.** Krishna said to proceed with every open pull request and named no pick; the other options are settings, as section 1 says, so a pick can still be changed in Settings (questions 1, 2, 4) or in a later release (question 3). What the build does differently from this page is in section 11. Nothing was seen in the Windows or the Mac app: the built page was looked at in a browser only.
 
 Canvas: [open the canvas](https://claude.ai/artifact/BcDs1cLTFQ5SZgkbSLzxyx) (yours alone until you share it) · the same page as a file: `docs/designs/TP1-tracker-protection.html`
 
@@ -18,6 +18,17 @@ Answer in one line, as a comment on the pull request: `TP1 approved: 1-A, 2-A, 3
 A tracker is a picture (usually one nobody can see) that an email asks the sender's server for when you open it. The request tells the sender that you opened the email, when, and roughly where. TP1 recognises such pictures on this PC and does not ask for them — also when the email's other pictures are shown.
 
 Questions 1, 2 and 4 follow the way your "Build" of 6 Dec 2026 was carried out: the recommended option is the default and the other options are settings. Question 3 is a build choice — only one list is inside Magpie.
+
+### The answer (1 Jan 2027)
+
+| SrNo. | Question | Taken | How |
+|---|---|---|---|
+| 1 | What is blocked | **A** | "Ask (block by default)" stays; trackers stay blocked after you ask. B and C are the settings "Always load" and "Take tracking additions off links" |
+| 2 | How you see it | **A** | The chip. B and C are the setting "Show blocked trackers" |
+| 3 | The list | **A** | 12 lines written for Magpie (section 11, row 6) |
+| 4 | Spam | **A** | Nothing loads by itself in Spam; the switch "In Spam, load nothing from the internet" is on |
+
+Krishna's words on 1 Jan 2027: "Pls proceed one by one of all PR in magpie." No pick was named, so the recommended one was taken for each question. The canvas and its HTML file still show the questions as they were asked.
 
 ## 2. What was asked
 
@@ -244,3 +255,25 @@ For after approval.
 | 11 | `docs/FEATURES.md` row | Area "Tracker protection" · "Hidden tracking pictures stay blocked even when an email's pictures are shown; a chip on the email says how many and lets you allow them once or for one sender; tracking additions can be taken off links (Settings, Windows)" · Windows Yes · Mac Yes only if the Mac part ships, else Not yet |
 | 12 | The project's notes file | One row in "Where things are" for TP1 |
 | 13 | Order of work | 1 the tests of doubt 1 against today's code · 2 Core (signs, list, policy, page) · 3 Windows reader and second lock · 4 quotes and saved files · 5 Settings and Manage… · 6 links · 7 Mac · 8 smoke test |
+
+## 11. What was built (30.0.0, 1 Jan 2027) and where it differs
+
+Checked in a Linux session: the Core tests, the Windows build (0 warnings), the XAML check, the missing-assembly check, the Mac build and the Mac tests. **Neither app was run.** The built page was opened in a browser (Chromium), light and dark: the chip, the card, "Allow once", the bar and "Do not show" were seen there, and with trackers blocked that page asked for none of the three test trackers.
+
+| SrNo. | Row or part | What the build does | Why |
+|---|---|---|---|
+| 1 | Doubt 1 (gaps in today's blocking) | **Three of the five shapes were real** in 29.0.0, run against the real sanitiser: a CSS background address with `&`, a CSS address that starts with `//`, a `background` attribute that starts with `//` (the first two also inside a `<style>` element). `image-set(…)` and a `>` inside an earlier attribute were not: the sanitiser drops the first and rewrites the second. All are blocked now, on the parsed HTML | The tests of build note 13, step 1 |
+| 2 | Row 17, the second lock | It refuses (a) everything from the internet that is not a picture, always; (b) every internet picture while no email of the page shows its pictures; (c) with pictures shown and trackers blocked, a picture whose address alone makes it a tracker (the list, or your address). It does **not** keep a list of "the pictures this page was built to show" | A picture that a site sends on to another address (a redirect) would not be on such a list and would break, and nobody could try WebView2 here. The lock fails open: if it cannot be set, the reader works as before and one line goes to the log |
+| 3 | Row 17, doubt 6 | **Still not tried.** The filter uses the newer form for all frames and falls back to the older one. Whether it sees the requests of the email frames, and redirected requests, is not known | Needs a Windows PC |
+| 4 | Row 13 | "Always allow trackers from {who}" is offered on Windows only. The address is never taken from the page: it must be the sender of an email of the open conversation, and not you | The Mac has no window to take a sender off the list again |
+| 5 | Rows 12, 18 | "Allow once" also works in Spam: it is a click, not "by itself". After **Load images** in Spam, trackers stay blocked | Row 18 does not say which; this is the reading taken |
+| 6 | Question 3, doubt 4 | The list has 12 lines: Mailchimp, Mailchimp Transactional, SendGrid, HubSpot, Salesforce Marketing Cloud, Amazon SES, Google Analytics, Streak, Constant Contact, Mixpanel, Mailtrack, Yesware. Written from memory; only the Amazon SES host was confirmed on the vendor's own pages. Each line is a tracking-only host or has a path, so a wrong line cannot block an ordinary picture of that service. Mailgun is not in it (its pixel sits on the sender's own domain) | A line that was only "probably right" (Substack) was left out |
+| 7 | Words not in section 5 | "Magpie loaded these. Click to see them." (tip of the amber chip) · "Trackers from {who} are always allowed." (card footer for a sender on the list; that card has no "Block again" — removing is in Manage…) · the caption "Pictures always shown · Trackers allowed" under "Senders you have allowed" · "Remove {address}" read aloud | The design had no words for these places. Say if you want others |
+| 8 | Row 4 | When several signs fit, the card names one: known tracker, then carries your address, then invisible. Base64 is decoded and searched, so your address is also found inside a longer code | The design did not say |
+| 9 | Row 16 | A Spam email's pictures do not stay in a saved PDF or web page by themselves while the Spam switch is on | The same rule as the reader |
+| 10 | Row 22 | With "Block trackers" off there is no chip and nothing is left out; parts (a) and (b) of the second lock still apply | They refuse only what the page was not built to show |
+| 11 | Row 31, the Mac | Blocking, the chip, the card, "Allow once" and "Block again". No "Always allow", no settings, no link cleaning, no second lock. The Mac always shows the chip. No Mac test for the two messages: the Mac reader cannot be made in a test without the whole engine | — |
+| 12 | Build note 7, the smoke test | `TrackerSmoke.cs` checks the Settings rows, the Manage… window, the bars, the built page ("2 trackers blocked", no tracker address) and the lock's decisions, in light and dark. **It has no real web view asking a listener**: no smoke test drives a reader web view to a loaded page yet | Left out rather than guessed; a test that fails now and then costs more than it tells |
+| 13 | Row 13, the toast | An email window's toasts ("allowed from now on", the link note) show in the main window | That is where toasts are |
+| 14 | Known and open | A long sender name wraps onto two lines beside the chip at a narrow width (the delete-date note in the same place does the same). Pictures still arriving for a conversation you just left can be refused by the next page's rule; the page is sent again once if that happens within 60 seconds. A saved PDF no longer loads a font from the internet |  |
+
