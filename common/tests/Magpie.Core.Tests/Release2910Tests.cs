@@ -225,4 +225,27 @@ public class Release2910Tests
         Assert.Equal("ChatTryout", ChatTryout.FolderName);
         Assert.Equal("Sign out of chat and clear what it stored", ChatTryout.Clear);   // the words of the design (CH1, 5.2 row 5)
     }
+
+    // Found in review: a number written with the digits of another script is matched by "\d" but not read as a
+    // number, so the title stopped the window with an error. Such a title now simply carries no number Magpie reads.
+    [Theory]
+    [InlineData("Chat (٣)")]
+    [InlineData("(١٢) Chat | Example")]
+    [InlineData("Chat (३)")]
+    [InlineData("Chat (３)")]
+    public void A_number_in_another_script_is_no_number_and_never_an_error(string title)
+    {
+        Assert.Null(ChatTryout.UnreadFromTitle(title));
+        Assert.StartsWith("Unread chats read from the title: none", ChatTryout.UnreadLine(title));
+        var notes = new ChatTryoutNotes();
+        notes.Titled(title);
+        Assert.Single(notes.Lines);
+        Assert.Contains(title, notes.Lines[0]);
+    }
+
+    [Fact]
+    public void A_plain_number_after_one_in_another_script_is_still_read()
+    {
+        Assert.Equal(5, ChatTryout.UnreadFromTitle("Chat (٣) (5)"));
+    }
 }
