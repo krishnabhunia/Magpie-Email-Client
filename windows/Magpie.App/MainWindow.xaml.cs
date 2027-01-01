@@ -55,6 +55,7 @@ public partial class MainWindow : Window, IReaderHost
         // Design DF1 (queue 54): emails dropped on the sidebar, files dropped on the window.
         FolderDrop.Attach(SidebarScroll, _vm);
         FileDrops.Attach(this, FilesDropStrip, text => _vm.ShowNote(text, 6));
+        InitChips();   // design FC1
         AppServices.Engine.Settings.Changed += () => Ui.Post(TellPageAboutFiles);
         Closing += OnClosing;
         Deactivated += (_, _) => { _hoverTimer?.Stop(); _vm.HideHoverCard(); _deleteCard.Close(); ReaderHead.CloseCards(); };
@@ -728,6 +729,8 @@ public partial class MainWindow : Window, IReaderHost
         // Design RG2: Ctrl+Shift+N = a new email to the people of the open email you sent.
         if (ctrl && shift && e.Key == Key.N) { _vm.SamePeople(); e.Handled = true; return; }
         if (ctrl && e.Key == Key.N) { _vm.ComposeCommand.Execute(null); e.Handled = true; return; }
+        // Design FC1: Ctrl+Shift+F = the filter chips.
+        if (ctrl && shift && e.Key == Key.F && _vm.ChipsApply) { FocusChips(); e.Handled = true; return; }
         if (ctrl && e.Key == Key.F) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; return; }
         if (e.Key == Key.F5) { _vm.SyncAllCommand.Execute(null); e.Handled = true; return; }
         if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None) { InfoWindow.Open(this); e.Handled = true; return; }

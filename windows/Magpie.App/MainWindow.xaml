@@ -642,7 +642,8 @@
 
                     <DockPanel Grid.Row="0" Margin="16,14,12,8" Visibility="{Binding IsNotPersonView, Converter={StaticResource BoolToVis}}">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <ToggleButton Style="{StaticResource Button.Chip}" IsChecked="{Binding UnreadOnly, Mode=TwoWay}" Content="Unread" FontSize="12" MinHeight="28" Padding="10,3" ToolTip="Show unread conversations only" />
+                            <!-- Design FC1, U-a: Unread stays here; it is lit by its own switch and by is:unread in the search box -->
+                            <ToggleButton x:Name="UnreadChip" Style="{StaticResource Button.Chip}" IsChecked="{Binding UnreadLit, Mode=OneWay}" Click="OnUnreadChip" Content="Unread" FontSize="12" MinHeight="28" Padding="10,3" ToolTip="Show unread conversations only" />
                         </StackPanel>
                         <TextBlock Text="{Binding Current.Label}" FontFamily="{StaticResource Font.Serif}" FontWeight="SemiBold" FontSize="19" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"  ty:Typography.Role="folder" />
                     </DockPanel>
@@ -676,12 +677,19 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Visibility="{Binding IsNotPersonView, Converter={StaticResource BoolToVis}}">
-                    <WrapPanel Margin="14,0,14,6">
-                        <Button Style="{StaticResource Button.Secondary}" Content="Attachments" Tag="has:attachment" Click="OnSearchFilter" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Add an attachment filter to this local search" />
-                        <Button Style="{StaticResource Button.Secondary}" Content="Pinned" Tag="is:pinned" Click="OnSearchFilter" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Add a pinned filter to this local search" />
-                        <Button Style="{StaticResource Button.Secondary}" Content="Save view…" Click="OnSaveSearch" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Save an inbox view or search on this PC" />
+                    <!-- Design FC1 (queue 59): the filter chips. A chip writes the word you could type, and typing the word lights it. -->
+                    <WrapPanel x:Name="FilterChipRow" Margin="14,0,14,6" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle"
+                               PreviewKeyDown="OnChipRowKey" AutomationProperties.Name="Filter chips">
+                        <ToggleButton x:Name="ChipFrom" Style="{StaticResource Button.FilterChip}" Tag="From" Click="OnChip" />
+                        <ToggleButton x:Name="ChipTo" Style="{StaticResource Button.FilterChip}" Tag="To" Click="OnChip" />
+                        <ToggleButton x:Name="ChipAttachment" Style="{StaticResource Button.FilterChip}" Tag="Attachment" Click="OnChip" />
+                        <ToggleButton x:Name="ChipDate" Style="{StaticResource Button.FilterChip}" Tag="Date" Click="OnChip" />
+                        <ToggleButton x:Name="ChipAccount" Style="{StaticResource Button.FilterChip}" Tag="Account" Click="OnChip" />
+                        <ToggleButton x:Name="ChipPinned" Style="{StaticResource Button.FilterChip}" Tag="Pinned" Click="OnChip" />
+                        <Button x:Name="SaveViewButton" Style="{StaticResource Button.Secondary}" Content="Save view…" Click="OnSaveSearch" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Save an inbox view or search on this PC" />
+                        <Button x:Name="ClearChipsLink" Style="{StaticResource Button.Link}" Content="Clear all" Click="OnClearChips" FontSize="11" MinHeight="24" Padding="6,2" Margin="0,0,5,4" ToolTip="Empty the search box (Esc)" Visibility="Collapsed" />
                     </WrapPanel>
-                    <TextBlock Text="Search on this PC · bodies become searchable as they download" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="16,0,14,8" />
+                    <TextBlock x:Name="SearchScopeLine" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="16,0,14,8" Visibility="Collapsed" />
                     </StackPanel>
                     <!-- Gatekeeper (design B7): new senders wait at the door -->
                     <Border Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="8" Margin="14,0,14,8" Padding="12,7"
