@@ -65,6 +65,9 @@ public sealed class MailEngine : IDisposable
     public Calendar.CalendarService Calendar { get; }
     /// <summary>Design B4: Google contacts of every Google account, kept on this PC.</summary>
     public Contacts.ContactsService Contacts { get; }
+    /// <summary>Design RS1: the feeds (RSS, Atom, JSON Feed) and their items.</summary>
+    public Feeds.FeedService Feeds { get; }
+    private readonly HttpClient _feedHttp;
     /// <summary>Design SY1: the accounts copy in the home mailbox (bring my accounts to other PCs).</summary>
     public AccountsCopyService AccountsCopy { get; }
 
@@ -116,6 +119,9 @@ public sealed class MailEngine : IDisposable
         Ai = new AiService(Http, () => Settings.Current.Ai, id => Vault.Get(SecretVault.AiKeyFor(id))) { SaveSettings = () => Settings.Save(notify: false) };
         Calendar = new Calendar.CalendarService(Store, Http, () => Accounts, (a, ct) => OAuth.GetAccessTokenAsync(a, ct), OAuth.GrantedScopes);
         Contacts = new Contacts.ContactsService(Store, Http, () => Accounts, (a, ct) => OAuth.GetAccessTokenAsync(a, ct), OAuth.GrantedScopes);
+        // Design RS1: feeds have a web client of their own, which keeps no cookies and sends no sign-in.
+        _feedHttp = Magpie.Core.Feeds.FeedClient.NewHttp(httpHandler);
+        Feeds = new Feeds.FeedService(Store, new Feeds.FeedClient(_feedHttp), () => Settings.Current.Feeds, () => Settings.Save(notify: false));
         AccountsCopy = new AccountsCopyService(this);
         // Design SA1: which sign-in app this PC uses, so a copied Google / Microsoft sign-in from another app isn't used here.
         Magpie.Core.Settings.AccountsCopy.ClientFor = kind => OAuth.ConfigFor(kind)?.ClientId ?? "";
@@ -170,6 +176,7 @@ public sealed class MailEngine : IDisposable
         _rules = Task.Run(() => DeferredRulesLoopAsync(_cts.Token));
         Calendar.Start(_cts.Token);
         Contacts.Start(_cts.Token);
+        Feeds.Start(_cts.Token);
         AccountsCopy.Start(_cts.Token);
     }
 
@@ -230,6 +237,7 @@ public sealed class MailEngine : IDisposable
     {
         foreach (var (id, s) in _syncs)
             if (accountId == null || id == accountId) s.Poke();
+        if (accountId == null) Feeds.CheckNow();   // design RS1: F5 checks mail and feeds
     }
 
     /// <summary>The user opened these folders: list their older emails first.</summary>
@@ -555,7 +563,92 @@ public sealed class MailEngine : IDisposable
     public void MoveTo(string accountId, string threadKey, IReadOnlyCollection<long> fromFolders, MailFolder dest)
     {
         using var operation = _versionOperations.Enter();
-        MoveCopies(accountId, threadKey, fromFolders.Where(f => f != dest.Id).ToList(), dest);
+        var from = fromFolders.Where(f => f != dest.Id).ToList();
+        MoveOutOfTrash(accountId, threadKey, from, dest);
+        MoveCopies(accountId, threadKey, from, dest);
+    }
+
+    /// <summary>
+    /// Design DF1: an email taken out of Trash by a move (a drop on a folder, "Move to…") is kept from the auto-delete
+    /// rule that put it there, as Restore keeps it — the rule would otherwise find it overdue and delete it again.
+    /// </summary>
+    private void MoveOutOfTrash(string accountId, string threadKey, IReadOnlyCollection<long> fromFolders, MailFolder dest)
+    {
+        if (dest.Role == FolderRole.Trash) return;
+        var trash = Store.GetFolders(accountId).Where(f => f.Role == FolderRole.Trash && fromFolders.Contains(f.Id)).Select(f => f.Id).ToHashSet();
+        if (trash.Count == 0) return;
+        var ids = Store.GetThreadCopies(accountId, threadKey).Where(m => trash.Contains(m.FolderId)).Select(m => m.MessageId).ToList();
+        if (ids.Count == 0) return;
+        Store.KeepRestored(accountId, Store.TrashNotes(accountId, ids).Keys, DateTimeOffset.Now);
+        Store.ForgetTrashed(accountId, ids);
+    }
+
+    /// <summary>
+    /// Design DF1: a move made by dropping on a folder. As <see cref="MoveTo"/>, but an email that is in
+    /// <paramref name="dest"/> already (the same Message-ID) is left alone and counted in <paramref name="alreadyThere"/>.
+    /// </summary>
+    /// <returns>How many emails moved.</returns>
+    public int MoveDropped(string accountId, string threadKey, IReadOnlyCollection<long> fromFolders, MailFolder dest, out int alreadyThere)
+    {
+        using var operation = _versionOperations.Enter();
+        alreadyThere = 0;
+        var from = fromFolders.Where(f => f != dest.Id).ToList();
+        var all = Store.GetThreadCopies(accountId, threadKey);
+        var there = all.Where(m => m.FolderId == dest.Id).Select(m => Threading.NormalizeId(m.MessageId)).Where(id => id.Length > 0).ToHashSet();
+        var move = new List<MessageRow>();
+        foreach (var m in all.Where(m => from.Contains(m.FolderId)))
+        {
+            if (there.Contains(Threading.NormalizeId(m.MessageId))) alreadyThere++;
+            else move.Add(m);
+        }
+        if (move.Count == 0)
+        {
+            // Listed from elsewhere (a search) but living only in the folder it was dropped on.
+            if (alreadyThere == 0) alreadyThere = there.Count;
+            return 0;
+        }
+        MoveOutOfTrash(accountId, threadKey, from, dest);
+        foreach (var m in move)
+        {
+            Queue(m, PendingOpKind.Move, dest.Id);
+            Store.DeleteRow(m.Id);
+        }
+        Touched(accountId, move.Select(c => c.FolderId).Append(dest.Id));
+        return move.Count;
+    }
+
+    /// <summary>
+    /// Design DF1: the label only — the conversation's emails in <paramref name="fromFolders"/> get the label
+    /// <paramref name="label"/> and stay where they are. Nothing changes on this PC until the next mail check shows
+    /// them in the label's list. An email that is in the label already, or has this change waiting, is skipped.
+    /// </summary>
+    /// <returns>How many emails the change was queued for.</returns>
+    public int AddLabel(string accountId, string threadKey, IReadOnlyCollection<long> fromFolders, MailFolder label)
+    {
+        using var operation = _versionOperations.Enter();
+        if (label.AccountId != accountId) return 0;
+        var copies = Store.GetThreadCopies(accountId, threadKey);
+        var done = copies.Where(m => m.FolderId == label.Id).Select(m => Threading.NormalizeId(m.MessageId)).ToHashSet();
+        foreach (var o in Store.GetPendingOps(accountId).Where(o => o.Kind == PendingOpKind.Copy && o.Arg == label.Id))
+            done.Add(Threading.NormalizeId(o.MessageId));
+        var pick = copies.Where(m => m.FolderId != label.Id && fromFolders.Contains(m.FolderId)).ToList();
+        if (pick.Count == 0 && !copies.Any(m => done.Contains(Threading.NormalizeId(m.MessageId))))
+        {
+            // Listed from elsewhere (a search, an archived email): a label is the email's, whichever folder shows it.
+            var bins = Store.GetFolders(accountId).Where(f => f.Role is FolderRole.Trash or FolderRole.Junk).Select(f => f.Id).ToHashSet();
+            pick = copies.Where(m => m.FolderId != label.Id && !bins.Contains(m.FolderId)).ToList();
+        }
+        var n = 0;
+        foreach (var m in pick)
+        {
+            var id = Threading.NormalizeId(m.MessageId);
+            // One copy per email: the same email can be listed in two of the folders (Gmail labels).
+            if (id.Length > 0 && !done.Add(id)) continue;
+            Queue(m, PendingOpKind.Copy, label.Id);
+            n++;
+        }
+        if (n > 0) SyncNow(accountId);
+        return n;
     }
 
     // ───────────────────────── delete for good (design DX1-A: Shift+Delete, "Delete forever…") ─────────────────────────
@@ -2185,11 +2278,12 @@ public sealed class MailEngine : IDisposable
             .Select(sync => sync.StopForVersionChangeAsync(ct)).ToArray();
         var calendars = Calendar.StopForVersionChangeAsync(ct);
         var contacts = Contacts.StopForVersionChangeAsync(ct);
+        var feeds = Feeds.StopForVersionChangeAsync(ct);
         foreach (var task in new[] { _timers, _rules }.Where(t => t != null))
             try { await task!.WaitAsync(ct); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
         await drain;
-        await Task.WhenAll(accountStops.Append(calendars).Append(contacts));
+        await Task.WhenAll(accountStops.Append(calendars).Append(contacts).Append(feeds));
         Settings.Save(notify: false);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
@@ -2202,5 +2296,6 @@ public sealed class MailEngine : IDisposable
         foreach (var s in _syncs.Values) s.Dispose();
         _syncs.Clear();
         CloudFiles.Dispose();
+        _feedHttp.Dispose();
     }
 }

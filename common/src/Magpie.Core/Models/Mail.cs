@@ -209,7 +209,10 @@ public sealed class Contact
 }
 
 /// <summary><see cref="EmptyFolder"/> (design TB1): every email of the folder is deleted for good on the server (Uid unused).</summary>
-public enum PendingOpKind { SetSeen, ClearSeen, SetFlagged, ClearFlagged, Move, Delete, EmptyFolder }
+/// <summary>Kept as a number in <c>pending_ops</c>: new kinds go at the end, never in between.
+/// <see cref="Copy"/> (design DF1) puts the email into the folder in <see cref="PendingOp.Arg"/> as well and leaves it
+/// where it is — on Gmail that adds a label.</summary>
+public enum PendingOpKind { SetSeen, ClearSeen, SetFlagged, ClearFlagged, Move, Delete, EmptyFolder, Copy }
 
 /// <summary>Server change recorded while applying it locally first (offline-first).</summary>
 public sealed class PendingOp

@@ -82,6 +82,7 @@ public partial class SettingsViewModel
         c.Notifications = Notifications;
         c.NotifyPeopleOnly = NotifyPeopleOnly;
         c.NotificationSound = NotificationSound;
+        c.NotificationButtons = (Magpie.Core.Notify.NotifyButtons)Math.Clamp(NotificationButtons, 0, 2);
         c.Gatekeeper.Enabled = Gatekeeper;
         c.GoogleClientId = GoogleClientId.Trim();
         c.GoogleClientSecret = GoogleClientSecret.Trim();

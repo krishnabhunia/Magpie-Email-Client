@@ -29,6 +29,8 @@ public sealed partial class UpdateService : ObservableObject
     private bool _restarting;
     private bool _selectingVersion;
     private bool IsTransitioning => _selectingVersion || _restarting;
+    /// <summary>Design MA1: would the Update or downgrade window open now? Not while Magpie is busy with a version.</summary>
+    public bool CanOpenVersionWindow => !IsBusy && !IsTransitioning;
     private bool _startCheckDone;
     /// <summary>"Later": not offered again by automatic checks before this time.</summary>
     private DateTimeOffset _laterUntil = DateTimeOffset.MinValue;

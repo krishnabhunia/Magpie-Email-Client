@@ -123,7 +123,7 @@ public static class Program
             // In-app update, installer or a replaced portable EXE: all count as "after an update".
             var newVersion = Magpie.Core.Settings.SplashPlan.IsNewVersion(
                 Magpie.Core.Settings.SplashPlan.ReadLastStarted(paths.Root), current, AfterUpdate, File.Exists(paths.Settings));
-            var tray = StartupArgs.Contains("--tray") && prefs.Accounts.Count > 0;
+            var tray = (StartupArgs.Contains("--tray") || Magpie.Core.Notify.NoticeLink.IsQuiet(StartupArgs)) && prefs.Accounts.Count > 0;
             if (!Magpie.Core.Settings.SplashPlan.ShouldShow(prefs.Mode, newVersion, tray)) return;
             Services.StartupSplash.Start(prefs, current, newVersion, AfterRestart);
         }
