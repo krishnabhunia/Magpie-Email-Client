@@ -32,7 +32,8 @@ public partial class ComposeWindow : Window
             {
                 var account = e.AccountById(original.AccountId) ?? e.Accounts[0];
                 var (body, mime) = await e.LoadAsync(original, mode == ComposeMode.Forward, CancellationToken.None);
-                d = Composer.Prepare(mode, account, original, body, e.MyAddresses, mime);
+                // Design TP1 (row 15): the quoted email of a reply or a forward leaves tracker pictures out.
+                d = Composer.Prepare(mode, account, original, body, e.MyAddresses, mime, e.QuotePolicy(original));
             }
             Show(d);
         }
