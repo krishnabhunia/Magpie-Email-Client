@@ -1905,7 +1905,7 @@ public partial class MainViewModel : ObservableObject
                 case "archive": case "delete": case "spam": case "move":
                     if (id == "delete" && items.Count > 1 && _e.Config.Appearance.RowActions.ConfirmDeleteOver > 0 && items.Count > _e.Config.Appearance.RowActions.ConfirmDeleteOver
                         && !Ui.Confirm("Delete", $"Move {items.Count} conversations to Trash?")) return;
-                    StartPendingBulk(items, id, arg as MailFolder, from: from);
+                    StartPendingBulk(items, id, arg as MailFolder, from: from, dropped: from != null);
                     return;
                 case "label" when arg is MailFolder label:   // design DF1: the label only, the emails stay
                     StartPendingBulk(items, id, label);
@@ -2100,6 +2100,9 @@ public partial class MainViewModel : ObservableObject
                 try
                 {
                     var folders = pb.From != null ? pb.From.GetValueOrDefault(t.Row.AccountId) ?? new() : ActionFoldersFor(t.Row.AccountId);
+                    // A drop on Trash or Spam of an archived email that a search listed: it is only in All Mail.
+                    if (pb.Dropped && (pb.Action == "delete" || pb.Action == "spam"))
+                        folders = DropRules.BinSource(_e.Store.GetThreadCopies(t.Row.AccountId, t.Row.ThreadKey), folders, _e.Folders(t.Row.AccountId));
                     switch (pb.Action)
                     {
                         case "archive": await _e.ArchiveAsync(t.Row.AccountId, t.Row.ThreadKey, folders); break;
@@ -2117,11 +2120,12 @@ public partial class MainViewModel : ObservableObject
                             var dest = pb.Folder ?? (pb.ToRole is { } role ? _e.Folders(t.Row.AccountId).FirstOrDefault(f => f.Role == role) : null);
                             if (dest == null || dest.AccountId != t.Row.AccountId) break;
                             var moved = _e.MoveDropped(t.Row.AccountId, t.Row.ThreadKey, folders, dest, out var there);
-                            if (moved == 0 && there > 0) already++;
                             // An archived Gmail email found by a search is only in All Mail, which a move never
-                            // touches: dropped on a label or on Inbox, it gets that label.
-                            else if (moved == 0 && DropRules.LabelsInsteadOfMoving(_e.AccountById(t.Row.AccountId), dest))
-                                _e.AddLabel(t.Row.AccountId, t.Row.ThreadKey, _e.Folders(t.Row.AccountId).Where(f => f.Role == FolderRole.All).Select(f => f.Id).ToList(), dest);
+                            // touches: dropped on a label or on Inbox, it gets that label — each email by itself,
+                            // so one that is already there does not stand for the others.
+                            var labelled = moved == 0 && DropRules.LabelsInsteadOfMoving(_e.AccountById(t.Row.AccountId), dest)
+                                ? _e.AddLabel(t.Row.AccountId, t.Row.ThreadKey, _e.Folders(t.Row.AccountId).Where(f => f.Role == FolderRole.All).Select(f => f.Id).ToList(), dest) : 0;
+                            if (moved == 0 && labelled == 0 && there > 0) already++;
                             break;
                         }
                         case "move" when pb.Folder != null && pb.Folder.AccountId == t.Row.AccountId:

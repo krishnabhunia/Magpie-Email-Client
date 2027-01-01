@@ -418,6 +418,28 @@ public sealed class Release3200Tests
     }
 
     [Fact]
+    public void A_notification_follows_its_own_email_not_the_rest_of_the_conversation()
+    {
+        using var b = new Box();
+        var first = b.Add("t9", b.Inbox, read: true);                      // read on another device
+        b.Store.InsertMessages(new[] { Rows.Make("A", b.Inbox, "t9", subject: "Re: Lunch", messageId: "later@x") });   // still unread
+        var code = b.Notice(first);
+        Assert.False(string.IsNullOrEmpty(first.MessageId));
+        Assert.Contains(code, NoticeActions.Stale(b.Store, Now.AddMinutes(5)).Select(s => s.Code));
+
+        // Mark all read marks the emails the notification counted, not one that came later.
+        var targets = new[]
+        {
+            new NoticeTarget("c", "A", "t1", "<one@x>", "tag", Now), new NoticeTarget("c", "A", "t1", "<two@x>", "tag", Now),
+            new NoticeTarget("c", "A", "t2", "", "tag", Now),
+        };
+        var read = NoticeActions.ReadTargets(targets);
+        Assert.Equal(2, read.Count);
+        Assert.Equal(new[] { Magpie.Core.Mail.Threading.NormalizeId("<one@x>"), Magpie.Core.Mail.Threading.NormalizeId("<two@x>") }.OrderBy(i => i), read[0].MessageIds!.OrderBy(i => i));
+        Assert.Null(read[1].MessageIds);                                    // kept without a Message-ID: the whole conversation
+    }
+
+    [Fact]
     public void A_notification_is_stale_once_its_email_is_read_moved_or_three_days_old()
     {
         using var b = new Box();

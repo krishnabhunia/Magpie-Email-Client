@@ -77,6 +77,21 @@ public static class NoticeActions
     private static bool UnreadInInbox(MailStore store, NoticeTarget t)
     {
         var inbox = store.GetFolders(t.AccountId).Where(f => f.Role == FolderRole.Inbox).Select(f => f.Id).ToHashSet();
-        return store.GetThreadCopies(t.AccountId, t.ThreadKey).Any(m => inbox.Contains(m.FolderId) && !m.Flags.HasFlag(MessageFlags.Seen));
+        // The email the notification was about: another unread email of the same conversation does not keep it alive.
+        var id = Mail.Threading.NormalizeId(t.MessageId);
+        return store.GetThreadCopies(t.AccountId, t.ThreadKey).Any(m => inbox.Contains(m.FolderId) && !m.Flags.HasFlag(MessageFlags.Seen)
+            && (id.Length == 0 || Mail.Threading.NormalizeId(m.MessageId) == id));
     }
+
+    /// <summary>
+    /// What "Mark all read" marks: per conversation, only the emails the notification counted. An email that came
+    /// into the conversation later was never announced and stays unread. Null = the whole conversation (a notice
+    /// kept without a Message-ID).
+    /// </summary>
+    public static IReadOnlyList<(string AccountId, string ThreadKey, IReadOnlyCollection<string>? MessageIds)> ReadTargets(IEnumerable<NoticeTarget> targets) =>
+        targets.GroupBy(t => (t.AccountId, t.ThreadKey)).Select(g =>
+        {
+            var ids = g.Select(t => Mail.Threading.NormalizeId(t.MessageId)).ToList();
+            return (g.Key.AccountId, g.Key.ThreadKey, ids.Any(i => i.Length == 0) ? null : (IReadOnlyCollection<string>?)ids.ToHashSet());
+        }).ToList();
 }

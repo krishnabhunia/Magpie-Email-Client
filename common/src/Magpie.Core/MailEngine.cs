@@ -458,7 +458,8 @@ public sealed class MailEngine : IDisposable
         SyncNow(accountId);
     }
 
-    public void SetRead(string accountId, string threadKey, bool read)
+    /// <param name="onlyMessageIds">Normalized Message-IDs: only these emails of the conversation (and their copies). Null = all.</param>
+    public void SetRead(string accountId, string threadKey, bool read, IReadOnlyCollection<string>? onlyMessageIds = null)
     {
         using var operation = _versionOperations.Enter();
         var rows = Store.GetThreadCopies(accountId, threadKey);
@@ -466,6 +467,7 @@ public sealed class MailEngine : IDisposable
         foreach (var m in rows)
         {
             if (m.IsSeen == read) continue;
+            if (onlyMessageIds != null && !onlyMessageIds.Contains(Mail.Threading.NormalizeId(m.MessageId))) continue;
             Store.SetLocalFlags(m.Id, read ? m.Flags | MessageFlags.Seen : m.Flags & ~MessageFlags.Seen);
             Queue(m, read ? PendingOpKind.SetSeen : PendingOpKind.ClearSeen);
             folders.Add(m.FolderId);
