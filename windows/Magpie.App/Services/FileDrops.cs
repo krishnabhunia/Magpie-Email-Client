@@ -27,19 +27,21 @@ public static class FileDrops
     {
         _strip = strip;
         window.AllowDrop = true;
-        window.DragEnter += (_, e) => Over(e);
-        window.DragOver += (_, e) => Over(e);
+        // Also when a part of the window answered first: a text box (the search box) says "no" to files and marks
+        // the drag as dealt with, so a plain handler here would never hear of it.
+        window.AddHandler(UIElement.DragEnterEvent, new DragEventHandler((_, e) => Over(e)), true);
+        window.AddHandler(UIElement.DragOverEvent, new DragEventHandler((_, e) => Over(e)), true);
         window.DragLeave += (_, _) => HideSoon();
-        window.Drop += (_, e) =>
+        window.AddHandler(UIElement.DropEvent, new DragEventHandler((_, e) =>
         {
             Show(false);
-            if (e.Handled || !Takes(e.Data)) return;
+            if (!Takes(e.Data)) return;
             e.Handled = true;
             e.Effects = DragDropEffects.Copy;
             var paths = e.Data.GetData(DataFormats.FileDrop) as string[] ?? Array.Empty<string>();
             // After the drop has been answered: File Explorer waits for that answer, and a window may open here.
             window.Dispatcher.BeginInvoke(() => Start(paths, note));
-        };
+        }), true);
     }
 
     /// <summary>Files from outside, and not Magpie's own emails on their way out.</summary>
@@ -51,9 +53,9 @@ public static class FileDrops
 
     private static void Over(DragEventArgs e)
     {
-        if (e.Handled) return;
         if (!Takes(e.Data))
         {
+            if (e.Handled) return;   // the sidebar answered for Magpie's own emails
             // Nothing else in the window takes a drop: files while the switch is off, and Magpie's own emails
             // anywhere but on the sidebar (which answers before this does) get the "no" pointer.
             if (EmailDrag.Has(e.Data)) EmailDrag.Say(null);

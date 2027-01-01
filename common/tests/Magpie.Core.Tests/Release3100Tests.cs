@@ -268,6 +268,32 @@ public sealed class Release3100Tests
     }
 
     [Fact]
+    public void An_archived_gmail_email_dropped_on_inbox_or_a_label_gets_that_label_instead_of_a_move()
+    {
+        var gmail = new Account { Kind = AccountKind.Gmail };
+        Assert.True(DropRules.LabelsInsteadOfMoving(gmail, new MailFolder { Path = "Receipts" }));
+        Assert.True(DropRules.LabelsInsteadOfMoving(gmail, new MailFolder { Path = "INBOX", Role = FolderRole.Inbox }));
+        Assert.False(DropRules.LabelsInsteadOfMoving(gmail, new MailFolder { Path = "[Gmail]/Trash", Role = FolderRole.Trash }));
+        Assert.False(DropRules.LabelsInsteadOfMoving(gmail, new MailFolder { Path = "[Gmail]/Spam", Role = FolderRole.Junk }));
+        Assert.False(DropRules.LabelsInsteadOfMoving(new Account { Kind = AccountKind.Imap }, new MailFolder { Path = "INBOX", Role = FolderRole.Inbox }));
+        Assert.False(DropRules.LabelsInsteadOfMoving(null, new MailFolder { Path = "INBOX", Role = FolderRole.Inbox }));
+
+        // The drop itself: nothing to move (the email is only in All Mail), so its copy there is given Inbox.
+        using var dir = new TempDir();
+        using var e = Engine(dir, out var inbox, out _, out _);
+        var all = e.Store.UpsertFolder(new MailFolder { AccountId = "A", Path = "[Gmail]/All Mail", Name = "All Mail", Role = FolderRole.All });
+        e.Store.InsertMessages(new[] { Rows.Make("A", all, "archived", messageId: "a@x") });
+        var box = e.Folders("A").Single(f => f.Id == inbox);
+        Assert.Equal(0, e.MoveDropped("A", "archived", new[] { inbox }, box, out var there));
+        Assert.Equal(0, there);
+        Assert.Equal(1, e.AddLabel("A", "archived", new[] { all }, box));
+        var op = Assert.Single(e.Store.GetPendingOps("A"));
+        Assert.Equal((PendingOpKind.Copy, all, inbox), (op.Kind, op.FolderId, op.Arg));
+        Assert.Single(e.Store.GetThreadCopies("A", "archived"));   // it stays in All Mail
+        Assert.Equal(0, e.AddLabel("A", "archived", new[] { all }, box));   // a second drop: already waiting
+    }
+
+    [Fact]
     public void Add_label_reaches_an_email_listed_from_elsewhere_but_never_one_in_trash()
     {
         using var dir = new TempDir();

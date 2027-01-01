@@ -140,10 +140,16 @@ public static class NoticeXml
     /// <summary>Safe inside XML text and attributes; characters XML does not allow are left out.</summary>
     internal static string Esc(string text)
     {
-        var clean = new StringBuilder((text ?? "").Length);
-        foreach (var ch in text ?? "")
+        text ??= "";
+        var clean = new StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
             if (ch == '\t' || ch == '\n' || ch == '\r') clean.Append(' ');
+            // A pair (an emoji, a rarer letter of a name) is one character and stays; half a pair is left out.
+            else if (char.IsHighSurrogate(ch) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) clean.Append(ch).Append(text[++i]);
             else if (ch >= ' ' && ch != '\uFFFE' && ch != '\uFFFF' && !char.IsSurrogate(ch)) clean.Append(ch);
+        }
         return SecurityElement.Escape(clean.ToString()) ?? "";
     }
 }
