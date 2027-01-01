@@ -228,6 +228,50 @@
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
+                                <!-- Design TP1 (section 7): tracker protection. Every word comes from TrackerText, through the view model. -->
+                                <Border x:Name="RowTrackers" Style="{StaticResource FeatureRow}">
+                                    <CheckBox x:Name="TrackersSwitch" Style="{StaticResource Toggle}" IsChecked="{Binding BlockTrackers, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding BlockTrackersName}" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding BlockTrackersCaption}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border x:Name="RowTrackerNotice" Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <ComboBox x:Name="TrackerNoticeBox" DockPanel.Dock="Right" Width="240" ItemsSource="{Binding TrackerNoticeChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding TrackerNotice, Mode=TwoWay}" IsEnabled="{Binding BlockTrackers}" AutomationProperties.Name="{Binding TrackerNoticeName}" />
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding TrackerNoticeName}" FontWeight="Medium" FontSize="13.5" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border x:Name="RowLinkCleaning" Style="{StaticResource FeatureRow}">
+                                    <CheckBox x:Name="LinkCleaningSwitch" Style="{StaticResource Toggle}" IsChecked="{Binding CleanLinks, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding CleanLinksName}" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding CleanLinksCaption}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border x:Name="RowSpamPictures" Style="{StaticResource FeatureRow}">
+                                    <CheckBox x:Name="SpamPicturesSwitch" Style="{StaticResource Toggle}" IsChecked="{Binding HoldSpamPictures, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding HoldSpamName}" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding HoldSpamCaption}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                                <Border x:Name="RowAllowedSenders" Style="{StaticResource FeatureRow}">
+                                    <DockPanel>
+                                        <Button x:Name="AllowedSendersManage" DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Content="{Binding ManageText}" VerticalAlignment="Center"
+                                                Command="{Binding ManageAllowedSendersCommand}" AutomationProperties.Name="{Binding AllowedSendersName}" />
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding AllowedSendersName}" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding AllowedSendersCaption}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
                                 <Border x:Name="RowUndo" Style="{StaticResource FeatureRow}">
                                     <DockPanel>
                                         <ComboBox DockPanel.Dock="Right" Width="120" ItemsSource="{Binding UndoChoices}" SelectedItem="{Binding UndoSendSeconds, Mode=TwoWay}" ItemStringFormat="{}{0} seconds" />

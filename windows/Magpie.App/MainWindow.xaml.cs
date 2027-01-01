@@ -31,6 +31,8 @@ public partial class MainWindow : Window, IReaderHost
         DataContext = _vm;
         _vm.Reader.PageReady += page => Ui.Post(() => _presenter.Show(page));
         _vm.Reader.Loading += ShowLoading;
+        // Design TP1 (row 29): "Show" on the tracker bar, and Ctrl+K "Show blocked trackers", open the card in the page.
+        _vm.Reader.ShowTrackersRequested += id => Ui.Post(() => { if (_webReady) _ = Web.CoreWebView2.ExecuteScriptAsync(id > 0 ? $"tpShow({id})" : "tpShow()"); });
         // Design HM1: hover cards on addresses, files (in the page) and the subject.
         _hover = new ReaderHover(this, _vm, _vm.Reader, js => _webReady ? Web.CoreWebView2.ExecuteScriptAsync(js) : Task.CompletedTask);
         // Design CO1: a click anywhere else in Magpie closes the Details card of the open email.
@@ -341,7 +343,7 @@ public partial class MainWindow : Window, IReaderHost
                         e.MenuItems.Remove(item);
             };
             _webReady = true;
-            _presenter.Attach(core);
+            _presenter.Attach(core, ReaderGuard.Attach(core, "reading pane"));   // design TP1 (row 17): before the first page
             if (!_vm.Reader.HasThread) _vm.Reader.Clear("Welcome to Magpie", "Pick a conversation to read it here.");
         }
         catch (Exception ex)

@@ -485,6 +485,8 @@ public partial class MainViewModel : ObservableObject
 
     private string _deleteLook = AppServices.Engine.Config.Appearance.DeleteDates.ToString();
     private string _typographyLook = System.Text.Json.JsonSerializer.Serialize(AppServices.Engine.Config.Typography);
+    /// <summary>Design TP1: the pictures and tracker choices the reading pane's page was last built under.</summary>
+    private string _pictureLook = ThreadViewModel.PictureLook();
     private readonly System.Windows.Threading.DispatcherTimer _deleteTick = new() { Interval = TimeSpan.FromMinutes(5) };
 
     public MainViewModel()
@@ -506,6 +508,9 @@ public partial class MainViewModel : ObservableObject
             Reader.RefreshAiVisibility();
             var typography = System.Text.Json.JsonSerializer.Serialize(_e.Config.Typography);
             if (typography != _typographyLook) { _typographyLook = typography; Reader.Redraw(); }
+            // Design TP1: a tracker setting, or a sender added to or taken off a list (Settings, Manage…, a card, Undo), shows at once.
+            var pictures = ThreadViewModel.PictureLook();
+            if (pictures != _pictureLook) { _pictureLook = pictures; Reader.RefreshPictures(); }
             BuildNav();
             // Design DD1: another option for the deletion dates shows at once.
             var look = _e.Config.Appearance.DeleteDates.ToString();

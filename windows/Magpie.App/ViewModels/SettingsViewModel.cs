@@ -438,6 +438,12 @@ public partial class SettingsViewModel : ObservableObject
         ("Smart inbox", "General", "People · Notifications · Newsletters tabs", "smart inbox people newsletters categories tabs", "RowSmartInbox"),
         ("Mark as read when opened", "General", "Otherwise conversations stay unread", "read unread mark open", "RowMarkRead"),
         ("Pictures from the internet", "General", "Block remote images to stop tracking", "images pictures photos tracking privacy remote load", "RowImages"),
+        // Design TP1 (section 7): tracker protection, under "Pictures from the internet".
+        (TrackerText.BlockName, "General", TrackerText.BlockCaption, TrackerText.BlockKeywords, "RowTrackers"),
+        (TrackerText.NoticeName, "General", TrackerText.NoticeChip + " · " + TrackerText.NoticeBar + " · " + TrackerText.NoticeNone, TrackerText.NoticeKeywords, "RowTrackerNotice"),
+        (TrackerText.CleanLinksName, "General", TrackerText.CleanLinksCaption, TrackerText.CleanLinksKeywords, "RowLinkCleaning"),
+        (TrackerText.HoldSpamName, "General", TrackerText.HoldSpamCaption, TrackerText.HoldSpamKeywords, "RowSpamPictures"),
+        (TrackerText.AllowedSendersName, "General", TrackerText.PicturesPart + " · " + TrackerText.TrackersPart, TrackerText.AllowedSendersKeywords, "RowAllowedSenders"),
         ("Open an email in its own window", "General", "A double-click or Enter opens the email in a window of its own", "double click double-click enter open email new window own window separate pop out popout reader", "RowOpenWindow"),
         ("Empty Trash by itself", "General", "Delete what has been in Trash for 7 or 30 days", "trash bin empty delete forever days auto clean", "RowEmptyTrash"),
         ("Undo send", "General", "How long you can take a message back after pressing Send", "undo send cancel recall seconds send now", "RowUndo"),

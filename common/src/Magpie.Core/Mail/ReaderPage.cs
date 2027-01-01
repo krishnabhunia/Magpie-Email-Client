@@ -14,6 +14,9 @@ public sealed record ReaderPage(string Key, string Fingerprint, string Html, int
     /// with the page so a page taken from the cache still knows them — for the bar of "As a bar above the email"
     /// and for "Show blocked trackers". Set it where the page is made: <c>new ReaderPage(…) { Trackers = result.Trackers }</c>.</summary>
     public IReadOnlyList<EmailTrackers> Trackers { get; init; } = Array.Empty<EmailTrackers>();
+    /// <summary>Design TP1 (row 17): what the second lock lets this page ask the internet for
+    /// (<see cref="PageGuard.Of(IEnumerable{PicturePolicy?}?)"/> over its emails). A page that does not say is closed.</summary>
+    public PageGuard Guard { get; init; } = PageGuard.Closed;
     /// <summary>Trackers kept from loading, all emails of the page together.</summary>
     public int TrackersBlocked => Trackers.Where(t => !t.Allowed).Sum(t => t.Count);
     /// <summary>Trackers that were let through, all emails of the page together.</summary>

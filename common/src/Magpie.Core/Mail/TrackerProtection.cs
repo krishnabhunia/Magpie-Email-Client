@@ -229,6 +229,52 @@ public sealed class TrackerTally
     public int Count => _hits.Count;
 }
 
+/// <summary>Design TP1 (row 17): what the second lock said about one request.</summary>
+public enum GuardVerdict
+{
+    /// <summary>The request goes ahead.</summary>
+    Allow,
+    /// <summary>Refused: from the internet, and not a picture.</summary>
+    NotAPicture,
+    /// <summary>Refused: a picture from the internet while no email of the page shows its pictures.</summary>
+    PicturesHeld,
+    /// <summary>Refused: a picture whose address makes it a tracker, while trackers are blocked.</summary>
+    Tracker,
+}
+
+/// <summary>
+/// Design TP1 (row 17): what the second lock needs to know about the page that is shown — made from the policies of
+/// its emails (<see cref="Of"/>) and kept with the page (<see cref="ReaderPage.Guard"/>). A request cannot be traced
+/// back to one email, so the lock goes by the page: pictures load when any of its emails shows its pictures, and
+/// trackers are refused only while none of its emails lets trackers load.
+/// </summary>
+/// <param name="PicturesLoad">An email of the page shows its pictures from the internet.</param>
+/// <param name="TrackersLoad">An email of the page lets trackers load (an allowed sender, "Allow once", or "Block trackers" off).</param>
+/// <param name="Classifier">A policy of the page that looks for trackers (it knows the user's addresses); null when none does.</param>
+public sealed record PageGuard(bool PicturesLoad, bool TrackersLoad, PicturePolicy? Classifier = null)
+{
+    /// <summary>Nothing from the internet: a page with no email, or one whose pictures all wait.</summary>
+    public static PageGuard Closed { get; } = new(false, false);
+
+    /// <summary>The state of a page from the policies of its emails.</summary>
+    public static PageGuard Of(IEnumerable<PicturePolicy?>? policies)
+    {
+        bool pictures = false, trackers = false;
+        PicturePolicy? classifier = null;
+        foreach (var policy in policies ?? Array.Empty<PicturePolicy?>())
+        {
+            if (policy == null) continue;
+            pictures |= policy.AllowPictures;
+            trackers |= policy.TrackersLoad;
+            if (policy.BlockTrackers) classifier ??= policy;
+        }
+        return pictures ? new PageGuard(true, trackers, classifier) : Closed;
+    }
+
+    /// <summary>The state of one email's page (a saved PDF of one email).</summary>
+    public static PageGuard Of(PicturePolicy? policy) => Of(new[] { policy });
+}
+
 /// <summary>An address found in CSS by <see cref="TrackerProtection.CssAddresses"/>: the address as the browser
 /// would read it, and where its <c>url(…)</c> (or quoted text) stands in the CSS.</summary>
 public readonly record struct CssAddress(string Address, int Start, int Length);
@@ -317,6 +363,37 @@ public static class TrackerProtection
     /// </summary>
     public static bool PicturesShow(RemoteImages setting, bool loadedOnce, bool everySenderTrusted, bool inSpam, bool holdSpam) =>
         loadedOnce || (!(inSpam && holdSpam) && (setting == RemoteImages.Always || (setting == RemoteImages.Ask && everySenderTrusted)));
+
+    /// <summary>
+    /// Row 17, the second lock: may the reading page ask for this address. Asked for every request the page makes,
+    /// after the HTML has already been cleaned — so it only ever says no when the cleaning missed something.
+    /// <list type="bullet">
+    /// <item>An address that is not http or https (data:, blob:, about:), and the app's own page host
+    /// (<paramref name="ownHost"/>), are never refused.</item>
+    /// <item>Anything from the internet that is not a picture is refused, always: the page has no use for it.</item>
+    /// <item>A picture from the internet is refused while no email of the page shows its pictures.</item>
+    /// <item>With pictures showing and trackers blocked, a picture is refused when its address alone makes it a
+    /// tracker — it is on Magpie's list or carries one of the user's addresses. A size cannot be known here, so an
+    /// "invisible picture" is left to the cleaning.</item>
+    /// </list>
+    /// <paramref name="page"/> null = nothing is known about the page: as <see cref="PageGuard.Closed"/>.
+    /// </summary>
+    public static GuardVerdict Guard(string? address, bool isPicture, string? ownHost, PageGuard? page)
+    {
+        if (!IsRemote(address)) return GuardVerdict.Allow;
+        var host = HostOf(address);
+        if (host.Length > 0 && !string.IsNullOrWhiteSpace(ownHost) && string.Equals(host, ownHost.Trim(), StringComparison.OrdinalIgnoreCase))
+            return GuardVerdict.Allow;
+        if (!isPicture) return GuardVerdict.NotAPicture;
+        page ??= PageGuard.Closed;
+        if (!page.PicturesLoad) return GuardVerdict.PicturesHeld;
+        if (!page.TrackersLoad && page.Classifier?.Classify(address, PictureFacts.Background) != null) return GuardVerdict.Tracker;
+        return GuardVerdict.Allow;
+    }
+
+    /// <inheritdoc cref="Guard"/>
+    public static bool GuardAllows(string? address, bool isPicture, string? ownHost, PageGuard? page) =>
+        Guard(address, isPicture, ownHost, page) == GuardVerdict.Allow;
 
     /// <summary>
     /// The picture addresses in a piece of CSS — a <c>style</c> attribute (already HTML-decoded) or the text of a

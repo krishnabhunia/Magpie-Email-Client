@@ -79,6 +79,7 @@ internal static partial class Program
                 CheckVersionManager(owner, output, theme);
                 CheckInfoWindow(owner, output, theme);
                 CheckHeadersWindow(owner, output, theme);
+                CheckTrackerWindows(owner, engine, output, theme);
             }
             if (expectStartupFailure)
             {
@@ -129,6 +130,7 @@ internal static partial class Program
             CheckAddAccountSignIn(owner, engine);
             await CheckGroupsReorderSaveAsync(owner, vm, engine, root, inbox);
             CheckFeeds(owner, vm, engine);
+            CheckTrackers(vm, engine, inbox);
             owner.Close();
             Console.WriteLine("PRODUCTIVITY_SMOKE_PASSED assertions=" + _assertions);
             return 0;
@@ -176,6 +178,7 @@ internal static partial class Program
             CheckEmailWindowLook(window!);
             CheckInfoEntryPoints(window!);
             CheckFeedsLook(window!);
+            CheckTrackerLook(window!);
         }
         finally
         {

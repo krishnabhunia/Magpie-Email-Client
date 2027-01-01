@@ -23,6 +23,9 @@ public partial class ThreadViewModel : ObservableObject
     private CancellationTokenSource? _aiCts;
     private readonly Dictionary<string, List<string>> _replyCache = new();
     private bool _imagesAllowedOnce;
+    /// <summary>Design TP1 (row 12): "Allow once" — the trackers and pictures of the open conversation load until another
+    /// conversation is opened. It belongs to this reader: the reading pane and an email's own window each have their own.</summary>
+    private bool _trackersAllowedOnce;
     private readonly LruCache<long, string> _localPictureAttempts = new(256, 32 * 1024);
 
     public event Action? ThreadRemoved;
@@ -42,6 +45,23 @@ public partial class ThreadViewModel : ObservableObject
     [ObservableProperty] private bool _isSetAside;
     [ObservableProperty] private string _tagsText = "";
     [ObservableProperty] private int _blockedImages;
+    /// <summary>Design TP1 (row 18): the pictures that wait are in Spam — the bar says so and has no "Always from this sender".</summary>
+    [ObservableProperty] private bool _picturesHeldInSpam;
+    /// <summary>"Pictures from the internet are blocked in Spam (3)."</summary>
+    [ObservableProperty] private string _spamBarText = "";
+    /// <summary>Design TP1 (row 29), "Show blocked trackers" set to "As a bar above the email": "2 trackers blocked in this conversation."</summary>
+    [ObservableProperty] private string _trackerBarText = "";
+    [ObservableProperty] private bool _showTrackerBar;
+    /// <summary>The bar's second button: "Allow once", or "Block again" after it; "" when the sender is allowed for good.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasTrackerBarAction))] private string _trackerBarAction = "";
+    public bool HasTrackerBarAction => TrackerBarAction.Length > 0;
+    /// <summary>The open conversation has trackers, blocked or allowed: Ctrl+K "Show blocked trackers" has a card to open.</summary>
+    [ObservableProperty] private bool _hasTrackers;
+    public string TrackerShowText => TrackerText.Show;
+    public string LoadImagesText => TrackerText.LoadImages;
+    /// <summary>Asks the window that shows this reader to open the tracker card: of this email, or (0) of the first
+    /// email of the page that has one. The page's own <c>tpShow</c> does it.</summary>
+    public event Action<long>? ShowTrackersRequested;
     [ObservableProperty] private bool _canUnsubscribe;
     [ObservableProperty] private bool _isDraftFolder;
 
@@ -91,6 +111,7 @@ public partial class ThreadViewModel : ObservableObject
         HasInvite = false;
         _invite = null;
         BlockedImages = 0;
+        NoTrackerBars();
         AccountId = ThreadKey = "";
         ShowSummarise = false;
         _placeholder = (title, text);
@@ -149,6 +170,7 @@ public partial class ThreadViewModel : ObservableObject
             Replies.Clear();
             RepliesError = "";
             _imagesAllowedOnce = false;
+            _trackersAllowedOnce = false;
         }
         AccountId = row.AccountId;
         ThreadKey = row.ThreadKey;
@@ -304,14 +326,78 @@ public partial class ThreadViewModel : ObservableObject
         Typography = _e.Config.Typography.Clone(),
         Trusted = _e.Config.TrustedImageSenders.OrderBy(s => s, StringComparer.OrdinalIgnoreCase),
         Mine = _e.MyAddresses.OrderBy(s => s, StringComparer.OrdinalIgnoreCase),
+        // Design TP1 (row 25): a page built under other tracker choices is built again.
+        Trackers = new { _e.Config.Trackers.Block, _e.Config.Trackers.Notice, _e.Config.Trackers.HoldSpam, Allowed = SenderList.Sorted(_e.Config.Trackers.AllowedSenders) },
     });
+
+    /// <summary>
+    /// Design TP1: everything that decides what a page may ask the internet for, as one text — the pictures setting,
+    /// the tracker settings and both sender lists. A window compares it after each change of the settings and builds
+    /// its reader's page again when it differs (<see cref="RefreshPictures"/>).
+    /// </summary>
+    public static string PictureLook()
+    {
+        var c = AppServices.Engine.Config;
+        return JsonSerializer.Serialize(new
+        {
+            c.RemoteImages, c.Trackers.Block, c.Trackers.Notice, c.Trackers.HoldSpam,
+            Allowed = SenderList.Sorted(c.Trackers.AllowedSenders), Trusted = SenderList.Sorted(c.TrustedImageSenders),
+        });
+    }
+
+    /// <summary>Design TP1: the tracker settings or a sender list changed (Settings, "Manage…", a card in another
+    /// window, Undo) — the open conversation is read and built again under them, as after any change from outside.</summary>
+    public void RefreshPictures()
+    {
+        if (!HasThread) return;
+        _cts.Cancel();
+        _cts = new CancellationTokenSource();
+        _ = LoadAsync(_cts.Token, markRead: false);
+    }
+
+    /// <summary>The open conversation again, from what the page was last built with (as "Load images" does).</summary>
+    private void RenderAgain()
+    {
+        if (Messages.Count > 0) Render(Messages.ToList(), _lastBodies);
+    }
+
+    /// <summary>
+    /// Design TP1: what each email of a conversation may ask the internet for. The one place the reader decides it —
+    /// for the open conversation (<paramref name="open"/>: "Load images" and "Allow once" count), for the pages got
+    /// ready ahead of time, and so for an email's own window, which has a reader of this class. Pictures follow the
+    /// rule they always had, with the Spam rule on top (row 18); trackers follow the sender (rows 7, 12, 13).
+    /// </summary>
+    private Dictionary<long, PicturePolicy> PicturePolicies(string accountId, List<MessageRow> rows, bool open)
+    {
+        var c = _e.Config;
+        var trackers = c.Trackers;
+        var mine = _e.MyAddresses;
+        var spam = SpamFolders(accountId);
+        var everyTrusted = rows.All(r => mine.Contains(r.FromAddress.ToLowerInvariant()) || c.TrustedImageSenders.Contains(r.FromAddress, StringComparer.OrdinalIgnoreCase));
+        var loadedOnce = open && _imagesAllowedOnce;
+        var allowedOnce = open && _trackersAllowedOnce;
+        var policies = new Dictionary<long, PicturePolicy>();
+        foreach (var r in rows)
+        {
+            var inSpam = spam.Contains(r.FolderId);
+            var shown = TrackerProtection.PicturesShow(c.RemoteImages, loadedOnce, everyTrusted, inSpam, trackers.HoldSpam);
+            policies[r.Id] = PicturePolicy.For(trackers, shown, mine, r.FromAddress, allowedOnce, inSpam);
+        }
+        return policies;
+    }
+
+    /// <summary>The Spam folders of an account (row 18 goes by the folder of the copy that is shown).</summary>
+    private HashSet<long> SpamFolders(string accountId) =>
+        _e.Folders(accountId).Where(f => f.Role == FolderRole.Junk).Select(f => f.Id).ToHashSet();
 
     /// <param name="deletes">Design DD1 (R3): what the page shows of the delete times (see <see cref="DeleteState"/>).</param>
     private string Fingerprint(string subject, List<MessageRow> rows,
         Dictionary<long, (MessageBody? body, Dictionary<string, string> images)> bodies,
-        bool allow, bool dark, Dictionary<long, string> errors, string? accountId = null, string deletes = "") =>
-        ReaderPage.ContentFingerprint(subject, BuildRenderList(accountId ?? AccountId, rows, bodies, errors),
-            allow, dark, HoverDelay, DateTimeOffset.Now, _e.Store.BodyFingerprint, _e.Config.Typography.Clone()) + (deletes.Length == 0 ? "" : "|" + deletes);
+        bool allow, bool dark, Dictionary<long, string> errors, Dictionary<long, PicturePolicy> policies, TrackerNotice notice,
+        string? accountId = null, string deletes = "") =>
+        ReaderPage.ContentFingerprint(subject, BuildRenderList(accountId ?? AccountId, rows, bodies, errors, policies),
+            allow, dark, HoverDelay, DateTimeOffset.Now, _e.Store.BodyFingerprint, _e.Config.Typography.Clone(),
+            trackerNotice: notice, trackerSettings: true) + (deletes.Length == 0 ? "" : "|" + deletes);
 
     /// <summary>Design DD1 (R3): what the page shows of the delete times, so a cached page is rebuilt when the option,
     /// a timer or its rule changes.</summary>
@@ -331,12 +417,15 @@ public partial class ThreadViewModel : ObservableObject
         ct.ThrowIfCancellationRequested();
         _lastBodies = bodies;
         var subject = Subject;
-        var allow = ImagesAllowed(rows);
+        // Design TP1: each email has its own answer; "allow" is only what the page as a whole is keyed by.
+        var policies = PicturePolicies(AccountId, rows, open: true);
+        var allow = ImagesAllowed(policies);
+        var notice = _e.Config.Trackers.Notice;
         var dark = ThemeManager.IsDark;
         var typography = _e.Config.Typography.Clone();
         var context = PageContext;
         var key = AccountId + "\n" + ThreadKey;
-        var fp = Fingerprint(subject, rows, bodies, allow, dark, _loadErrors, deletes: DeleteState(AccountId, ThreadKey));
+        var fp = Fingerprint(subject, rows, bodies, allow, dark, _loadErrors, policies, notice, deletes: DeleteState(AccountId, ThreadKey));
         ReaderPage page;
         if (_pageCache.TryGet(key, out var hit) && hit.Fingerprint == fp && hit.Context == context)
             page = hit;
@@ -345,16 +434,22 @@ public partial class ThreadViewModel : ObservableObject
             if (showLoading)
                 Loading?.Invoke(HtmlRenderer.LoadingBody(subject, rows[^1].Sender,
                     rows[^1].Date.LocalDateTime.ToString("ddd d MMM, HH:mm"), dark, downloading: false));
-            var list = BuildRenderList(AccountId, rows, bodies, _loadErrors);
+            var list = BuildRenderList(AccountId, rows, bodies, _loadErrors, policies);
             var hoverDelay = HoverDelay;
-            var result = await Task.Run(() => HtmlRenderer.BuildConversation(subject, list, allow, DateTimeOffset.Now, dark, hoverDelay, typography, addressTips: false, headersButton: true), ct);
+            var result = await Task.Run(() => HtmlRenderer.BuildConversation(subject, list, allow, DateTimeOffset.Now, dark, hoverDelay, typography, addressTips: false, headersButton: true,
+                trackerNotice: notice, trackerSettings: true), ct);
             ct.ThrowIfCancellationRequested();
             if (context != PageContext) return;
-            page = new ReaderPage(key, fp, result.Html, result.BlockedImages, context);
+            page = new ReaderPage(key, fp, result.Html, result.BlockedImages, context) { Trackers = result.Trackers, Guard = PageGuard.Of(policies.Values) };
             _pageCache.Set(key, page, page.Bytes);
         }
         ct.ThrowIfCancellationRequested();
-        BlockedImages = allow ? 0 : page.BlockedImages;
+        // Row 8: ordinary pictures only, and only those of the emails whose pictures wait.
+        BlockedImages = page.BlockedImages;
+        var spam = SpamFolders(AccountId);
+        PicturesHeldInSpam = page.BlockedImages > 0 && _e.Config.Trackers.HoldSpam && rows.Any(r => spam.Contains(r.FolderId) && !policies[r.Id].AllowPictures);
+        SpamBarText = PicturesHeldInSpam ? TrackerText.SpamBar(page.BlockedImages) : "";
+        TrackerBars(page, notice);
         PageReady?.Invoke(page with { ReadStates = rows.ToDictionary(r => r.Id, r => r.IsSeen), Focus = FocusIn(rows), FocusToken = _focusToken });
     }
 
@@ -370,6 +465,7 @@ public partial class ThreadViewModel : ObservableObject
             var dark = ThemeManager.IsDark;
             var typography = _e.Config.Typography.Clone();
             var context = PageContext;
+            var notice = _e.Config.Trackers.Notice;
             var neighbours = Neighbours.Take(8).ToArray();
             foreach (var t in neighbours)
             {
@@ -384,29 +480,31 @@ public partial class ThreadViewModel : ObservableObject
                     var bodies = new Dictionary<long, (MessageBody?, Dictionary<string, string>)>();
                     foreach (var r in rows) { var b = _e.Store.GetBody(r.Id); bodies[r.Id] = (b, b?.Images ?? new Dictionary<string, string>()); }
                     var subject = SubjectOf(rows);
-                    var allow = _e.Config.RemoteImages == RemoteImages.Always
-                        || (_e.Config.RemoteImages == RemoteImages.Ask && rows.All(r => IsMine(r) || _e.Config.TrustedImageSenders.Contains(r.FromAddress, StringComparer.OrdinalIgnoreCase)));
+                    // Design TP1: the same policy code as the open conversation; "Load images" and "Allow once" belong to that one only.
+                    var policies = PicturePolicies(t.AccountId, rows, open: false);
+                    var allow = ImagesAllowed(policies);
                     var errors = new Dictionary<long, string>();
-                    return new { rows, bodies, subject, allow, errors, fp = Fingerprint(subject, rows, bodies, allow, dark, errors, t.AccountId, DeleteState(t.AccountId, t.ThreadKey)) };
+                    return new { rows, bodies, subject, allow, errors, policies, fp = Fingerprint(subject, rows, bodies, allow, dark, errors, policies, notice, t.AccountId, DeleteState(t.AccountId, t.ThreadKey)) };
                 }, ct);
                 ct.ThrowIfCancellationRequested();
                 if (context != PageContext) return;
                 if (prep == null) continue;
                 if (_pageCache.TryGet(key, out var hit) && hit.Fingerprint == prep.fp) continue;
-                var list = BuildRenderList(t.AccountId, prep.rows, prep.bodies, prep.errors);
-                var result = await Task.Run(() => HtmlRenderer.BuildConversation(prep.subject, list, prep.allow, DateTimeOffset.Now, dark, HoverDelay, typography, addressTips: false, headersButton: true), ct);
+                var list = BuildRenderList(t.AccountId, prep.rows, prep.bodies, prep.errors, prep.policies);
+                var result = await Task.Run(() => HtmlRenderer.BuildConversation(prep.subject, list, prep.allow, DateTimeOffset.Now, dark, HoverDelay, typography, addressTips: false, headersButton: true,
+                    trackerNotice: notice, trackerSettings: true), ct);
                 ct.ThrowIfCancellationRequested();
                 if (context != PageContext) return;
-                PutPage(key, prep.fp, result.Html, result.BlockedImages);
+                PutPage(key, prep.fp, result, PageGuard.Of(prep.policies.Values));
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { Log.Warn("prepare next conversations: " + ex.Message); }
     }
 
-    private void PutPage(string key, string fp, string html, int blocked)
+    private void PutPage(string key, string fp, RenderResult result, PageGuard guard)
     {
-        var page = new ReaderPage(key, fp, html, blocked, PageContext);
+        var page = new ReaderPage(key, fp, result.Html, result.BlockedImages, PageContext) { Trackers = result.Trackers, Guard = guard };
         _pageCache.Set(key, page, page.Bytes);
     }
 
@@ -419,14 +517,84 @@ public partial class ThreadViewModel : ObservableObject
     /// <summary>Design HM1: hover cards open after the same delay as the folder card (Settings → Appearance).</summary>
     private int HoverDelay => _e.Config.Appearance.FolderHover.DelayMs;
 
-    private bool ImagesAllowed(List<MessageRow> rows) =>
-        _imagesAllowedOnce || _e.Config.RemoteImages == RemoteImages.Always
-        || (_e.Config.RemoteImages == RemoteImages.Ask && rows.All(r => IsMine(r) || _e.Config.TrustedImageSenders.Contains(r.FromAddress, StringComparer.OrdinalIgnoreCase)));
+    /// <summary>Do the pictures of every email of a conversation show. Design TP1: the answer for each email — with
+    /// the Spam rule of row 18, from <see cref="TrackerProtection.PicturesShow"/> — is in <see cref="PicturePolicies"/>.</summary>
+    private static bool ImagesAllowed(Dictionary<long, PicturePolicy> policies) => policies.Values.All(p => p.AllowPictures);
+
+    /// <summary>Design TP1 (rows 29, 12): the bar of "As a bar above the email", and whether there is a tracker card to show.</summary>
+    private void TrackerBars(ReaderPage page, TrackerNotice notice)
+    {
+        int blocked = page.TrackersBlocked, allowed = page.TrackersAllowed;
+        HasTrackers = blocked + allowed > 0;
+        TrackerBarText = blocked > 0 ? TrackerText.Bar(blocked) : allowed > 0 ? TrackerText.Bar(allowed, allowed: true) : "";
+        TrackerBarAction = _trackersAllowedOnce ? TrackerText.BlockAgain : blocked > 0 ? TrackerText.AllowOnce : "";
+        ShowTrackerBar = notice == TrackerNotice.Bar && HasTrackers;
+    }
+
+    private void NoTrackerBars()
+    {
+        PicturesHeldInSpam = false;
+        SpamBarText = "";
+        HasTrackers = ShowTrackerBar = false;
+        TrackerBarText = TrackerBarAction = "";
+    }
+
+    /// <summary>Row 12, "Allow once": the trackers and pictures of this conversation load until another one is opened.</summary>
+    public void AllowTrackersOnce()
+    {
+        if (!HasThread || _trackersAllowedOnce) return;
+        _trackersAllowedOnce = true;
+        RenderAgain();
+    }
+
+    /// <summary>Row 12, "Block again": back to what the settings say (pictures shown with "Load images" stay shown).</summary>
+    public void BlockTrackersAgain()
+    {
+        if (!HasThread || !_trackersAllowedOnce) return;
+        _trackersAllowedOnce = false;
+        RenderAgain();
+    }
+
+    /// <summary>The bar's second button: "Allow once", then "Block again".</summary>
+    [RelayCommand]
+    private void ToggleTrackersOnce()
+    {
+        if (_trackersAllowedOnce) BlockTrackersAgain(); else AllowTrackersOnce();
+    }
+
+    /// <summary>"Show" on the bar and Ctrl+K "Show blocked trackers": the card of the first email that has one.</summary>
+    [RelayCommand]
+    private void ShowTrackers() => ShowTrackersRequested?.Invoke(0);
+
+    /// <summary>
+    /// Row 13, "Always allow trackers from {who}" on the card of one email. The sender is taken from the email itself —
+    /// it must be an email of the open conversation, not one of the user's own, and the address the page named must be
+    /// its sender's; an address is never taken on a page's word alone. Returns the sender's address when it was added
+    /// to the list (the caller says so, with Undo), else null.
+    /// </summary>
+    public string? AllowTrackerSender(long rowId, string namedAddress)
+    {
+        if (!HasThread || RowById(rowId) is not { } row || IsMine(row)) return null;
+        var address = row.FromAddress.Trim();
+        if (address.Length == 0 || !address.Contains('@') || !string.Equals(address, (namedAddress ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) return null;
+        if (!_e.Config.Trackers.Allow(address)) return null;
+        _e.Settings.Save();
+        RenderAgain();
+        return address;
+    }
+
+    /// <summary>Undo of the toast of <see cref="AllowTrackerSender"/>: the sender is off the list again.</summary>
+    public void DisallowTrackerSender(string address)
+    {
+        if (!_e.Config.Trackers.Remove(address)) return;
+        _e.Settings.Save();
+        RenderAgain();
+    }
 
     private Dictionary<long, string> _loadErrors = new();
 
     private List<RenderMessage> BuildRenderList(string accountId, List<MessageRow> rows, Dictionary<long, (MessageBody? body, Dictionary<string, string> images)> bodies,
-        Dictionary<long, string> errors)
+        Dictionary<long, string> errors, Dictionary<long, PicturePolicy> policies)
     {
         var account = _e.AccountById(accountId);
         var where = account?.Kind switch
@@ -462,6 +630,7 @@ public partial class ThreadViewModel : ObservableObject
             DeliveryReceipt = IsMine(r) ? receipts.GetValueOrDefault(Threading.NormalizeId(r.MessageId)) : null,
             LoadingText = $"Downloading from {where}…",
             LoadError = errors.TryGetValue(r.Id, out var err) ? err : null,
+            Policy = policies.GetValueOrDefault(r.Id) ?? PicturePolicy.BlockAll,   // design TP1: never "as before" by accident
         }).ToList();
     }
 
@@ -766,10 +935,29 @@ public partial class ThreadViewModel : ObservableObject
         UnreadCount = Messages.Count(m => !m.IsSeen), Flagged = IsPinned,
     };
 
+    /// <summary>
+    /// A click on a link of the reading page. Design TP1 (rows 19–21): with "Remove tracking additions from links" on,
+    /// known additions are taken off before it opens, and a toast offers the original. Never a <c>mailto:</c> link;
+    /// Unsubscribe… and a link copied with the right-click menu do not come through here.
+    /// </summary>
     public void OnLink(string href)
     {
-        if (href.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) Views.ComposeWindow.OpenMailto(href, AccountId);
-        else Ui.OpenExternal(href);
+        if (href.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) { Views.ComposeWindow.OpenMailto(href, AccountId); return; }
+        if (_e.Config.Trackers.CleanLinks && CleanLink(href) is { Changed: true } cleaned)
+        {
+            Ui.OpenExternal(cleaned.Url);
+            (_main ?? System.Windows.Application.Current?.MainWindow?.DataContext as MainViewModel)
+                ?.ShowLinkToast(TrackerText.LinkToast(cleaned.Removed.Count), TrackerText.OpenOriginal, () => Ui.OpenExternal(href));
+            return;
+        }
+        Ui.OpenExternal(href);
+    }
+
+    /// <summary>The link without its tracking additions; null when it cannot be read (then it opens as it is).</summary>
+    private static CleanedLink? CleanLink(string href)
+    {
+        try { return LinkCleaner.Clean(href); }
+        catch (Exception ex) { Log.Warn("clean link: " + ex.GetType().Name); return null; }
     }
 
     [RelayCommand]
@@ -896,7 +1084,7 @@ public partial class ThreadViewModel : ObservableObject
         _quickSending = true;
         try
         {
-            var id = await _e.QuickReplyAsync(original, text);
+            var id = await _e.QuickReplyAsync(original, text, pictures: _e.QuotePolicy(original));   // design TP1 (row 15)
             if (System.Windows.Application.Current.MainWindow?.DataContext is MainViewModel vm)
                 vm.ShowUndo(id, _e.Config.UndoSendSeconds, Threading.ReplySubject(original.Subject));
         }

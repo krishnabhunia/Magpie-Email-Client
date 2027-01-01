@@ -69,6 +69,12 @@ public partial class MainWindow
         Add("Save email", "The open email, or the ticked ones, as a file in your save folder.", "Ctrl+S", "save export file eml pdf download keep copy folder", () => SaveEmail(ask: false), () => CanSaveEmail, "Open an email first.");
         Add("Save email as…", "Choose the folder, the name and the type: email file, PDF, web page or text.", "Ctrl+Shift+S", "save as export file eml pdf html text choose folder", () => SaveEmail(ask: true), () => CanSaveEmail, "Open an email first.");
         Add("Saving emails settings", "Settings › General: the save folder, file type, names, sub-folders and favourite places.", "", "save folder place favourite eml pdf settings", () => SettingsWindow.OpenAt("General", "RowSaveEmails"));
+        // Design TP1: tracker protection.
+        Add(TrackerText.PaletteSettings, "Settings › General: " + TrackerText.BlockName + ", " + TrackerText.NoticeName + ", " + TrackerText.CleanLinksName + ", " + TrackerText.HoldSpamName + ".", "",
+            TrackerText.BlockKeywords + " " + TrackerText.NoticeKeywords + " settings", () => SettingsWindow.OpenAt("General", "RowTrackers"));
+        Add(TrackerText.PaletteSenders, TrackerText.PicturesPart + " · " + TrackerText.TrackersPart, "", TrackerText.AllowedSendersKeywords + " manage", () => AllowedSendersDialog.Open(this));
+        Add(TrackerText.PaletteShow, TrackerText.CardHeading, "", TrackerText.BlockKeywords + " " + TrackerText.NoticeKeywords + " card details",
+            () => _vm.Reader.ShowTrackersCommand.Execute(null), () => MailSelected() && _vm.Reader.HasTrackers, TrackerText.PaletteShowOff);
         // Designs RG2 / RG5: recipient groups.
         Add(RecipientGroups.SamePeopleWords, "A blank email to the To, Cc and Bcc of the open email you sent.", "Ctrl+Shift+N", "group recipients again same people",
             _vm.SamePeople, () => _vm.CanSamePeople, "Open an email you sent first.");

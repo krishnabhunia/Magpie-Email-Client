@@ -1563,4 +1563,120 @@ public class Release3000Tests
         Assert.Null(engine.PicturePolicyFor(row, true).Classify(Carrier, Banner));
         Assert.False(engine.QuotePolicy(row).BlockTrackers);
     }
+
+    // ---- stage 3: the second lock (row 17) ----
+
+    private const string Own = "magpie.local";
+    private const string ListedOpen = "https://acme.us12.list-manage.com/track/open.php?u=1f&id=2a&e=3c";
+    private const string PlainPicture = "https://img.northwind.example/banner.png";
+
+    private static PicturePolicy PagePolicy(bool pictures, bool allowedSender = false, bool block = true) =>
+        new() { AllowPictures = pictures, AllowedSender = allowedSender, BlockTrackers = block, MyAddresses = Mine };
+
+    [Theory]
+    [InlineData("data:image/png;base64,AAAA")]
+    [InlineData("blob:https://magpie.local/6f0c")]
+    [InlineData("about:blank")]
+    [InlineData("about:srcdoc")]
+    [InlineData("cid:logo@northwind.example")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void The_second_lock_never_touches_an_address_that_is_not_on_the_internet(string? address)
+    {
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard(address, isPicture: false, Own, PageGuard.Closed));
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard(address, isPicture: true, Own, null));
+    }
+
+    [Theory]
+    [InlineData("https://magpie.local/reader-shell-3.html", false)]
+    [InlineData("https://MAGPIE.LOCAL/favicon.ico", true)]
+    [InlineData("http://magpie.local/pdf-1.html", false)]
+    public void The_second_lock_never_touches_the_apps_own_page_host(string address, bool picture)
+    {
+        Assert.True(TrackerProtection.GuardAllows(address, picture, Own, PageGuard.Closed));
+        Assert.True(TrackerProtection.GuardAllows(address, picture, " Magpie.Local ", null));
+        // A host that only looks like it is the internet.
+        Assert.False(TrackerProtection.GuardAllows("https://magpie.local.example.net/a.js", false, Own, PageGuard.Of(PagePolicy(true, true))));
+        Assert.False(TrackerProtection.GuardAllows("https://magpie.local.example.net/a.png", true, Own, PageGuard.Closed));
+        Assert.False(TrackerProtection.GuardAllows("https://example.net/magpie.local/a.js", false, Own, PageGuard.Of(PagePolicy(true, true))));
+    }
+
+    [Fact]
+    public void The_second_lock_refuses_everything_from_the_internet_that_is_not_a_picture_whatever_the_page_allows()
+    {
+        foreach (var page in new PageGuard?[] { null, PageGuard.Closed, PageGuard.Of(PagePolicy(true)), PageGuard.Of(PagePolicy(true, allowedSender: true)), PageGuard.Of(PagePolicy(true, block: false)) })
+        {
+            Assert.Equal(GuardVerdict.NotAPicture, TrackerProtection.Guard("https://cdn.northwind.example/app.js", false, Own, page));
+            Assert.Equal(GuardVerdict.NotAPicture, TrackerProtection.Guard("http://fonts.example.net/a.woff2", false, Own, page));
+            Assert.Equal(GuardVerdict.NotAPicture, TrackerProtection.Guard(ListedOpen, false, Own, page));
+        }
+        // Without a known own host nothing is taken for the app's own page.
+        Assert.Equal(GuardVerdict.NotAPicture, TrackerProtection.Guard("https://magpie.local/x.js", false, "", PageGuard.Closed));
+        Assert.Equal(GuardVerdict.NotAPicture, TrackerProtection.Guard("https://magpie.local/x.js", false, null, PageGuard.Closed));
+    }
+
+    [Fact]
+    public void The_second_lock_holds_every_picture_while_no_email_of_the_page_shows_its_pictures()
+    {
+        foreach (var page in new PageGuard?[] { null, PageGuard.Closed, PageGuard.Of(PagePolicy(false)), PageGuard.Of(new[] { PagePolicy(false), PagePolicy(false, block: false) }),
+            PageGuard.Of(Array.Empty<PicturePolicy?>()), PageGuard.Of((IEnumerable<PicturePolicy?>?)null) })
+        {
+            Assert.Equal(GuardVerdict.PicturesHeld, TrackerProtection.Guard(PlainPicture, true, Own, page));
+            Assert.Equal(GuardVerdict.PicturesHeld, TrackerProtection.Guard(ListedOpen, true, Own, page));
+            Assert.Equal(GuardVerdict.PicturesHeld, TrackerProtection.Guard("//img.northwind.example/banner.png", true, Own, page));
+        }
+        Assert.Same(PageGuard.Closed, PageGuard.Of(PagePolicy(false)));
+        Assert.Same(PageGuard.Closed, new ReaderPage("k", "f", "<body></body>", 0).Guard);
+    }
+
+    [Fact]
+    public void With_pictures_showing_the_second_lock_refuses_only_what_its_address_makes_a_tracker()
+    {
+        var page = PageGuard.Of(PagePolicy(true));
+        Assert.True(page.PicturesLoad);
+        Assert.False(page.TrackersLoad);
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard(PlainPicture, true, Own, page));
+        Assert.Equal(GuardVerdict.Tracker, TrackerProtection.Guard(ListedOpen, true, Own, page));
+        Assert.Equal(GuardVerdict.Tracker, TrackerProtection.Guard(Carrier, true, Own, page));
+        // A size is not known to the lock: a picture from an unknown host without the user's address goes through.
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard("https://img.northwind.example/o.gif?c=1", true, Own, page));
+    }
+
+    [Fact]
+    public void The_second_lock_lets_trackers_through_when_an_email_of_the_page_lets_them_load()
+    {
+        // An allowed sender (or "Allow once") whose pictures show.
+        var allowed = PageGuard.Of(PagePolicy(true, allowedSender: true));
+        Assert.True(allowed.TrackersLoad);
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard(ListedOpen, true, Own, allowed));
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard(Carrier, true, Own, allowed));
+
+        // "Block trackers" off: as before TP1 — pictures follow the pictures rule, nothing is looked for.
+        var off = PageGuard.Of(PagePolicy(true, block: false));
+        Assert.True(off.TrackersLoad);
+        Assert.Null(off.Classifier);
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard(ListedOpen, true, Own, off));
+        Assert.Equal(GuardVerdict.PicturesHeld, TrackerProtection.Guard(ListedOpen, true, Own, PageGuard.Of(PagePolicy(false, block: false))));
+
+        // A conversation of two emails: a request cannot be traced to one of them, so the page goes by the most open one.
+        var mixed = PageGuard.Of(new PicturePolicy?[] { PagePolicy(false), null, PagePolicy(true, allowedSender: true) });
+        Assert.True(mixed.PicturesLoad && mixed.TrackersLoad);
+        Assert.Equal(GuardVerdict.Allow, TrackerProtection.Guard(ListedOpen, true, Own, mixed));
+        // An allowed sender whose pictures do not show lets nothing load.
+        var waiting = PageGuard.Of(new PicturePolicy?[] { PagePolicy(false, allowedSender: true), PagePolicy(true) });
+        Assert.True(waiting.PicturesLoad);
+        Assert.False(waiting.TrackersLoad);
+        Assert.Equal(GuardVerdict.Tracker, TrackerProtection.Guard(ListedOpen, true, Own, waiting));
+    }
+
+    [Fact]
+    public void A_prepared_page_carries_what_the_second_lock_allows_it()
+    {
+        var page = new ReaderPage("A\none", "f", "<body></body>", 0) { Guard = PageGuard.Of(PagePolicy(true)) };
+        Assert.True(page.Guard.PicturesLoad);
+        Assert.False(page.Guard.TrackersLoad);
+        Assert.Equal(page.Guard, (page with { Focus = 3 }).Guard);
+        Assert.Equal(PageGuard.Of(PagePolicy(true)), PageGuard.Of(PagePolicy(true)));
+        Assert.NotEqual(PageGuard.Of(PagePolicy(true)), PageGuard.Of(PagePolicy(true, allowedSender: true)));
+    }
 }

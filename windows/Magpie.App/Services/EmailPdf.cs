@@ -15,7 +15,9 @@ public static class EmailPdf
 
     public static bool Available => WebHost.RuntimeAvailable(out _);
 
-    public static async Task WriteAsync(string html, string path, CancellationToken ct)
+    /// <param name="guard">Design TP1 (row 17): what the page may ask the internet for while it is laid out — the
+    /// second lock of this hidden web view. Left out: nothing from the internet.</param>
+    public static async Task WriteAsync(string html, string path, CancellationToken ct, Core.Mail.PageGuard? guard = null)
     {
         if (!Available) throw new InvalidOperationException(NeedsRuntime);
         var web = new WebView2();
@@ -34,6 +36,7 @@ public static class EmailPdf
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             void OnDone(object? s, CoreWebView2NavigationCompletedEventArgs a) => loaded.TrySetResult(a.IsSuccess);
             core.NavigationCompleted += OnDone;
+            ReaderGuard.Attach(core, "PDF page").Page("pdf", guard ?? Core.Mail.PageGuard.Closed);
             core.Navigate(WebHost.Publish(html, "pdf"));
             using (ct.Register(() => loaded.TrySetCanceled(ct)))
             {

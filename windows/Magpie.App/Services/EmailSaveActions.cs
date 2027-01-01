@@ -67,6 +67,15 @@ public static class EmailSaveActions
         E.Config.RemoteImages == RemoteImages.Always
         || (E.Config.RemoteImages == RemoteImages.Ask && rows.All(r => E.Config.TrustedImageSenders.Contains(r.FromAddress, StringComparer.OrdinalIgnoreCase)));
 
+    /// <summary>
+    /// Design TP1 (row 16): what a saved page or PDF of this email may keep from the internet. Whether its pictures
+    /// stay is <see cref="AllowRemote"/>'s rule as before — but never by itself for an email in Spam while "In Spam,
+    /// load nothing from the internet" is on (row 18). Trackers are left out unless the sender's are allowed for
+    /// good; with "Block trackers" off everything is as before (row 22).
+    /// </summary>
+    private static PicturePolicy PicturesFor(MessageRow row, bool allowRemote) =>
+        E.PicturePolicyFor(row, allowRemote && !(E.Config.Trackers.HoldSpam && E.InSpam(row)));
+
     // ── the button, the menu ──
 
     /// <summary>The Save button and Ctrl+S: to the save folder, or asking where when Settings says "Always ask where".</summary>
@@ -198,7 +207,10 @@ public static class EmailSaveActions
                     var folder = folderFor(last);
                     Directory.CreateDirectory(folder);
                     var path = EmailSaver.Unique(exactPath ?? Path.Combine(folder, EmailSaver.FileName(last, S.Naming, SaveFormat.Pdf)));
-                    await EmailPdf.WriteAsync(EmailSaver.HtmlOfConversation(loaded, AllowRemote(group)), path, cts.Token);
+                    // Design TP1 (rows 16, 17): each email under its own policy, and the hidden web view's lock told the same.
+                    var allowRemote = AllowRemote(group);
+                    var pictures = loaded.Select(l => l.Row).DistinctBy(r => r.Id).ToDictionary(r => r.Id, r => PicturesFor(r, allowRemote));
+                    await EmailPdf.WriteAsync(EmailSaver.HtmlOfConversation(loaded, r => pictures[r.Id]), path, cts.Token, PageGuard.Of(pictures.Values));
                     if (S.AttachmentsBeside)
                         foreach (var (_, mime) in loaded) await EmailSaver.SaveAttachmentsAsync(mime, path, cts.Token, intoFolder: AttachmentFolder(path, loaded.Count > 1));
                     saved.Add(path);
@@ -207,7 +219,8 @@ public static class EmailSaveActions
                 foreach (var (row, mime) in loaded)
                 {
                     var path = exactPath ?? Path.Combine(folderFor(row), EmailSaver.FileName(row, S.Naming, format));
-                    var done = await EmailSaver.SaveAsync(row, mime, path, format, S.AttachmentsBeside, AllowRemote(new[] { row }), cts.Token);
+                    var allowOne = AllowRemote(new[] { row });
+                    var done = await EmailSaver.SaveAsync(row, mime, path, format, S.AttachmentsBeside, allowOne, cts.Token, pictures: PicturesFor(row, allowOne));
                     saved.Add(done.Path);
                 }
             }
