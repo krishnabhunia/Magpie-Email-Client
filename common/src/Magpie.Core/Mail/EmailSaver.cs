@@ -317,13 +317,15 @@ public static class EmailSaver
     /// The email as one web page that needs nothing else: the header lines, then the cleaned text with its own pictures
     /// inside the file. Used for "Web page (.html)" and as the page a PDF is printed from. Scripts never get in.
     /// </summary>
-    public static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote)
+    public static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote) => HtmlOf(row, mime, allowRemote, null);
+
+    private static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote, string? title)
     {
         string body;
         if (!string.IsNullOrWhiteSpace(mime.HtmlBody)) body = Scoped(HtmlRenderer.SanitizeBody(mime.HtmlBody!, InlineImages(mime), allowRemote, logFailure: false).html);
         else body = "<pre style=\"white-space:pre-wrap;font:inherit;margin:0\">" + WebUtility.HtmlEncode(mime.TextBody ?? "") + "</pre>";
         var sb = new StringBuilder();
-        sb.Append("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>").Append(WebUtility.HtmlEncode(row.Subject)).Append("</title>\n")
+        sb.Append("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>").Append(WebUtility.HtmlEncode(title ?? row.Subject)).Append("</title>\n")
           .Append("<style>body{font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:#111;margin:24px}table.mp-head{border-collapse:collapse;margin:0 0 14px}")
           .Append("table.mp-head td{padding:2px 10px 2px 0;vertical-align:top;font-size:13px}table.mp-head td.l{color:#555;white-space:nowrap}hr.mp{border:0;border-top:1px solid #ccc;margin:0 0 16px}")
           .Append("img{max-width:100%}@media print{body{margin:0}}</style></head><body>\n<table class=\"mp-head\">");
@@ -336,14 +338,23 @@ public static class EmailSaver
     }
 
     /// <summary>Several emails of a conversation as one page (for one PDF), oldest first.</summary>
-    public static string HtmlOfConversation(IReadOnlyList<(MessageRow Row, MimeMessage Mime)> emails, bool allowRemote)
+    public static string HtmlOfConversation(IReadOnlyList<(MessageRow Row, MimeMessage Mime)> emails, bool allowRemote) =>
+        HtmlOfEmails(emails.Select(e => (e.Row, e.Mime, allowRemote)).ToList(), null);
+
+    /// <summary>
+    /// Emails as one page, in the order given, each starting on a new page of paper (design PT1: the page Print
+    /// shows). Each email says for itself whether its pictures from the internet are in; <paramref name="title"/>
+    /// is the page's own title, the first email's subject when it is null.
+    /// </summary>
+    public static string HtmlOfEmails(IReadOnlyList<(MessageRow Row, MimeMessage Mime, bool AllowRemote)> emails, string? title)
     {
-        if (emails.Count == 1) return HtmlOf(emails[0].Row, emails[0].Mime, allowRemote);
+        if (emails.Count == 0) return "";
+        if (emails.Count == 1) return HtmlOf(emails[0].Row, emails[0].Mime, emails[0].AllowRemote, title);
         var sb = new StringBuilder();
         var first = true;
-        foreach (var (row, mime) in emails)
+        foreach (var (row, mime, allowRemote) in emails)
         {
-            var page = HtmlOf(row, mime, allowRemote);
+            var page = HtmlOf(row, mime, allowRemote, title);
             var open = page.IndexOf("<body>", StringComparison.Ordinal) + "<body>".Length;
             var close = page.LastIndexOf("</body>", StringComparison.Ordinal);
             if (first) sb.Append(page[..open]);

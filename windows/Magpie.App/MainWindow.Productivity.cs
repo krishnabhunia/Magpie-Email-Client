@@ -70,6 +70,9 @@ public partial class MainWindow
         Add("Save email", "The open email, or the ticked ones, as a file in your save folder.", "Ctrl+S", "save export file eml pdf download keep copy folder", () => SaveEmail(ask: false), () => CanSaveEmail, "Open an email first.");
         Add("Save email as…", "Choose the folder, the name and the type: email file, PDF, web page or text.", "Ctrl+Shift+S", "save as export file eml pdf html text choose folder", () => SaveEmail(ask: true), () => CanSaveEmail, "Open an email first.");
         Add("Saving emails settings", "Settings › General: the save folder, file type, names, sub-folders and favourite places.", "", "save folder place favourite eml pdf settings", () => SettingsWindow.OpenAt("General", "RowSaveEmails"));
+        // Design PT1: print.
+        Add(EmailPrint.Command, EmailPrint.CommandDetail, EmailPrint.Key, "print printer paper hard copy page pages", PrintEmail, () => CanSaveEmail, EmailPrint.CommandOff);
+        Add(EmailPrint.SettingsCommand, EmailPrint.SettingsCommandDetail, "", "print printing printer paper preview window conversation settings", () => SettingsWindow.OpenAt("General", "RowPrinting"));
         // Designs RG2 / RG5: recipient groups.
         Add(RecipientGroups.SamePeopleWords, "A blank email to the To, Cc and Bcc of the open email you sent.", "Ctrl+Shift+N", "group recipients again same people",
             _vm.SamePeople, () => _vm.CanSamePeople, "Open an email you sent first.");

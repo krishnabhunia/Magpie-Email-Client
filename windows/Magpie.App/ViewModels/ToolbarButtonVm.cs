@@ -35,6 +35,7 @@ public sealed class ToolbarButtonVm
         ["forward"] = ("Forward", "forward", "F", "Forward"),
         ["samepeople"] = (Magpie.Core.Mail.RecipientGroups.SamePeopleButton, "samepeople", "", Magpie.Core.Mail.RecipientGroups.SamePeopleTip + " (Ctrl+Shift+N)"),
         ["save"] = (Magpie.Core.Mail.EmailSaver.SaveWords, "save", "Ctrl+S", Magpie.Core.Mail.EmailSaver.ButtonTip),
+        ["print"] = (Magpie.Core.Mail.EmailPrint.ButtonName, "print", Magpie.Core.Mail.EmailPrint.Key, Magpie.Core.Mail.EmailPrint.ButtonTip),   // design PT1
         // Row hover actions only (design H3)
         ["read"] = ("Read / unread", "unread", "", "Mark as read or unread"),
         ["spam"] = ("Spam", "spam", "", "Move to Spam"),

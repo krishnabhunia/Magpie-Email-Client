@@ -229,7 +229,8 @@ public sealed class Release2100Tests
         var shown = a.Toolbar.Where(b => b.Visible).Select(b => b.Id).ToList();
         // 24.0.0 (design RG5) added Same people and 25.0.0 (design SE1) added Save, both shown by default too.
         Assert.Equal(new[] { "archive", "delete", "snooze", "setaside", "remind", "tag", "pin", "move", "window", "samepeople", "save" }, shown);
-        Assert.Equal(new[] { "unread", "replyall", "forward" }, a.Toolbar.Where(b => !b.Visible).Select(b => b.Id));
+        // 33.0.0 (design PT1, place A) added Print, switched off at first: it is listed in ⋯ until it is ticked.
+        Assert.Equal(new[] { "unread", "replyall", "forward", "print" }, a.Toolbar.Where(b => !b.Visible).Select(b => b.Id));
         Assert.Equal(a.Toolbar.Count, a.Toolbar.Select(b => b.Id).Distinct().Count());
     }
 

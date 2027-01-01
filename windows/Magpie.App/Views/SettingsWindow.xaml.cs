@@ -266,6 +266,7 @@ public partial class SettingsWindow : Window
             ("Ctrl+Shift+Enter", "Send now (a message waiting to be sent)"), ("Ctrl+Z", "Undo send (the newest one)"),
             ("Ctrl+Shift+←  /  →", "Sidebar narrower / wider (narrowest = icon rail)"), ("Ctrl+Shift+B", "Show / hide the sidebar"),
             ("Click a sender's initials", "Tick a conversation for a bulk action"),
+            ("Ctrl+S", "Save the open email, or the ticked ones, as a file"), (Magpie.Core.Mail.EmailPrint.Key, Magpie.Core.Mail.EmailPrint.KeyLine),
         };
         // Design MA1 (keys K1): the title bar's Menu and Settings.
         keys.AddRange(Magpie.Core.Settings.QuickMenu.KeyRows);

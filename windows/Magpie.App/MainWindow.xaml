@@ -777,6 +777,7 @@
                                         <Button Style="{StaticResource Button.Bulk}" Content="Move ▾" Tag="move" Click="OnBulkAction" />
                                         <!-- Design SE1: the ticked emails as files, as the Save button does -->
                                         <Button Style="{StaticResource Button.Bulk}" x:Name="BulkSave" Content="Save" Tag="save" Click="OnBulkAction" ToolTip="Save the ticked emails as files (Ctrl+S)" />
+                                        <Button Style="{StaticResource Button.Bulk}" x:Name="BulkPrint" Content="Print" Tag="print" Click="OnBulkAction" ToolTip="Print the ticked emails (Ctrl+P)" />
                                         <Button Style="{StaticResource Button.Bulk}" Content="Tag ▾" Tag="tag" Click="OnBulkAction" Visibility="{Binding IsNotBinView, Converter={StaticResource BoolToVis}}" />
                                         <Button Style="{StaticResource Button.Bulk}" Content="Snooze ▾" Tag="snooze" Click="OnBulkAction" Visibility="{Binding IsNotBinView, Converter={StaticResource BoolToVis}}" />
                                         <Button Style="{StaticResource Button.Bulk}" Content="Pin" Tag="pin" Click="OnBulkAction" Visibility="{Binding IsNotBinView, Converter={StaticResource BoolToVis}}" />
