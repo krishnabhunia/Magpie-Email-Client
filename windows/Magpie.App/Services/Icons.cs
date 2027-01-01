@@ -30,6 +30,9 @@ public static class Icons
         ["spam"] = new("Spam", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M6 6l12 12", "#A21CAF", "#FAE8FF", "#F5D0FE", "#701A75"),
         ["delete"] = new("Delete", "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13", "#B91C1C", "#FEE2E2", "#FECACA", "#7F1D1D"),
         ["remind"] = new("Remind", "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4", "#C2410C", "#FFEDD5", "#FED7AA", "#7C2D12"),
+        // Design RS1: a feed (the sidebar's rail, the Settings page) and "Open in browser".
+        ["feed"] = new("Feed", "M5 18a1 1 0 1 0 2 0 1 1 0 1 0-2 0z M4 11a9 9 0 0 1 9 9 M4 4a16 16 0 0 1 16 16", "#C2410C", "#FFEDD5", "#FED7AA", "#7C2D12"),
+        ["browser"] = new("Open in browser", "M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "#1D4ED8", "#DBEAFE", "#BFDBFE", "#1E3A8A"),
         ["tag"] = new("Tag", "M3 12V3h9l9 9-9 9z M8 8h.01", "#BE185D", "#FCE7F3", "#FBCFE8", "#831843"),
         ["move"] = new("Move", "M3 6h6l2 2h10v11H3z M10 14h6 M14 12l2 2-2 2", "#334155", "#E2E8F0", "#E2E8F0", "#334155"),
         // Design OW1: open in its own window — a window with an arrow leaving its top-right corner.

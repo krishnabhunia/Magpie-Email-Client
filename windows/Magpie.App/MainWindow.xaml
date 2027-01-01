@@ -485,6 +485,86 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
+                            <!-- Design RS1 (option A): the FEEDS section. It shows once the first feed is added (Settings → Feeds
+                                 switches it). Folders are one level deep; a feed that failed five checks in a row is greyed, with an
+                                 amber mark where its number would be. -->
+                            <StackPanel x:Name="FeedsSection" Visibility="{Binding ShowFeeds, Converter={StaticResource BoolToVis}}">
+                                <Border Style="{StaticResource Divider}" Margin="14,8" Visibility="{Binding SidebarRail, Converter={StaticResource BoolToVis}}" />
+                                <Grid Style="{StaticResource WideOnly}">
+                                    <Grid.ContextMenu>
+                                        <ContextMenu Opened="OnFeedsHeadingMenuOpened" />
+                                    </Grid.ContextMenu>
+                                    <ToggleButton x:Name="FeedsHeading" Style="{StaticResource Toggle.SectionHeader}" IsChecked="{Binding FeedsOpen, Mode=TwoWay}"
+                                                  AutomationProperties.Name="Feeds" ToolTip="Show or hide feeds">
+                                        <DockPanel>
+                                            <TextBlock x:Name="FeedsUnread" DockPanel.Dock="Right" Text="{Binding FeedsUnreadText}" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,30,0"
+                                                       Foreground="{DynamicResource Brush.Accent.Text}" VerticalAlignment="Center" ty:Typography.Role="folderCount" />
+                                            <TextBlock Text="FEEDS" VerticalAlignment="Center" ty:Typography.Role="navHeading" />
+                                        </DockPanel>
+                                    </ToggleButton>
+                                    <Button x:Name="AddFeedButton" Style="{StaticResource Button.IconSymbol}" Content="+" Width="24" Height="24" MinHeight="24" HorizontalAlignment="Right"
+                                            VerticalAlignment="Center" Margin="0,10,12,0" Click="OnAddFeed" ToolTip="Add a feed" AutomationProperties.Name="Add a feed" />
+                                </Grid>
+                                <ItemsControl x:Name="FeedNavList" ItemsSource="{Binding FeedNav}" Visibility="{Binding ShowFeedLines, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:NavItem}">
+                                            <RadioButton IsChecked="{Binding IsSelected, Mode=OneWay}" MinHeight="30" ToolTip="{Binding FeedTip}" ToolTipService.InitialShowDelay="700"
+                                                         Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                                <RadioButton.Style>
+                                                    <Style TargetType="RadioButton" BasedOn="{StaticResource Button.Folder}">
+                                                        <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVis}}" />
+                                                    </Style>
+                                                </RadioButton.Style>
+                                                <RadioButton.ContextMenu>
+                                                    <ContextMenu Opened="OnFeedMenuOpened" />
+                                                </RadioButton.ContextMenu>
+                                                <Grid>
+                                                    <Grid.Style>
+                                                        <Style TargetType="Grid">
+                                                            <Setter Property="Margin" Value="{Binding Indent}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding DataContext.SidebarRail, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                                    <Setter Property="Margin" Value="0" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Grid.Style>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="28" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid Width="18" Style="{StaticResource WideOnly}">
+                                                        <Button Style="{StaticResource Button.FolderChevron}" Visibility="{Binding IsFeedFolder, Converter={StaticResource BoolToVis}}"
+                                                                Click="OnFeedFolderToggle" ToolTip="Show or hide the feeds in this folder" />
+                                                    </Grid>
+                                                    <Grid Grid.Column="1" HorizontalAlignment="Left" Opacity="{Binding FeedOpacity}">
+                                                        <svc:IconChip Icon="folder" Size="21" Visibility="{Binding IsFeedFolder, Converter={StaticResource BoolToVis}}" />
+                                                        <!-- A feed: a small coloured square with the first letter of its name -->
+                                                        <Border Width="20" Height="20" CornerRadius="5" Background="{Binding TagColor, Converter={StaticResource HexBrush}}"
+                                                                Visibility="{Binding IsFeed, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="{Binding FeedLetter}" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <Border Style="{StaticResource RailBadge}" Background="{Binding CountBrush}">
+                                                            <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Brush.RailBadge.Text}" VerticalAlignment="Center" HorizontalAlignment="Center" ty:Typography.Role="folderCount" />
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Label}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="{Binding FeedOpacity}"
+                                                               Style="{StaticResource WideOnly.Text}" ty:Typography.Role="folder" />
+                                                    <TextBlock Grid.Column="3" FontSize="11.5" VerticalAlignment="Center" Style="{StaticResource WideOnly.Text}" ty:Typography.Role="folderCount"
+                                                               Visibility="{Binding ShowFeedCount, Converter={StaticResource BoolToVis}}">
+                                                        <Run Text="{Binding CountMain, Mode=OneWay}" Foreground="{Binding CountBrush}" FontWeight="{Binding CountBold, Converter={StaticResource BoldIfTrue}}" /><Run Text="{Binding CountRest, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                                    </TextBlock>
+                                                    <TextBlock Grid.Column="3" Text="&#xE7BA;" FontFamily="{StaticResource Font.Icons}" FontSize="12" Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center"
+                                                               Visibility="{Binding FeedFailing, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="This feed could not be read" />
+                                                </Grid>
+                                            </RadioButton>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
                             <Border Style="{StaticResource Divider}" Margin="14,8" Visibility="{Binding SidebarRail, Converter={StaticResource BoolToVis}}" />
                             <ToggleButton Style="{StaticResource WideOnly.Toggle}" IsChecked="{Binding TagsOpen, Mode=TwoWay}"
                                           AutomationProperties.Name="Tags" ToolTip="Show or hide tags">
@@ -558,7 +638,7 @@
                     </DockPanel>
 
                     <TextBox Grid.Row="1" x:Name="SearchBox" Style="{StaticResource TextBox.Search}" Margin="14,0,14,8"
-                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="Search  (from:  subject:  has:attachment  is:unread)"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding SearchHint}"
                              PreviewKeyDown="OnSearchKey"  ty:Typography.Role="search" />
 
                     <StackPanel Grid.Row="2">
@@ -704,9 +784,15 @@
                                 </WrapPanel>
                             </Border>
 
-                            <ListBox Grid.Row="3" x:Name="ThreadList" ScrollViewer.ScrollChanged="OnThreadListScroll" Style="{StaticResource ListBox.Mail}" ItemsSource="{Binding Threads}" SelectedItem="{Binding Selected, Mode=TwoWay}" PreviewMouseLeftButtonUp="OnThreadListClick" MouseDoubleClick="OnThreadListDoubleClick"
+                            <!-- Design RS1: in Pinned, the pinned feed items sit in a short group of their own above the pinned emails -->
+                            <DockPanel Grid.Row="3">
+                                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,0,0,1"
+                                        Visibility="{Binding ShowPinnedFeedRows, Converter={StaticResource BoolToVis}}">
+                                    <views:FeedListView x:Name="PinnedFeedList" Pinned="True" MaxHeight="236" />
+                                </Border>
+                            <ListBox x:Name="ThreadList" ScrollViewer.ScrollChanged="OnThreadListScroll" Style="{StaticResource ListBox.Mail}" ItemsSource="{Binding Threads}" SelectedItem="{Binding Selected, Mode=TwoWay}" PreviewMouseLeftButtonUp="OnThreadListClick" MouseDoubleClick="OnThreadListDoubleClick"
                                      PreviewMouseLeftButtonDown="OnThreadListDragDown" PreviewMouseMove="OnThreadListDragMove"
-                                     Visibility="{Binding IsScheduledView, Converter={StaticResource InvBoolToVis}}">
+                                     Visibility="{Binding ShowThreadList, Converter={StaticResource BoolToVis}}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ThreadItem}">
                                         <Grid Loaded="OnRowLoaded">
@@ -895,6 +981,7 @@
                                     <ContextMenu x:Name="ListMenu" Opened="OnListMenuOpened" />
                                 </ListBox.ContextMenu>
                             </ListBox>
+                            </DockPanel>
 
                             <!-- Scheduled (send later) list -->
                             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsScheduledView, Converter={StaticResource BoolToVis}}">
@@ -936,6 +1023,9 @@
                             <TextBlock Text="{Binding EmptyText}" Foreground="{DynamicResource Brush.Text.Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        TextWrapping="Wrap" TextAlignment="Center" Margin="30" MaxWidth="280" IsHitTestVisible="False"
                                        Visibility="{Binding EmptyText, Converter={StaticResource BoolToVis}}"  ty:Typography.Role="listBadges" />
+
+                            <!-- Design RS1 (option A): a feed, or a folder of feeds, has a list of its own in place of the list of emails -->
+                            <views:FeedListView x:Name="FeedItemsView" Grid.Row="0" Grid.RowSpan="5" Visibility="{Binding IsFeedView, Converter={StaticResource BoolToVis}}" />
 
                             <!-- Design PE1: under the person list — how many, Trash and Spam, and the server for emails not on this PC yet -->
                             <Border Grid.Row="4" BorderBrush="{DynamicResource Brush.Divider}" BorderThickness="0,1,0,0" Background="{DynamicResource Brush.Window.Background}" Padding="16,7,14,7"
@@ -1004,8 +1094,10 @@
                                 Visibility="{Binding DataContext.IsContactsView, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
 
             <!-- ─── Reading pane ─── -->
+            <!-- Design RS1: a feed item has a reader of its own, so the reader of an email is hidden while one is open -->
+            <views:FeedReaderView x:Name="FeedReaderPane" Grid.Column="4" Visibility="{Binding ShowFeedReader, Converter={StaticResource BoolToVis}}" />
             <Grid Grid.Column="4" Background="{DynamicResource Brush.Card.Background}" DataContext="{Binding Reader}"
-                  Visibility="{Binding DataContext.IsMailView, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
+                  Visibility="{Binding DataContext.ShowMailReader, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
