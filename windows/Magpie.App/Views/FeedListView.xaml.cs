@@ -88,6 +88,23 @@ public partial class FeedListView : UserControl
         finally { _setting = false; }
     }
 
+    /// <summary>
+    /// Gives this list the keyboard (Esc or Down in the search box): the row of the open item when it is listed here,
+    /// else the list itself. Returns what was given it.
+    /// </summary>
+    public UIElement TakeKeyboard()
+    {
+        UIElement to = FeedList;
+        if (FeedList.SelectedItem is { } open)
+        {
+            FeedList.ScrollIntoView(open);
+            FeedList.UpdateLayout();
+            if (FeedList.ItemContainerGenerator.ContainerFromItem(open) is ListBoxItem row) to = row;
+        }
+        to.Focus();
+        return to;
+    }
+
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_setting || _vm == null) return;

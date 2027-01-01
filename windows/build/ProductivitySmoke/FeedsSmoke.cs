@@ -31,6 +31,9 @@ internal static partial class Program
             && reader.FindName("FeedTitle") is TextBlock && reader.FindName("FeedSource") is TextBlock && reader.FindName("FeedPicturesStrip") is Border
             && reader.FindName("FeedShowPictures") is Button && reader.FindName("FeedAlwaysPictures") is Button && reader.FindName("FeedPickText") is TextBlock,
             "Main window has the feed reader: five buttons, the head, the pictures strip");
+        Assert(!window.ViewModel.IsFeedView && !window.OnFeedSearchKey(System.Windows.Input.Key.Down) && !window.OnFeedSearchKey(System.Windows.Input.Key.Escape)
+            && !window.OnFeedSearchKey(System.Windows.Input.Key.Enter),
+            "Outside a feed view, Esc and Down in the search box stay with the list of emails");
     }
 
     /// <summary>
@@ -187,6 +190,21 @@ internal static partial class Program
             vm.FeedSelected = null;
             Assert(vm.ShowMailReader && vm.FeedReader.NoItem, "Closing it gives the pane back to emails");
 
+            // The search box in Pinned: the emails keep Esc and Down; Down goes to the pinned feed items only when no email was found.
+            var pinnedListed = vm.Threads.Count;
+            if (pinnedListed > 0)
+                Assert(vm.FeedSearchKey(down: true) == FeedSearchKeyList.None && vm.FeedSearchKey(down: false) == FeedSearchKeyList.None && vm.FeedSelected == null,
+                    "In Pinned with a pinned email, Esc and Down in the search box stay with the emails");
+            vm.SearchText = "Rates held";
+            PumpUntil(() => vm.Threads.Count == 0 && vm.PinnedFeedRows.Count == 1);
+            Assert(vm.FeedSearchKey(down: false) == FeedSearchKeyList.None && vm.SearchText == "Rates held" && vm.FeedSelected == null,
+                "Esc there is still the emails' key");
+            Assert(vm.FeedSearchKey(down: true) == FeedSearchKeyList.PinnedGroup && vm.FeedSelected == vm.PinnedFeedRows[0] && vm.Selected == null,
+                "A search in Pinned that finds only a feed item: Down opens that item");
+            vm.FeedSelected = null;
+            vm.SearchText = "";
+            PumpUntil(() => vm.Threads.Count == pinnedListed && vm.PinnedFeedRows.Count == 1);
+
             Assert(vm.GoToFeed(quiet.Id) && vm.IsFeedView && vm.FeedRows.Count == 1 && !vm.FeedRows[0].HasLink, "Go to feed opens the other feed's list");
             vm.FeedSelected = vm.FeedRows[0];
             Assert(!vm.FeedReader.CanOpen && vm.FeedReader.Page.Contains("Only words, no address", StringComparison.Ordinal), "An item without an address cannot be opened in the browser");
@@ -196,9 +214,29 @@ internal static partial class Program
             vm.SearchText = "monsoon";
             PumpUntil(() => vm.FeedRows.Count == 1 && vm.FeedRows[0].Title == "Monsoon arrives early");
             Assert(vm.IsFeedView, "Searching in a feed stays in the feed");
+            // Esc and Down in the search box go to the feed's list: the list of emails is hidden here and cannot take the keyboard.
+            Assert(!vm.ShowThreadList && vm.FeedSelected == null, "In a feed view the list of emails is hidden and nothing is open after the search");
+            Assert(vm.FeedSearchKey(down: true) == FeedSearchKeyList.FeedView && vm.FeedSelected == vm.FeedRows[0] && vm.Selected == null && vm.SearchText == "monsoon",
+                "Down in the search box of a feed opens the first item found");
+            var keyView = new FeedListView { DataContext = vm };
+            var keyHost = new Window { Content = keyView, Width = 420, Height = 420, ShowActivated = false, ShowInTaskbar = false, Left = -3000, Top = -3000 };
+            windows.Add(keyHost);
+            keyHost.Show();
+            keyHost.UpdateLayout();
+            Settle();
+            var keyList = (ListBox)keyView.FindName("FeedList");
+            var took = keyView.TakeKeyboard();
+            Assert(took is ListBoxItem { IsVisible: true, Focusable: true, IsEnabled: true } tookRow && ReferenceEquals(tookRow.DataContext, vm.FeedRows[0]),
+                "The feed's list gives the keyboard to the row of the open item (" + took.GetType().Name + ")");
+            var found = vm.FeedRows[0];
+            Assert(vm.FeedSearchKey(down: true) == FeedSearchKeyList.FeedView && ReferenceEquals(vm.FeedSelected, found), "Down again keeps the open item");
             vm.SearchText = "zebra";
             PumpUntil(() => vm.FeedRows.Count == 0 && vm.FeedEmptyText == FeedText.EmptySearch);
-            vm.SearchText = "";
+            Assert(vm.FeedSearchKey(down: true) == FeedSearchKeyList.FeedView && vm.FeedSelected == null, "Down with nothing found opens nothing and still leaves the search box");
+            Settle();
+            Assert(ReferenceEquals(keyView.TakeKeyboard(), keyList) && keyList is { IsVisible: true, Focusable: true }, "With no item open the list itself takes the keyboard");
+            keyHost.Close();
+            Assert(vm.FeedSearchKey(down: false) == FeedSearchKeyList.FeedView && vm.SearchText.Length == 0, "Esc in the search box of a feed clears the search");
             PumpUntil(() => vm.FeedRows.Count == 3);
 
             // ── the three menus use the design's words, in its order ──

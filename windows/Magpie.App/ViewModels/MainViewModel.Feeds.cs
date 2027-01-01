@@ -9,6 +9,9 @@ using Magpie.Core.Settings;
 
 namespace Magpie.App.ViewModels;
 
+/// <summary>Design RS1: the list of feed items that takes Esc or Down from the search box; None = the list of emails does.</summary>
+public enum FeedSearchKeyList { None, FeedView, PinnedGroup }
+
 /// <summary>Design RS1: one feed item in the list of a feed (or in the Pinned list).</summary>
 public sealed partial class FeedRow : ObservableObject
 {
@@ -561,6 +564,28 @@ public partial class MainViewModel
         var at = FeedSelected == null ? -1 : shown.IndexOf(FeedSelected);
         var to = Math.Clamp(at < 0 ? (by > 0 ? 0 : shown.Count - 1) : at + by, 0, shown.Count - 1);
         FeedSelected = shown[to];
+    }
+
+    /// <summary>
+    /// Esc (<paramref name="down"/> false) or Down pressed in the search box: which list of feed items takes the key,
+    /// or <see cref="FeedSearchKeyList.None"/> when the list of emails does. A feed view hides the list of emails, so
+    /// there Esc clears the search and Down picks the first item found when none is open. In Pinned the emails keep
+    /// both keys; only when the search found no pinned email does Down go to the pinned feed items above them.
+    /// </summary>
+    public FeedSearchKeyList FeedSearchKey(bool down)
+    {
+        if (IsFeedView)
+        {
+            if (!down) SearchText = "";
+            else if (FeedSelected == null) FeedStep(1);
+            return FeedSearchKeyList.FeedView;
+        }
+        if (down && ShowPinnedFeedRows && Threads.Count == 0)
+        {
+            if (FeedSelected == null) FeedStep(1);
+            return FeedSearchKeyList.PinnedGroup;
+        }
+        return FeedSearchKeyList.None;
     }
 
     // ── the reader's buttons and the bar of ticked items ──

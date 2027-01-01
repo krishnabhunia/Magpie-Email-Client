@@ -46,6 +46,21 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// Esc or Down in the search box while a list of feed items is the one to go to (the list of emails is hidden in
+    /// a feed view and cannot take the keyboard). True when a list of feed items took the key.
+    /// </summary>
+    public bool OnFeedSearchKey(Key key)
+    {
+        if (key is not (Key.Escape or Key.Down)) return false;
+        switch (_vm.FeedSearchKey(key == Key.Down))
+        {
+            case FeedSearchKeyList.FeedView: FeedItemsView.TakeKeyboard(); return true;
+            case FeedSearchKeyList.PinnedGroup: PinnedFeedList.TakeKeyboard(); return true;
+            default: return false;
+        }
+    }
+
+    /// <summary>
     /// The keys of a feed item (section 4.1): J / K next and previous, U read or unread, P pin, B open in the browser,
     /// F share by email, Del remove, / search. True when the key was used. R and A do nothing on a feed item: it has
     /// no sender to answer.

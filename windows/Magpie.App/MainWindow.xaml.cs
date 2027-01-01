@@ -791,6 +791,7 @@ public partial class MainWindow : Window, IReaderHost
 
     private void OnSearchKey(object sender, KeyEventArgs e)
     {
+        if (OnFeedSearchKey(e.Key)) { e.Handled = true; return; }   // design RS1: a list of feed items takes the key
         if (e.Key == Key.Escape) { _vm.SearchText = ""; ThreadList.Focus(); e.Handled = true; }
         else if (e.Key == Key.Down) { ThreadList.Focus(); if (_vm.Threads.Count > 0) _vm.Selected ??= _vm.Threads[0]; e.Handled = true; }
     }
