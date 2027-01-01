@@ -632,9 +632,10 @@ public sealed class MailEngine : IDisposable
         foreach (var o in Store.GetPendingOps(accountId).Where(o => o.Kind == PendingOpKind.Copy && o.Arg == label.Id))
             done.Add(Threading.NormalizeId(o.MessageId));
         var pick = copies.Where(m => m.FolderId != label.Id && fromFolders.Contains(m.FolderId)).ToList();
-        if (pick.Count == 0 && !copies.Any(m => done.Contains(Threading.NormalizeId(m.MessageId))))
+        if (pick.Count == 0)
         {
             // Listed from elsewhere (a search, an archived email): a label is the email's, whichever folder shows it.
+            // Each email is decided by itself below: one that has the label, or has it waiting, is skipped.
             var bins = Store.GetFolders(accountId).Where(f => f.Role is FolderRole.Trash or FolderRole.Junk).Select(f => f.Id).ToHashSet();
             pick = copies.Where(m => m.FolderId != label.Id && !bins.Contains(m.FolderId)).ToList();
         }
