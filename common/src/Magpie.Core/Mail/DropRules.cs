@@ -99,6 +99,18 @@ public static class DropRules
         folders.Where(f => fromBinList || f.Role is not (FolderRole.Trash or FolderRole.Junk)).Select(f => f.Id).ToList();
 
     /// <summary>
+    /// Where a drop on Trash or Spam takes the emails from. An archived Gmail conversation that a search listed is in
+    /// none of the folders a drop names, only in All Mail: then it is taken from there, as Delete in the All Mail
+    /// list does — otherwise the drop would wait with Undo and then change nothing.
+    /// </summary>
+    public static List<long> BinSource(IEnumerable<MessageRow> copies, List<long> folders, IEnumerable<MailFolder> accountFolders)
+    {
+        if (copies.Any(m => folders.Contains(m.FolderId))) return folders;
+        var all = accountFolders.Where(f => f.Role == FolderRole.All).Select(f => f.Id).ToList();
+        return all.Count > 0 ? all : folders;
+    }
+
+    /// <summary>
     /// A move that found nothing to move: the email is only in Gmail's All Mail (archived, listed by a search), which
     /// a move never touches. Dropped on a label or on Inbox it gets that label instead, and stays in All Mail.
     /// </summary>
