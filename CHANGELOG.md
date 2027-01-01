@@ -17,6 +17,8 @@
 - **Ctrl+K has four new commands:** Rules, Templates, Signatures and replies, Update or downgrade.
 - **Settings → Keyboard shortcuts** lists the new keys.
 - Not on the Mac: its menu bar already has Settings… and Check for Updates…, and its Settings has no Rules, Templates or Signatures pages yet.
+### Fixed
+- **Chat try-out: a page title with a number in another script no longer stops the window.** A title such as "Chat (٣)" made Magpie show its error window instead of the title. Magpie now reads only the digits 0 to 9 as the number of unread chats; any other title is shown as it is, with "none" for the number.
 
 ## 29.1.0 (1 Jan 2027)
 ### Changed
