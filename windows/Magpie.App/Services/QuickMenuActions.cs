@@ -91,10 +91,18 @@ public static class QuickMenuActions
     /// <summary>
     /// A key while the list is open: R, T, S or U picks its line (keys K1), Alt+M closes the list again. True when
     /// the key was used. The letter also works with Alt still held from Alt+M; with Ctrl held it is left alone.
+    /// Ctrl+, opens Settings from the open list too: the list has the keyboard while it is open, so the main
+    /// window's own Ctrl+, never sees the key, and the Settings line shows it.
     /// </summary>
     public static bool OnKey(ContextMenu menu, Key key, ModifierKeys modifiers, UpdateService? updates)
     {
         if (key == Key.M && modifiers == ModifierKeys.Alt) { menu.IsOpen = false; return true; }
+        if (key == Key.OemComma && modifiers == ModifierKeys.Control)
+        {
+            menu.IsOpen = false;
+            Runner(QuickMenu.Settings, updates);
+            return true;
+        }
         if (modifiers is not (ModifierKeys.None or ModifierKeys.Shift or ModifierKeys.Alt) || key < Key.A || key > Key.Z) return false;
         var line = QuickMenu.ForLetter(key.ToString());
         if (line == null) return false;

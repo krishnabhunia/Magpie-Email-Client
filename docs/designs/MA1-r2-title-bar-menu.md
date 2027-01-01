@@ -325,6 +325,7 @@ Option A with keys K1. Nothing in this section was seen on a screen: it was buil
 | 3 | The letter with Alt still held (Alt+M, then R without letting go of Alt) | Picks the line too. | A hand often keeps Alt down for the second key. |
 | 4 | Alt+M held down | Opens the list once; the repeat of a held key is ignored. | Otherwise the list would open and close while the keys are held. |
 | 5 | Other keys in the open list | ↑ ↓ Enter Esc work as in any menu. A letter that is not R, T, S or U does nothing. S is Signatures & replies only; Settings has Ctrl+, (7.5 row 6). | |
+| 5a | Ctrl+, while the list is open | Opens Settings and closes the list. | The Settings line shows Ctrl+, . The open list has the keyboard, so the main window's own Ctrl+, does not see the key (found in review of the pull request). |
 | 6 | Where the list opens for Alt+M | Under the Menu button, as for a click. | |
 | 7 | The button's icon | The three-lines sign of the Windows icon font that the other title bar buttons use. The design says "one new icon for the button"; no drawing was added to `Icons.cs`, because title bar buttons take their sign from that font. | |
 

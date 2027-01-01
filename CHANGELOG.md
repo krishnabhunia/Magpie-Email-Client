@@ -11,7 +11,7 @@
 <!-- closes: #79 -->
 ### New
 - **A Menu button in the title bar.** Just left of the Settings gear there is a new button with three lines. One click opens a short list, a second click opens the page: **Rules**, **Templates**, **Signatures & replies**, **Update or downgrade…** and **Settings**. The four pages stay inside Settings; only the way to them is shorter.
-- **With the keyboard:** **Alt+M** opens the list, then one letter picks a line: **R** Rules, **T** Templates, **S** Signatures & replies, **U** Update or downgrade. Each line shows its letter. **Ctrl+,** opens Settings. The keys work in the main window.
+- **With the keyboard:** **Alt+M** opens the list, then one letter picks a line: **R** Rules, **T** Templates, **S** Signatures & replies, **U** Update or downgrade. Each line shows its letter. **Ctrl+,** opens Settings, also while the list is open. The keys work in the main window.
 - **A right-click on the Settings gear** shows the same list.
 - **Update or downgrade… is always there.** The green button in the title bar still shows only while a newer version is out; the line in the list is the way to the version window at any time, also to go back to an older version. While a newer version is out the line carries a green **New** tag. While Magpie is checking for, downloading or installing a version the line is greyed out and says so.
 - **Ctrl+K has four new commands:** Rules, Templates, Signatures and replies, Update or downgrade.

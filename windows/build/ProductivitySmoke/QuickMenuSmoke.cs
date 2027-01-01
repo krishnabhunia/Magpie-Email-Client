@@ -98,9 +98,14 @@ internal static partial class Program
             picked.Clear();
             var quiet = QuickMenuActions.Build(service);
             Assert(!QuickMenuActions.OnKey(quiet, Key.A, ModifierKeys.None, service) && !QuickMenuActions.OnKey(quiet, Key.R, ModifierKeys.Control, service)
-                && !QuickMenuActions.OnKey(quiet, Key.Down, ModifierKeys.None, service) && !QuickMenuActions.OnKey(quiet, Key.OemComma, ModifierKeys.Control, service)
+                && !QuickMenuActions.OnKey(quiet, Key.Down, ModifierKeys.None, service) && !QuickMenuActions.OnKey(quiet, Key.OemComma, ModifierKeys.None, service)
+                && !QuickMenuActions.OnKey(quiet, Key.OemComma, ModifierKeys.Control | ModifierKeys.Shift, service) && !QuickMenuActions.OnKey(quiet, Key.S, ModifierKeys.Control, service)
                 && picked.Count == 0,
                 "Other keys are left to the list: arrows, Enter and Esc work as in any menu");
+            // Found in review: the Settings line shows Ctrl+, and the open list has the keyboard, so the key must work there too.
+            Assert(QuickMenuActions.OnKey(QuickMenuActions.Build(service), Key.OemComma, ModifierKeys.Control, service) && picked.SequenceEqual(new[] { QuickMenu.Settings }),
+                "Ctrl+, opens Settings while the list is open");
+            picked.Clear();
             foreach (var line in quiet.Items.OfType<MenuItem>()) line.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert(picked.SequenceEqual(QuickMenu.Lines.Select(l => l.Id)), "A click on a line runs that line");
 
