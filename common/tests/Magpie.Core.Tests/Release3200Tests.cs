@@ -297,6 +297,27 @@ public sealed class Release3200Tests
     }
 
     [Fact]
+    public void Reply_answers_the_email_the_notification_was_about_not_a_later_one()
+    {
+        using var b = new Box();
+        var first = Rows.Make("A", b.Inbox, "t1", subject: "Lunch on Friday?", messageId: "first@x", date: Now.AddMinutes(-10));
+        var later = Rows.Make("A", b.Inbox, "t1", subject: "Re: Lunch on Friday?", messageId: "later@x", date: Now.AddMinutes(-2));
+        b.Store.InsertMessages(new[] { first, later });
+        var copies = b.Store.GetThreadCopies("A", "t1");
+        var told = copies.Single(m => m.MessageId.Contains("first@x"));
+
+        var reply = b.Press(b.Notice(told), NoticeAction.Reply);
+        Assert.Equal(NoticeDo.Reply, reply.Do);
+        Assert.Contains("first@x", reply.MessageId);
+        Assert.Contains("first@x", NoticeActions.ReplyTo(copies, new[] { b.Inbox }, reply.MessageId)!.MessageId);
+
+        // That email has left the Inbox, or the notification names none: the newest one in the Inbox.
+        Assert.Contains("later@x", NoticeActions.ReplyTo(copies, new[] { b.Inbox }, "<gone@x>")!.MessageId);
+        Assert.Contains("later@x", NoticeActions.ReplyTo(copies, new[] { b.Inbox }, "")!.MessageId);
+        Assert.Null(NoticeActions.ReplyTo(copies, new[] { b.Trash }, reply.MessageId));   // nothing of it in the Inbox
+    }
+
+    [Fact]
     public void A_code_works_once()
     {
         using var b = new Box();
