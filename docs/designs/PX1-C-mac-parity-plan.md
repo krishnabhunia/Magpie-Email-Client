@@ -1,15 +1,15 @@
 # PX1-C — Magpie for Mac: what is still Windows only, and the order it comes over (queue Q119, issue #197)
 
-**Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for Krishna's answer. Nothing is built.**
+**Design written 26 Dec 2026, shown 31 Dec 2026. Taken as approved with the recommended picks on 1 Jan 2027: order C, 2-B, 3-A, and a Mac-only batch counts as Changed (y). Krishna said to proceed with every open pull request and named no pick, so these are the recommended ones, not picks he made (section 1). Nothing is built.**
 
 Canvas: [open the canvas](https://claude.ai/artifact/P6FJwpSNPQTzf2ciMruofM) (yours alone until you share it) · the same page as a file: `docs/designs/PX1-C-mac-parity-plan.html`
 
-This is a plan, not a feature design. It checks the 17 lines of issue #197 against the code of `main` (release 27.1.0), gives each line a size, and offers orders. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: the new colours of 28.0.0 are on the Mac too and add no line to the plan; the feature list's row count (70), the version of the first run (28.0.0), two line counts and the list of Mac work that is untried were corrected. A second check the same day corrected what the commits of 10 Oct 2026 say about Gmail, added the Mac work from before 23.0.0 to what is untried, and added doubt 14. No line, size, batch or recommendation changed. What rests on files that did not change stands as checked against 27.1.0.
+This is a plan, not a feature design. It checks the 17 lines of issue #197 against the code of `main` (release 27.1.0), gives each line a size, and offers orders. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: the new colours of 28.0.0 are on the Mac too and add no line to the plan; the feature list's row count (70), the version of the first run (28.0.0), two line counts and the list of Mac work that is untried were corrected. A second check the same day corrected what the commits of 10 Oct 2026 say about Gmail, added the Mac work from before 23.0.0 to what is untried, and added doubt 14. No line, size, batch or recommendation changed. What rests on files that did not change stands as checked against 27.1.0. Looked at again on 1 Jan 2027 against `main` at 29.0.0: releases 28.1.0 and 29.0.0 changed no file of the Mac app. The feature list has 71 rows now: row 71, Feeds (29.0.0), says "Not yet" for the Mac, so the Mac's "Not yet" rows are 48 and the rows the issue does not name are 27. The shared engine now also starts the feed checker inside the Mac app (doubt 16). The first run on a Mac uses the newest release. No line, size, batch or order changed.
 
 Read this first:
 
 - Every size here is an estimate from reading code. Nothing was built or run for this plan: there is no .NET SDK in this session, and nobody can run the Windows or the Mac app here.
-- The canvas is painted in Magpie's colours as they were before 28.0.0 (teal on cream). Its pictures are drawings of the batches, made before the new colours, and were not redrawn.
+- The canvas is painted in Magpie's colours as they were before 28.0.0 (teal on cream). Its pictures are drawings of the batches, made before the new colours, and were not redrawn. The canvas and its file still show the questions as they were asked; they were not changed after the answer.
 - Each batch that adds a feature still needs its own design with the connections table (CN1) before it is built. This plan only decides the order.
 - The exact-version update manager on the Mac is not part of this item (deferred on 1 Nov 2026).
 
@@ -19,11 +19,24 @@ Read this first:
 |---|---|---|---|
 | 1 | In what order do the lines come to the Mac? | **A** Most used first · **B** Cheapest first · **C** A first run on a real Mac, then the small lines, then the most used | **C** |
 | 2 | Which lines do you not want on the Mac at all? | **A** All 17 come over · **B** Leave out the three that do not fit a Mac · **C** A lighter Mac: also no calendar, no AI, no accounts copy | **B** |
-| 3 | The Mac also misses 26 things the issue's table does not name. What happens to them? | **A** Only the places the 17 lines need join this plan · **B** None: strictly the 17 lines · **C** All 26 join as later batches | **A** |
+| 3 | The Mac also misses 27 things the issue's table does not name. What happens to them? | **A** Only the places the 17 lines need join this plan · **B** None: strictly the 17 lines · **C** All 27 join as later batches | **A** |
 
 An answer can be one line: `PX1-C approved: 1-C, 2-B, 3-A`. For question 2 you can also name lines in words ("2-B, and no calendar").
 
 One more question is not on that line: does a Mac-only batch count as New (x) or as Changed (y)? It is doubt 4 in section 9, with a recommendation; answer it in words.
+
+### The answer (1 Jan 2027)
+
+On 1 Jan 2027 Krishna said to proceed with all open pull requests of Magpie, one by one, and named no pick for this plan. That was taken as the recommended pick for each question. To change one, say it in one line (for example `PX1-C: 1-A` or `PX1-C: 2-C`); the plan is then brought in line before any batch is designed.
+
+| SrNo. | Question | Taken | What it means |
+|---|---|---|---|
+| 1 | The order | **C** | Batch 0 first: a first run of the newest Magpie on a real Apple Silicon Mac. Then batch 1, then batches 2 to 10 of section 5 |
+| 2 | Lines left out | **B** | Not built for the Mac: the start-up screen (15), the cloud sign-in window (17b), drag to reorder as a line of its own (13) |
+| 3 | The rows the issue does not name | **A** | Only the three places batch 2 needs join the plan. The other rows stay out and stay listed (section 8) |
+| 4 | New (x) or Changed (y) for a Mac-only batch | **Changed (y)** | Section 5 marks batches 1 to 10 as Changed (y). This one was to be answered in words and was not: rule VB1 in `CLAUDE.md` is left as it is until Krishna says it |
+
+Still open, and only Krishna can say: who runs batch 0 on a Mac (doubt 1), and whether the Mac app is for daily use or for trying (doubt 11).
 
 ## 2. What was asked
 
@@ -109,7 +122,7 @@ The batches are the ones of section 5.
 |---|---|---|---|---|
 | **A** Most used first | Start building with the daily tools: snooze, set aside, reminders, tags → rules, auto-delete, Gatekeeper → contacts → the reader's cards → the email window → AI → calendar → the small lines and the rest | A Mac user gets what is used every day soonest | The first batch is a big one, on an app nobody has looked at since October. Its design is the hardest (it needs the missing places) | Second choice |
 | **B** Cheapest first | Start with everything Core already does: the small lines → labels and backup → the reader's cards → snooze … → the large ones last | Quick progress, little risk per release | The first three releases bring nothing a user misses most. Every release is also an update for Windows with nothing new in it | No. Its first batch is kept as batch 1 of C |
-| **C** A first run on a real Mac, then the small lines, then the most used | Batch 0 is a check, not code: someone opens Magpie 28.0.0 on an Apple Silicon Mac and goes down a list of 14 checks. What it finds is fixed. Then batch 1 (the small lines), then the large batches, most used first, in the order of section 5. That order is not quite A's: the reader's cards come before contacts, and the sidebar batch before AI | Nothing shows a run of the Mac app after the test build of 8.0.0: the Mac work of six versions (23.0.0 to 28.0.0) is untried, and so are the smaller changes before them, 12.0.0 to 18.2.1 (the Info window among them). Finding that out before ten more batches stand on it costs an hour, not a release. The small batch then tests the road | Needs a person with a Mac. Nothing new is built for the Mac until the report is back (designs can still be shown meanwhile) | **Recommended** |
+| **C** A first run on a real Mac, then the small lines, then the most used | Batch 0 is a check, not code: someone opens the newest Magpie (29.0.0 on 1 Jan 2027) on an Apple Silicon Mac and goes down a list of 14 checks. What it finds is fixed. Then batch 1 (the small lines), then the large batches, most used first, in the order of section 5. That order is not quite A's: the reader's cards come before contacts, and the sidebar batch before AI | Nothing shows a run of the Mac app after the test build of 8.0.0: the Mac work of six versions (23.0.0 to 28.0.0) is untried, and so are the smaller changes before them, 12.0.0 to 18.2.1 (the Info window among them). Finding that out before ten more batches stand on it costs an hour, not a release. The small batch then tests the road | Needs a person with a Mac. Nothing new is built for the Mac until the report is back (designs can still be shown meanwhile) | **Recommended** |
 
 ### Question 2 — lines you do not want on the Mac
 
@@ -121,31 +134,31 @@ The batches are the ones of section 5.
 
 ### Question 3 — the gaps the issue's table does not name
 
-`docs/FEATURES.md` has 70 rows (row 70, the new colours of 28.0.0, says Yes for the Mac). The Mac says "Not yet" on 47. Nineteen of them are the 17 lines, two are the update manager (deferred), and 26 are named nowhere in the issue: 4 Smart inbox · 10 Views · 11 Desktop · 14 Sidebar · 16 Colourful look · 17 Toolbar · 18 Folder numbers · 19 Status bar · 22 Signatures and quick replies · 25 Meeting invites · 27 Mail folder · 28 Downloads per account · 31 Tick boxes and Select · 32 Deletion dates · 33 Delete three ways · 34 Commands and saved views · 36 Fonts and text · 43 Compose window · 44 Cloud file links · 45 Signed and encrypted mail · 46 Delivery notifications · 47 Send as an alias · 48 Translate a selection · 49 Existing cloud files · 51 Writing emails and Replies go to · 62 Group icons.
+`docs/FEATURES.md` has 71 rows (row 70, the new colours of 28.0.0, says Yes for the Mac; row 71, Feeds of 29.0.0, says "Not yet"). The Mac says "Not yet" on 48. Nineteen of them are the 17 lines, two are the update manager (deferred), and 27 are named nowhere in the issue: 4 Smart inbox · 10 Views · 11 Desktop · 14 Sidebar · 16 Colourful look · 17 Toolbar · 18 Folder numbers · 19 Status bar · 22 Signatures and quick replies · 25 Meeting invites · 27 Mail folder · 28 Downloads per account · 31 Tick boxes and Select · 32 Deletion dates · 33 Delete three ways · 34 Commands and saved views · 36 Fonts and text · 43 Compose window · 44 Cloud file links · 45 Signed and encrypted mail · 46 Delivery notifications · 47 Send as an alias · 48 Translate a selection · 49 Existing cloud files · 51 Writing emails and Replies go to · 62 Group icons · 71 Feeds.
 
 | Option | What it is | For | Against | Verdict |
 |---|---|---|---|---|
 | **A** Only the places the 17 lines need | Three things join batch 2: a full right-click menu, the views in the sidebar (Pinned, Snoozed, Set aside, Follow up, Scheduled, tags), and a note when a snoozed email or a reminder comes back. The other rows stay out and stay listed | Without them snooze is half a feature: an email leaves the Inbox and there is no place to find it | Batch 2 grows from medium to large | **Recommended** |
 | **B** None | Strictly the 17 lines | The plan stays as the issue wrote it | Line 3 cannot be finished: no Snoozed view, no Follow up view, nothing to say "this came back" | No |
-| **C** All 26 join | Later batches for every row | One plan for the whole gap | The plan doubles. Several rows are large by themselves (the compose window, signed mail, cloud links) | Later: a queue item each, when the 17 are moving |
+| **C** All 27 join | Later batches for every row | One plan for the whole gap | The plan doubles. Several rows are large by themselves (the compose window, signed mail, cloud links) | Later: a queue item each, when the 17 are moving |
 
 ## 5. The batches of the recommended order
 
-Order C, with 2-B and 3-A. "Version kind" follows VB1 as it reads today; doubt 4 says what that means on Windows and asks whether a Mac-only batch should count as Changed instead.
+Order C, with 2-B and 3-A, as taken on 1 Jan 2027 (section 1). "Version kind": a Mac-only catch-up batch is marked Changed (y), the recommended answer to doubt 4. Until 1 Jan 2027 this table marked batches 2 to 10 as New (x), which is how rule VB1 reads today; the rule itself is not changed by this plan.
 
 | SrNo. | Batch | Lines | Size | Needs its own design? | Version kind |
 |---|---|---|---|---|---|
 | 0 | A first run on a real Mac | None: it checks what 8.0.0 to 28.0.0 put on the Mac (the 14 checks below) | An hour or two of a person with an Apple Silicon Mac. No code | No: a check, not a feature | None. What it finds: Fixed (z) |
 | 1 | The small lines | 7a · 14a · 17a · 17c (the download choice) · 12b · 12c · 12d | Small: seven small things, one release | One short design for the batch: the Mac rows of designs already approved (B4, SE1, SI1–SI4, RG1–RG11) | Changed (y) |
-| 2 | Snooze, set aside, reminders, tags — and the places they need | 3, with the right-click menu, the sidebar views and the "came back" note of 3-A | Large with the places (medium without them) | Yes | New (x) |
-| 3 | Rules, auto-delete, Gatekeeper | 2 · 10 · 13 · Settings → Rules | Large | Yes: one design in three parts. It also decides how Mac Settings grows past five tabs | New (x) |
-| 4 | The reader's cards | 5 · 8 · 9 | Large: three medium parts | Yes | New (x) |
-| 5 | Contacts | 7b · 12a | Large | Yes | New (x) |
-| 6 | An email in its own window | 11 | Medium to large | Yes | New (x) |
-| 7 | Sidebar and files | 16a · 6a · 14b (only if the try of doubt 5 works) | Medium + medium | Yes, short ones | New (x) |
-| 8 | AI | 4 · Settings → AI features, AI writing | Large | Yes | New (x) |
-| 9 | Calendar | 1 | Large | Yes | New (x) |
-| 10 | Accounts copy | 16b | Medium to large | Yes | New (x) |
+| 2 | Snooze, set aside, reminders, tags — and the places they need | 3, with the right-click menu, the sidebar views and the "came back" note of 3-A | Large with the places (medium without them) | Yes | Changed (y) |
+| 3 | Rules, auto-delete, Gatekeeper | 2 · 10 · 13 · Settings → Rules | Large | Yes: one design in three parts. It also decides how Mac Settings grows past five tabs | Changed (y) |
+| 4 | The reader's cards | 5 · 8 · 9 | Large: three medium parts | Yes | Changed (y) |
+| 5 | Contacts | 7b · 12a | Large | Yes | Changed (y) |
+| 6 | An email in its own window | 11 | Medium to large | Yes | Changed (y) |
+| 7 | Sidebar and files | 16a · 6a · 14b (only if the try of doubt 5 works) | Medium + medium | Yes, short ones | Changed (y) |
+| 8 | AI | 4 · Settings → AI features, AI writing | Large | Yes | Changed (y) |
+| 9 | Calendar | 1 | Large | Yes | Changed (y) |
+| 10 | Accounts copy | 16b | Medium to large | Yes | Changed (y) |
 | — | Not built (2-B) | 15 · 17b · 13 as a line of its own | — | — | — |
 
 Line 6b (Settings pages) is in no batch of its own: each batch brings its page (section 7).
@@ -169,7 +182,7 @@ Install as `macOS/README.md` says (steps 1–3). If anything fails: the log is `
 
 | SrNo. | Check | Expected |
 |---|---|---|
-| 1 | Open `Magpie_28.0.0.dmg`, move Magpie to Applications, open it | The main window opens; the top bar shows the version |
+| 1 | Open the newest DMG (`Magpie_29.0.0.dmg` on 1 Jan 2027), move Magpie to Applications, open it | The main window opens; the top bar shows the version |
 | 2 | Add a Gmail account: File → Add Account…, sign in with Google | The waiting page shows the link and the time left; after the sign-in the details page shows the name. The Mac may ask for the Keychain: say whether it did |
 | 3 | Wait for the first mail | Folders with unread numbers; All Inboxes fills |
 | 4 | Open an email with pictures | Text shows; pictures are held back until Show Pictures in This Conversation; Details opens and its copy buttons copy |
@@ -209,10 +222,10 @@ This plan adds no setting. Each batch's own design names its settings. What it d
 | SrNo. | Windows page | On the Mac today | Mac twin |
 |---|---|---|---|
 | 1 | General | No page. Saving emails and the group options are on the Mac's Groups & saving tab | Grows row by row: tags (batch 2), Gatekeeper (3), backup (7). The other rows (Smart inbox, mark as read, undo time, start with the computer, writing emails, mail folder) are among the 26 of question 3 |
-| 2 | Accounts | Yes: accounts, sign-in apps, Adding an account | Gets the accounts copy card (batch 10) and the download choice (batch 1). Signature, Replies go to and aliases are among the 26 |
+| 2 | Accounts | Yes: accounts, sign-in apps, Adding an account | Gets the accounts copy card (batch 10) and the download choice (batch 1). Signature, Replies go to and aliases are among the 27 |
 | 3 | AI features | No | Batch 8 |
 | 4 | Rules | No | Batch 3 (rules and auto-delete rules) |
-| 5 | Signatures & replies | No | Not in this plan (row 22 of the 26) |
+| 5 | Signatures & replies | No | Not in this plan (row 22 of the 27) |
 | 6 | Appearance | No page. Light or dark follows the Mac; the colours are the new ones of 28.0.0, as on Windows (`App.axaml`) | Not in this plan. The hover-card rows come with batch 4 |
 | 7 | Fonts & text | No | Not in this plan (row 36) |
 | 8 | AI writing | No | Batch 8 |
@@ -233,7 +246,7 @@ Two things a Mac Settings design has to settle, in batch 3 at the latest:
 |---|---|---|
 | 1 | The exact-version update manager on the Mac | Deferred on 1 Nov 2026; the existing Mac updater stays |
 | 2 | The start-up screen, the cloud sign-in window, drag to reorder as its own line | Question 2, option B |
-| 3 | The other missing rows of `docs/FEATURES.md` (25 of the 26) | Question 3, option A: only Views (row 10) joins batch 2 whole; the right-click menu has no row of its own, and the "came back" note is a part of row 11. The larger ones left out: the compose window (43), signatures and quick replies (22), tick boxes (31), commands and saved views (34), cloud file links (44, 49), signed and encrypted mail (45) |
+| 3 | The other missing rows of `docs/FEATURES.md` (26 of the 27) | Question 3, option A: only Views (row 10) joins batch 2 whole; the right-click menu has no row of its own, and the "came back" note is a part of row 11. The larger ones left out: the compose window (43), signatures and quick replies (22), tick boxes (31), commands and saved views (34), cloud file links (44, 49), signed and encrypted mail (45) |
 | 4 | The three contact fields of the details page (17c) | They feed the signature, which the Mac cannot edit yet |
 | 5 | A Mac for Intel, a signed or notarised app | Not asked. Signing is parked by choice (`CLAUDE.md`) |
 | 6 | The design of each batch | This plan orders the batches. Each still gets its own design with CN1 before it is built |
@@ -246,18 +259,19 @@ Two things a Mac Settings design has to settle, in batch 3 at the latest:
 | 1 | Who has run the Mac app, and when? | The files say "nobody"; five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing shows a run after 8.0.0. Only you know who has a Mac |
 | 2 | Every size is read off line counts | In 23.0.0 to 27.0.0 a Mac twin of a view model came out about as long as the Windows file (`ComposeGroups.cs` 312 lines against 326, `AddAccountSignIn.cs` 285 against 313); a Mac dialog about half (`GroupDialog.cs` 135 against 281). So a line costs about what it cost on Windows, less the design. A first real run may change sizes and the order |
 | 3 | The Mac tests cannot stop a release | In the `macos` job they are advisory (`continue-on-error: true`), with a 10-minute limit since they hung on 12 and 13 Dec 2026. A red Mac test does not stop a release |
-| 4 | Every Mac batch is also a Windows release | One version number for all platforms (VB1, one pipeline). Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Does a Mac-only catch-up release count as New (x) or as Changed (y)? Section 5 marks the batches by rule VB1 as it reads today: New for a whole feature, Changed for batch 1. Recommended: Changed (y) — the feature is already in Magpie and only reaches one more platform; rule VB1 does not say, so it is your call. The scripts take either: `common/scripts/release_prep.py` reads the kind from the heading in `CHANGELOG.md`, and `common/scripts/features_check.py` asks only that a release with a `### New` line changes `docs/FEATURES.md` (setting a Mac cell to Yes does). I found no earlier release in `CHANGELOG.md` that only brought a Windows feature to the Mac, so there is nothing to copy. This question is not on the picks line: answer in words |
+| 4 | Every Mac batch is also a Windows release | One version number for all platforms (VB1, one pipeline). Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Does a Mac-only catch-up release count as New (x) or as Changed (y)? Until 1 Jan 2027 section 5 marked the batches by rule VB1 as it reads today: New for a whole feature, Changed for batch 1. Recommended: Changed (y) — the feature is already in Magpie and only reaches one more platform; rule VB1 does not say, so it is your call. The scripts take either: `common/scripts/release_prep.py` reads the kind from the heading in `CHANGELOG.md`, and `common/scripts/features_check.py` asks only that a release with a `### New` line changes `docs/FEATURES.md` (setting a Mac cell to Yes does). I found no earlier release in `CHANGELOG.md` that only brought a Windows feature to the Mac, so there is nothing to copy. This question is not on the picks line: answer in words **1 Jan 2027: taken as Changed (y), the recommended answer; Krishna has not said it in words, so `CLAUDE.md` is unchanged** |
 | 5 | PDF on the Mac | The Mac's web view is the package NativeWebView 12.0.4.9. I found no print call in the Mac app and could not confirm from public pages that this package prints to PDF (its page on nuget.org has no print or PDF line in its table of what works where, and speaks of "direct PDF export" only once, in a note about Linux; read 26 Dec 2026). The Avalonia project's own web view control documents `PrintToPdfStreamAsync` on macOS, with fewer options (docs.avaloniaui.net, Controls → NativeWebView, read 26 Dec 2026) — a different package. A ten-minute try on a Mac settles it |
 | 6 | A Windows backup on a Mac | The file is locked with a password, so it should open anywhere. But it carries Windows paths (mail folder, save folder, the chosen browser). I did not check what the Mac would do with them |
 | 7 | Rules made on Windows would act on the Mac unseen | The Mac's engine runs rules, Gatekeeper and auto-delete today; only empty settings keep them quiet. Auto-delete rules delete mail. So the Rules page comes before backup and accounts copy (order rule 4) |
 | 8 | The Mac already asks Google for the calendar | `Calendar.Start` runs in the Mac's engine and `TimersAsync` takes due event reminders (`TakeDueEventReminders`) that nothing shows. No harm seen, but it is work for no screen |
 | 9 | Words that are out of date | `macOS/README.md` lists three Settings tabs (there are five). `docs/FEATURES.md` cannot say "Windows only" (its check allows "Yes" or "Not yet"), so a line left out stays "Not yet" |
-| 10 | More than half of the real gap is outside the issue | 26 of the Mac's 47 "Not yet" rows (question 3). Some are needed by the 17 lines |
+| 10 | More than half of the real gap is outside the issue | 27 of the Mac's 48 "Not yet" rows (question 3). Some are needed by the 17 lines |
 | 11 | Who is the Mac app for? | If it is for you alone to try, option 2-C (a lighter Mac) is the honest size. If people will use it daily, 2-B |
 | 12 | Mac keys | Windows uses single letters (S snooze, E archive). The Mac uses the menu bar (⌃⌘A archive, ⇧⌘N is Get New Mail). Each batch's design has to pick keys that do not clash |
 | 13 | The Details card on the Mac | `docs/FEATURES.md` row 52 says Yes. It is drawn by Core's page, so it should open, but its copy buttons were never tried on a Mac (check 4 of batch 0). On Windows the app also puts the text on the clipboard itself when the page asks (`rdcopy`); the Mac app does not answer that message, so on the Mac a copy rests on the page's own copy call alone |
-| 14 | A button on the Mac that does nothing | Every open email shows **Security…** beside Reply, Reply all and Forward: the button is part of the shared page (`Mail/HtmlRenderer.cs`, in every release since 16.1.0). The Mac does not answer it (`ReaderViewModel.OnPageMessage` has no line for it), so pressing it does nothing there. The roadmap says the same in its section on queue item 64 (signing and encryption). Signed and encrypted mail is row 45, among the 26 of question 3; taking the button off the Mac's page would be a small repair of its own. Read in the code, not tried |
+| 14 | A button on the Mac that does nothing | Every open email shows **Security…** beside Reply, Reply all and Forward: the button is part of the shared page (`Mail/HtmlRenderer.cs`, in every release since 16.1.0). The Mac does not answer it (`ReaderViewModel.OnPageMessage` has no line for it), so pressing it does nothing there. The roadmap says the same in its section on queue item 64 (signing and encryption). Signed and encrypted mail is row 45, among the 27 of question 3; taking the button off the Mac's page would be a small repair of its own. Read in the code, not tried |
 | 15 | Memory | No stored note was used for this plan: this session's memory had none |
+| 16 | The Mac already runs the feed checker | Since 29.0.0 the shared engine starts the feed checker (`MailEngine` → `Feeds.Start`) in the Mac app too, and Get New Mail for all accounts also checks feeds. The Mac has no screen to add a feed, so the list is empty there and nothing is fetched; a settings backup or an accounts copy from Windows could bring feeds over, which the Mac would then fetch with no place to read them. Feeds is row 71, one of the 27 of question 3, and in no batch. Read in the code on 1 Jan 2027, not tried |
 
 ## 10. Build notes
 
