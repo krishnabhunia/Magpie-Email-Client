@@ -7,6 +7,14 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 29.1.0 (1 Jan 2027)
+### Changed
+- **Ctrl+K has a new line, Chat try-out.** It opens a window that shows Teams or Google Chat inside Magpie, so you can see whether the site lets you sign in there. This is the try that comes before the chat pane next to mail (queue 67): the pane itself is not built. Choose **Teams (work or school account)**, **Teams (personal account)** or **Google Chat**, press **Open** and sign in on the site's own page. If a site refuses the sign-in, that is the answer for that site.
+- **What the window shows you:** the site's name, the page's title, and the number of unread chats it reads from that title (the first number in brackets); a box for a colleague's email address with **Start a chat**, which asks Teams for a chat with that person; and a tick box that shows the site as narrow as the pane would be, 330 wide.
+- **Copy the notes** copies what the window noted, so you can send it with what you saw: the names of the sites, the page titles, and what a page asked for. A new window opens in the same window; the microphone, the camera, alerts, a download and another app are refused. The notes never hold more of a web address than the site's name, and nothing from inside a page. A page title can name a chat or a person, so read the notes before you send them.
+- **Apart from your mail and your browser.** The try-out keeps its sign-in in a folder of its own on this PC, so you can close the window, open it again and see whether you are still signed in. **Sign out of chat and clear what it stored** removes it. Magpie does not read, store or send your chat messages, puts nothing into the chat page and saves no password for it. Only pages over https open in the window.
+- Not on the Mac.
+
 ## 29.0.0 (1 Jan 2027)
 <!-- closes: #75 -->
 ### New

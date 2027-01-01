@@ -114,6 +114,7 @@ internal static partial class Program
             await CheckNativeStageAsync("Editor", () => CheckEditorPageAsync(root));
             await CheckNativeStageAsync("Office preview", () => CheckOfficePreviewAsync(root));
             await CheckNativeStageAsync("Secure mail", () => CheckSecureMailAsync(root, engine));
+            await CheckNativeStageAsync("Chat try-out", () => CheckChatTryoutAsync(root));
             if (nativeFailures.Count > 0)
             {
                 owner.Close();
