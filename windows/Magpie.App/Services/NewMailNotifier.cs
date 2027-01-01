@@ -261,7 +261,8 @@ public static class NewMailNotifier
                 case NoticeDo.Trash: Main()?.RunFromNotification(outcome.AccountId, outcome.ThreadKey, "delete", outcome.Folders!, action, outcome.Subject); break;
                 case NoticeDo.MarkRead: E.SetRead(outcome.AccountId, outcome.ThreadKey, true); break;
                 case NoticeDo.MarkAllRead:
-                    foreach (var t in outcome.Targets!.Select(t => (t.AccountId, t.ThreadKey)).Distinct()) E.SetRead(t.AccountId, t.ThreadKey, true);
+                    // Only the emails the notification counted: one that came into a conversation since stays unread.
+                    foreach (var t in NoticeActions.ReadTargets(outcome.Targets!)) E.SetRead(t.AccountId, t.ThreadKey, true, t.MessageIds);
                     break;
             }
         }
