@@ -1890,7 +1890,11 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Runs an action on one conversation (a hover button) or on the ticked ones (the bulk bar).</summary>
-    public async Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg = null)
+    public Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg = null) => RunOnAsync(items, id, arg, null);
+
+    /// <param name="from">Design DF1, a drop: the folders the conversations are taken out of, per account, as the
+    /// list showed them when they were dropped. Null: those of the view on screen when the wait ends.</param>
+    private async Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg, Dictionary<string, List<long>>? from)
     {
         if (items.Count == 0) return;
         try
@@ -1900,7 +1904,7 @@ public partial class MainViewModel : ObservableObject
                 case "archive": case "delete": case "spam": case "move":
                     if (id == "delete" && items.Count > 1 && _e.Config.Appearance.RowActions.ConfirmDeleteOver > 0 && items.Count > _e.Config.Appearance.RowActions.ConfirmDeleteOver
                         && !Ui.Confirm("Delete", $"Move {items.Count} conversations to Trash?")) return;
-                    StartPendingBulk(items, id, arg as MailFolder);
+                    StartPendingBulk(items, id, arg as MailFolder, from: from);
                     return;
                 case "label" when arg is MailFolder label:   // design DF1: the label only, the emails stay
                     StartPendingBulk(items, id, label);
@@ -2089,8 +2093,8 @@ public partial class MainViewModel : ObservableObject
                             var moved = _e.MoveDropped(t.Row.AccountId, t.Row.ThreadKey, folders, dest, out var there);
                             if (moved == 0 && there > 0) already++;
                             // An archived Gmail email found by a search is only in All Mail, which a move never
-                            // touches: dropped on a label, it gets the label.
-                            else if (moved == 0 && DropRules.IsGmailLabel(_e.AccountById(t.Row.AccountId), dest))
+                            // touches: dropped on a label or on Inbox, it gets that label.
+                            else if (moved == 0 && DropRules.LabelsInsteadOfMoving(_e.AccountById(t.Row.AccountId), dest))
                                 _e.AddLabel(t.Row.AccountId, t.Row.ThreadKey, _e.Folders(t.Row.AccountId).Where(f => f.Role == FolderRole.All).Select(f => f.Id).ToList(), dest);
                             break;
                         }

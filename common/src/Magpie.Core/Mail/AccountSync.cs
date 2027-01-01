@@ -1491,7 +1491,9 @@ public sealed class AccountSync : IDisposable
                                     // one email with one more label. Other servers: a copy in the folder.
                                     if (folders.TryGetValue(op.Arg, out var label))
                                     {
-                                        if (UsesGmailLabels(client.Capabilities)) await f.AddLabelsAsync(uid, new[] { label.Path }, true, ct);
+                                        // Inbox has no label name of its own on that route ("INBOX" is a folder): a
+                                        // copy there is how Gmail gives an email the Inbox label.
+                                        if (UsesGmailLabels(client.Capabilities) && label.Role == FolderRole.Other) await f.AddLabelsAsync(uid, new[] { label.Path }, true, ct);
                                         else await f.CopyToAsync(uid, await client.GetFolderAsync(label.Path, ct), ct);
                                     }
                                     break;

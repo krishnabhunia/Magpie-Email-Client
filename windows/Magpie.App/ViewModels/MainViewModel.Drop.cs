@@ -83,9 +83,11 @@ public partial class MainViewModel
         switch (action)
         {
             case DropAction.None: return DropAction.None;
-            case DropAction.Archive: await RunOnAsync(items, "archive"); break;
-            case DropAction.Trash: await RunOnAsync(items, "delete"); break;   // asks above the number set in Settings, as the button does
-            case DropAction.Spam: await RunOnAsync(items, "spam"); break;
+            // The folders are taken now, as for a move: a search lists conversations from folders the view on
+            // screen does not name, and the view can change while the wait with Undo runs.
+            case DropAction.Archive: await RunOnAsync(items, "archive", null, DropFrom(items)); break;
+            case DropAction.Trash: await RunOnAsync(items, "delete", null, DropFrom(items)); break;   // asks above the number set in Settings, as the button does
+            case DropAction.Spam: await RunOnAsync(items, "spam", null, DropFrom(items)); break;
             case DropAction.NotSpam: await RunOnAsync(items, "notspam"); break;   // at once, as the Not spam button does
             case DropAction.Label when folder != null:
                 StartPendingBulk(items, "label", folder, from: DropFrom(items));
