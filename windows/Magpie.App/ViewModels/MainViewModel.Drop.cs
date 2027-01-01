@@ -41,7 +41,8 @@ public partial class MainViewModel
     /// <summary>What is being dragged, for the rules.</summary>
     public DragLoad DragLoadOf(IReadOnlyList<ThreadItem> items) =>
         new(items.Count, items.Select(i => i.Row.AccountId).Distinct().ToList(),
-            IsTrashView ? DragFrom.Trash : IsSpamView ? DragFrom.Spam : DragFrom.Other, items.Any(i => i.IsPersonRow));
+            IsTrashView ? DragFrom.Trash : IsSpamView ? DragFrom.Spam : DragFrom.Other, items.Any(i => i.IsPersonRow),
+            NoTrash: items.Select(i => i.Row.AccountId).Distinct().Any(id => _e.Folders(id).All(f => f.Role != FolderRole.Trash)));
 
     /// <summary>What dropping these conversations on this row would do (the label beside the pointer, the outline).</summary>
     public DropVerdict DropVerdictFor(IReadOnlyList<ThreadItem> items, NavItem nav, bool ctrl) =>
