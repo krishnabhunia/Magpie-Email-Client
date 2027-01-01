@@ -63,26 +63,26 @@ public class Release120Tests
         var coloured = Msg(2, "<table bgcolor=\"#ffffff\"><tr><td style=\"color:#222\">Newsletter</td></tr></table>");
 
         var dark = HtmlRenderer.BuildConversation("S", new[] { plain, coloured }, allowRemote: false, DateTimeOffset.Now, dark: true).Html;
-        Assert.Contains("--page:#181C20", dark);
-        Assert.Contains("--ink:#E8E6E1", dark);
+        Assert.Contains("--page:#1E2128", dark);
+        Assert.Contains("--ink:#E9EBF0", dark);
         Assert.Equal(1, Count(dark, "<div class=\"paper\">"));   // only the newsletter
         // The plain message's frame gets light text; the newsletter's frame keeps the light-theme text colour.
-        Assert.Contains(System.Net.WebUtility.HtmlEncode("color:#D9D6D0"), dark);
-        Assert.Contains(System.Net.WebUtility.HtmlEncode("color:#23282E"), dark);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode("color:#D8DCE4"), dark);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode("color:#2A303B"), dark);
 
         var light = HtmlRenderer.BuildConversation("S", new[] { plain, coloured }, allowRemote: false, DateTimeOffset.Now).Html;
         Assert.Contains("--page:#FFFFFF", light);
         Assert.DoesNotContain("<div class=\"paper\">", light);
-        Assert.DoesNotContain("#181C20", light);
+        Assert.DoesNotContain("#1E2128", light);
     }
 
     [Fact]
     public void Placeholder_and_loading_page_follow_the_theme()
     {
-        Assert.Contains("#181C20", HtmlRenderer.Placeholder("T", "D", dark: true));
-        Assert.DoesNotContain("#181C20", HtmlRenderer.Placeholder("T", "D"));
-        Assert.Contains("#E8E6E1", HtmlRenderer.LoadingBody("S", "Asha", "Mon", dark: true));
-        Assert.DoesNotContain("#E8E6E1", HtmlRenderer.LoadingBody("S", "Asha", "Mon"));
+        Assert.Contains("#1E2128", HtmlRenderer.Placeholder("T", "D", dark: true));
+        Assert.DoesNotContain("#1E2128", HtmlRenderer.Placeholder("T", "D"));
+        Assert.Contains("#E9EBF0", HtmlRenderer.LoadingBody("S", "Asha", "Mon", dark: true));
+        Assert.DoesNotContain("#E9EBF0", HtmlRenderer.LoadingBody("S", "Asha", "Mon"));
     }
 
     // ───────────── B5 rules ─────────────

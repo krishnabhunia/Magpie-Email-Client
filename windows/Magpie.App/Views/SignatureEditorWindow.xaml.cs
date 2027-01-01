@@ -47,7 +47,7 @@ public partial class SignatureEditorWindow : Window
         try
         {
             if (!await WebHost.InitAsync(Editor, scripts: true)) { UsePlain(); return; }
-            Editor.DefaultBackgroundColor = ThemeManager.IsDark ? System.Drawing.Color.FromArgb(255, 0x1E, 0x23, 0x28) : System.Drawing.Color.White;
+            Editor.DefaultBackgroundColor = ThemeManager.WebBackground;
             Editor.AllowExternalDrop = false;
             var core = Editor.CoreWebView2;
             core.NavigationStarting += (_, e) => { if (!WebHost.IsOwnPage(e.Uri)) e.Cancel = true; };

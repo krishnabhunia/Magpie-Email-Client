@@ -60,6 +60,8 @@ public sealed partial class MailStore
         EnsureDraftRevisionSchema();
         EnsureSecureOutboxSchema();
         EnsureOutboxBodySectionsSchema();
+        EnsureFeedSchema();            // design RS1
+        EnsureNoticeSchema();          // design NB1
     }
 
     private SqliteConnection Open()

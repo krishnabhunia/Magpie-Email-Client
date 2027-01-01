@@ -192,9 +192,14 @@ public sealed class SidebarState
     /// <summary>Design LB1 C: "accountId|folderPath" → when the label was last opened (or first seen); 30 days without
     /// opening and no unread mail puts it in More labels.</summary>
     public Dictionary<string, DateTimeOffset> LabelOpened { get; set; } = new();
+    /// <summary>Design RS1: is the FEEDS section of the sidebar open.</summary>
+    public bool FeedsOpen { get; set; } = true;
+    /// <summary>Design RS1: feed folders that are closed (folders start open).</summary>
+    public List<string> ClosedFeedFolders { get; set; } = new();
 
     public void Normalise()
     {
+        ClosedFeedFolders ??= new();
         OpenAccounts ??= new();
         OpenFolders ??= new();
         LabelsClosed ??= new();
@@ -223,7 +228,7 @@ public sealed class ToolbarButton
 public sealed class Appearance
 {
     /// <summary>Every button the toolbar can show, in default order; the first <see cref="DefaultVisible"/> are on.</summary>
-    public static readonly string[] ToolbarIds = { "archive", "delete", "snooze", "setaside", "remind", "tag", "pin", "move", "window", "unread", "replyall", "forward", "samepeople", "save" };
+    public static readonly string[] ToolbarIds = { "archive", "delete", "snooze", "setaside", "remind", "tag", "pin", "move", "window", "unread", "replyall", "forward", "samepeople", "save", "print" };
     public const int DefaultVisible = 9;
     /// <summary>
     /// Buttons that show at once when a newer version adds them to a toolbar saved before (design OW1: New window).
@@ -512,6 +517,8 @@ public sealed class AppSettings
     /// <summary>Spark-style: only notify for mail from people (not newsletters / notifications).</summary>
     public bool NotifyPeopleOnly { get; set; } = true;
     public bool NotificationSound { get; set; } = true;
+    /// <summary>Design NB1: the buttons of a new-mail notification; None = the balloon of before.</summary>
+    public Magpie.Core.Notify.NotifyButtons NotificationButtons { get; set; } = Magpie.Core.Notify.NotifyButtons.ArchiveDeleteReply;
 
     /// <summary>Smart-inbox choices made by the user ("always put this sender in People").</summary>
     public Dictionary<string, Category> SenderCategories { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -550,8 +557,15 @@ public sealed class AppSettings
     public ReorderStyle Reorder { get; set; } = ReorderStyle.Grip;
     /// <summary>Designs SI1–SI4 (OP4): how an account is added — the first page, the browser, the link, the details page.</summary>
     public AddAccountSettings AddAccount { get; set; } = new();
+    /// <summary>Design RS1 (option A): Settings → Feeds and the list of feeds. Not part of <see cref="Appearance"/>,
+    /// so the accounts copy never carries it.</summary>
+    public FeedSettings Feeds { get; set; } = new();
     /// <summary>Designs SE1–SE2 (OP2): Settings → General → Saving emails.</summary>
     public Magpie.Core.Mail.SaveEmailSettings SaveEmails { get; set; } = new();
+    /// <summary>Design PT1: what Print puts on paper and which print window opens.</summary>
+    public Magpie.Core.Mail.PrintSettings Printing { get; set; } = new();
+    /// <summary>Design DF1 (queue 54): dropping emails on folders, and files on the main window.</summary>
+    public DragDropSettings DragDrop { get; set; } = new();
     /// <summary>Design SM5: Settings → Right-click menu ("Send with Magpie" in File Explorer / Finder).</summary>
     public Magpie.Core.SendWith.SendWithSettings SendWithMagpie { get; set; } = new();
     public SidebarState Sidebar { get; set; } = new();
@@ -650,7 +664,11 @@ public sealed class SettingsStore
         (s.RecipientGroups ??= new()).Normalise();
         if (!Enum.IsDefined(s.Reorder)) s.Reorder = ReorderStyle.Grip;
         (s.SaveEmails ??= new()).Normalise();
+        (s.Printing ??= new()).Normalise();
+        (s.DragDrop ??= new()).Normalise();
+        if (!Enum.IsDefined(s.NotificationButtons)) s.NotificationButtons = Magpie.Core.Notify.NotifyButtons.ArchiveDeleteReply;
         (s.AddAccount ??= new()).Normalise();
+        (s.Feeds ??= new()).Normalise();
         (s.SendWithMagpie ??= new()).Normalise();
         s.Sidebar ??= new();
         s.Sidebar.Normalise();

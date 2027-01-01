@@ -47,6 +47,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(string? page)
     {
         InitializeComponent();
+        Loaded += (_, _) => ShowWindowsOffNote();   // design NB1
         _vm = new SettingsViewModel(page);
         DataContext = _vm;
         ApiKeyBox.Password = _vm.ApiKey;
@@ -158,11 +159,25 @@ public partial class SettingsWindow : Window
         AppliedNote.Visibility = Visibility.Collapsed;
     }
 
+    /// <summary>Design NB1: says so when Windows' own settings show no notifications from Magpie.</summary>
+    private void ShowWindowsOffNote()
+    {
+        var off = NewMailNotifier.BlockedByWindows();
+        NotifyWindowsOff.Text = off ? Magpie.Core.Notify.NoticeText.WindowsOff : "";
+        NotifyWindowsOff.Visibility = off ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>A sample new-mail notification, as the settings on the page say (design N1).</summary>
     private void OnTestNotification(object sender, RoutedEventArgs e)
     {
         if (!_vm.Notifications) { Ui.Error("Test notification", "Notifications are off. Switch on \"Show notifications\" first.", this); return; }
-        AppServices.Tray?.ShowBalloon("Anita Rao (test)", "Lunch on Friday? — this is how a new email is announced.", () => ((App)Application.Current).ShowMain());
+        // Design NB1: the sample has the buttons chosen on this page; a press on one changes nothing.
+        if (NewMailNotifier.ShowTest((Magpie.Core.Notify.NotifyButtons)Math.Clamp(_vm.NotificationButtons, 0, 2), _vm.NotificationSound))
+        {
+            ShowWindowsOffNote();
+            return;
+        }
+        AppServices.Tray?.ShowBalloon(Magpie.Core.Notify.NoticeText.TestTitle, Magpie.Core.Notify.NoticeText.TestLine, () => ((App)Application.Current).ShowMain());
         if (_vm.NotificationSound) System.Media.SystemSounds.Asterisk.Play();
     }
 
@@ -242,16 +257,20 @@ public partial class SettingsWindow : Window
 
     private void FillKeys()
     {
-        var keys = new (string key, string what)[]
+        var keys = new List<(string key, string what)>
         {
-            ("Ctrl+N", "New message"), ("Ctrl+Enter", "Send (in a new message)"), ("R", "Reply"), ("A  or  Shift+R", "Reply all"), ("F", "Forward"),
-            ("E", "Archive"), ("Delete", "Move to Trash"), ("S", "Snooze"), ("L", "Set aside / back to Inbox"), ("P", "Pin / unpin"), ("U", "Mark as unread"),
-            ("J  /  K", "Next / previous conversation"), ("/  or  Ctrl+F", "Search"), ("Esc", "Clear search / selection / close a new message"), ("F5", "Check for mail"),
+            ("Ctrl+N", "New message"), ("Ctrl+Enter", "Send (in a new message)"), ("R", "Reply"), ("A  or  Shift+R", "Reply all"), ("F", "Forward  ·  on a feed item: Share by email"),
+            ("E", "Archive"), ("Delete", "Move to Trash  ·  on a feed item: Remove"), ("S", "Snooze"), ("L", "Set aside / back to Inbox"), ("P", "Pin / unpin"), ("U", "Mark as unread"),
+            ("J  /  K", "Next / previous conversation"), ("/  or  Ctrl+F", "Search"), ("Esc", "Clear search / selection / close a new message"), ("F5", "Check for mail and feeds"),
+            ("B  or  double-click", "Open a feed item in your browser"),
             ("Ctrl+Shift+Enter", "Send now (a message waiting to be sent)"), ("Ctrl+Z", "Undo send (the newest one)"),
             ("Ctrl+Shift+←  /  →", "Sidebar narrower / wider (narrowest = icon rail)"), ("Ctrl+Shift+B", "Show / hide the sidebar"),
             ("Click a sender's initials", "Tick a conversation for a bulk action"),
+            ("Ctrl+S", "Save the open email, or the ticked ones, as a file"), (Magpie.Core.Mail.EmailPrint.Key, Magpie.Core.Mail.EmailPrint.KeyLine),
         };
-        for (int i = 0; i < keys.Length; i++)
+        // Design MA1 (keys K1): the title bar's Menu and Settings.
+        keys.AddRange(Magpie.Core.Settings.QuickMenu.KeyRows);
+        for (int i = 0; i < keys.Count; i++)
         {
             KeysGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var k = new TextBlock { Text = keys[i].key, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) };

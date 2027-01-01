@@ -30,6 +30,9 @@ public static class Icons
         ["spam"] = new("Spam", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M6 6l12 12", "#A21CAF", "#FAE8FF", "#F5D0FE", "#701A75"),
         ["delete"] = new("Delete", "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13", "#B91C1C", "#FEE2E2", "#FECACA", "#7F1D1D"),
         ["remind"] = new("Remind", "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4", "#C2410C", "#FFEDD5", "#FED7AA", "#7C2D12"),
+        // Design RS1: a feed (the sidebar's rail, the Settings page) and "Open in browser".
+        ["feed"] = new("Feed", "M5 18a1 1 0 1 0 2 0 1 1 0 1 0-2 0z M4 11a9 9 0 0 1 9 9 M4 4a16 16 0 0 1 16 16", "#C2410C", "#FFEDD5", "#FED7AA", "#7C2D12"),
+        ["browser"] = new("Open in browser", "M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "#1D4ED8", "#DBEAFE", "#BFDBFE", "#1E3A8A"),
         ["tag"] = new("Tag", "M3 12V3h9l9 9-9 9z M8 8h.01", "#BE185D", "#FCE7F3", "#FBCFE8", "#831843"),
         ["move"] = new("Move", "M3 6h6l2 2h10v11H3z M10 14h6 M14 12l2 2-2 2", "#334155", "#E2E8F0", "#E2E8F0", "#334155"),
         // Design OW1: open in its own window — a window with an arrow leaving its top-right corner.
@@ -48,6 +51,7 @@ public static class Icons
         ["savegroupmark"] = new("Save as group", "M8 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6z M2.5 19.5c0-3.2 2.5-5 5.5-5s5.5 1.8 5.5 5 M14.5 5.4a3 3 0 0 1 0 5.2 M16 12.5h5.5V21l-2.75-2-2.75 2z", "#0369A1", "#E0F2FE", "#BAE6FD", "#0C4A6E"),
         ["savegrouparrow"] = new("Save as group", "M8 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6z M2.5 19.5c0-3.2 2.5-5 5.5-5s5.5 1.8 5.5 5 M14.5 5.4a3 3 0 0 1 0 5.2 M19 12v5.5 M16.5 15.2l2.5 2.5 2.5-2.5 M15.5 21h7", "#0369A1", "#E0F2FE", "#BAE6FD", "#0C4A6E"),
         // Design SE1: save an email as a file — an arrow down onto a line.
+        ["print"] = new("Print", "M7 9V4h10v5 M7 17H5v-6h14v6h-2 M7 14h10v6H7z", "#475569", "#E2E8F0", "#CBD5E1", "#1E293B"),
         ["save"] = new("Save", "M12 4v10 M8 10.5l4 4 4-4 M5 19h14", "#15803D", "#DCFCE7", "#BBF7D0", "#14532D"),
         ["unread"] = new("Mark unread", "M4 6h16v12H4z M4 7l8 6 8-6 M19 4h.01", "#1D4ED8", "#DBEAFE", "#BFDBFE", "#1E3A8A"),
         ["summarise"] = new("Summarise", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", "#6D28D9", "#EDE9FE", "#DDD6FE", "#4C1D95"),
@@ -121,8 +125,10 @@ public static class Icons
 
     /// <summary>Plain text colours used next to icons (counts, hover card), in the current theme.</summary>
     public static SolidColorBrush Neutral => Brush(Dark ? "#C9CFD6" : "#3B4453");
-    public static SolidColorBrush Dim => Brush(Dark ? "#6F7780" : "#9AA2B1");
-    public static SolidColorBrush Ink => Brush(Dark ? "#E8E6E1" : "#23293A");
+    /// <summary>The count of a folder with nothing new. 28.0.0: the theme's Text.Tertiary (dark) and Text.Secondary (light), so it
+    /// reads on the sidebar and on the sidebar's hover grey (it was 2.2 to 1 in the light theme).</summary>
+    public static SolidColorBrush Dim => Brush(Dark ? "#8A93A2" : "#5A6270");
+    public static SolidColorBrush Ink => Brush(Dark ? "#E9EBF0" : "#23293A");
 
     /// <summary>
     /// A user colour (tag, account) made readable on the dark theme: the known palette gets its dark-theme pair

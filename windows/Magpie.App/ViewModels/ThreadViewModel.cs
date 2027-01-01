@@ -423,6 +423,10 @@ public partial class ThreadViewModel : ObservableObject
         _imagesAllowedOnce || _e.Config.RemoteImages == RemoteImages.Always
         || (_e.Config.RemoteImages == RemoteImages.Ask && rows.All(r => IsMine(r) || _e.Config.TrustedImageSenders.Contains(r.FromAddress, StringComparer.OrdinalIgnoreCase)));
 
+    /// <summary>Design PT1: true when Load images was pressed for the conversation these emails belong to (Print follows the reader).</summary>
+    public bool ImagesLoadedFor(IEnumerable<MessageRow> rows) =>
+        _imagesAllowedOnce && HasThread && rows.All(r => Messages.Any(m => m.AccountId == r.AccountId && m.ThreadKey == r.ThreadKey));
+
     private Dictionary<long, string> _loadErrors = new();
 
     private List<RenderMessage> BuildRenderList(string accountId, List<MessageRow> rows, Dictionary<long, (MessageBody? body, Dictionary<string, string> images)> bodies,
@@ -622,6 +626,14 @@ public partial class ThreadViewModel : ObservableObject
     }
 
     public IReadOnlyList<string> CurrentTags => (Messages.LastOrDefault()?.Tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Design DF1 (F), "Add label only" in Move: at once, from the toolbar and the email window. The
+    /// conversation stays where it is.</summary>
+    public void AddLabel(MailFolder label)
+    {
+        var n = _e.AddLabel(AccountId, ThreadKey, Folders(), label);
+        (_main ?? (System.Windows.Application.Current?.MainWindow?.DataContext as MainViewModel))?.ShowNote(n > 0 ? DropRules.Added(label.Name, 1) : DropRules.AlreadyIn(label.Name, 1), 6);
+    }
 
     public void MoveTo(MailFolder dest)
     {

@@ -12,7 +12,9 @@ namespace Magpie.App.ViewModels;
 
 public enum NavKind { Inbox, Pinned, Snoozed, SetAside, DeletingSoon, FollowUp, Scheduled, Role, Folder, Tag, Important, Other, SavedView, RemindersDue,
     /// <summary>Design LB1: a parent label with no mail of its own, the Labels / Folders group, and More labels — they only open and close.</summary>
-    LabelContainer, LabelGroup, MoreLabels }
+    LabelContainer, LabelGroup, MoreLabels,
+    /// <summary>Design RS1: one feed, and a folder of feeds (its feeds' items together).</summary>
+    Feed, FeedFolder }
 
 public partial class NavItem : ObservableObject
 {
@@ -58,12 +60,44 @@ public partial class NavItem : ObservableObject
         CountMain = t.Main;
         CountRest = t.Rest;
         CountBold = kind == CountKind.UnreadAndTotal && !t.Dim;
-        CountBrush = kind != CountKind.UnreadAndTotal ? Icons.Neutral : t.Dim ? Icons.Dim : Icons.Accent(IconKey);
+        _tone = (kind, t.Dim);
+        CountBrush = ToneBrush(kind, t.Dim);
+    }
+
+    /// <summary>What decided the colour of the number, kept so that it can be worked out again in the other theme.</summary>
+    private (CountKind Kind, bool Dim)? _tone;
+    private System.Windows.Media.Brush ToneBrush(CountKind kind, bool dim)
+        => kind != CountKind.UnreadAndTotal ? Icons.Neutral : dim ? Icons.Dim : Icons.Accent(IconKey);
+
+    /// <summary>Shows the numbers of the row this one replaces until the new ones are counted. The colour is worked
+    /// out again and not copied: after a change of theme the old row's colour is the other theme's, and the digits
+    /// on the folded sidebar's badge (<c>Brush.RailBadge.Text</c>) could not be read on it.</summary>
+    public void KeepCounts(NavItem old)
+    {
+        Count = old.Count;
+        CountMain = old.CountMain;
+        CountRest = old.CountRest;
+        CountBold = old.CountBold;
+        _tone = old._tone;
+        CountBrush = _tone is { } t ? ToneBrush(t.Kind, t.Dim) : old.CountBrush;
     }
     [ObservableProperty] private bool _isExpanded;
     [ObservableProperty] private bool _isVisible = true;
 
-    public string Key => IsFold ? $"{Kind}|{AccountId}|{Path}" : $"{Kind}|{Role}|{FolderId}|{AccountId}|{TagName}";
+    public string Key => IsFold || IsFeedLine ? $"{Kind}|{AccountId}|{Path}" : $"{Kind}|{Role}|{FolderId}|{AccountId}|{TagName}";
+
+    // ── design RS1: a line of the FEEDS section (Path = the feed's id, or the folder's name) ──
+    public bool IsFeedLine => Kind is NavKind.Feed or NavKind.FeedFolder;
+    public bool IsFeed => Kind == NavKind.Feed;
+    public bool IsFeedFolder => Kind == NavKind.FeedFolder;
+    /// <summary>The letter in the feed's coloured square.</summary>
+    public string FeedLetter { get; init; } = "";
+    /// <summary>The line's pointer text: the feed's address and when it was last checked, or why it fails.</summary>
+    [ObservableProperty] private string _feedTip = "";
+    /// <summary>Five failed checks in a row: the line is greyed and an amber mark stands in place of the number.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(FeedOpacity), nameof(ShowFeedCount))] private bool _feedFailing;
+    public double FeedOpacity => FeedFailing ? 0.55 : 1.0;
+    public bool ShowFeedCount => !FeedFailing;
 }
 
 public partial class AccountNode : ObservableObject
@@ -264,9 +298,10 @@ public sealed class TagChip
     public static TagChip For(string name) => Plain(name, Colors.TryGetValue(name, out var c) ? c : "#14606E");
 
     /// <summary>A mark in a colour of its own (design PE1: the folder and "Bcc" marks of a person row).</summary>
-    public static TagChip Plain(string name, string colour)
+    public static TagChip Plain(string name, string colour, string? darkColour = null)
     {
-        var hex = Icons.ForTheme(colour);
+        // darkColour: for a mark of the app's own whose lightened colour is too faint on its tint in the dark theme.
+        var hex = Icons.Dark && darkColour != null ? darkColour : Icons.ForTheme(colour);
         var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
         var bg = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(Icons.Dark ? (byte)0x2E : (byte)0x24, color.R, color.G, color.B));
         bg.Freeze();
@@ -406,6 +441,7 @@ public partial class MainViewModel : ObservableObject
         if (value) { IsContactsView = false; Cal.Refresh(); }
         ListTitle = value ? "Calendar" : Current?.Label ?? "";
         OnPropertyChanged(nameof(IsMailView));
+        OnFeedReaderShownChanged();
     }
 
     // ───────────────────────── contacts (design B4) ─────────────────────────
@@ -424,6 +460,7 @@ public partial class MainViewModel : ObservableObject
         if (value) { IsCalendarView = false; People.Refresh(); }
         ListTitle = value ? "Contacts" : IsCalendarView ? "Calendar" : Current?.Label ?? "";
         OnPropertyChanged(nameof(IsMailView));
+        OnFeedReaderShownChanged();
     }
 
     [RelayCommand] private void ShowContacts() => IsContactsView = true;
@@ -457,6 +494,8 @@ public partial class MainViewModel : ObservableObject
         _foldersOpen = sb.FoldersOpen;
         _accountsOpen = sb.AccountsOpen;
         _tagsOpen = sb.TagsOpen;
+        _feedsOpen = sb.FeedsOpen;
+        InitFeeds();   // design RS1
         _e.Changed += cs => Ui.Post(() => { _reload.Run(ReloadList); if (cs.FoldersChanged) BuildNav(); else _navRefresh.Run(RefreshCounts); });
         _e.StatusChanged += (id, st) => Ui.Post(() => UpdateStatus(id, st));
         _e.OutboxChanged += () => Ui.Post(() => { _navRefresh.Run(RefreshCounts); if (IsScheduledView) _reload.Run(ReloadList); });
@@ -472,7 +511,7 @@ public partial class MainViewModel : ObservableObject
             var look = _e.Config.Appearance.DeleteDates.ToString();
             if (look != _deleteLook) { _deleteLook = look; _reload.Run(ReloadList); Reader.RefreshDeleteBar(); }
         });
-        ThemeManager.Changed += () => { BuildNav(); _reload.Run(ReloadList); Reader.Redraw(); };
+        ThemeManager.Changed += () => { BuildNav(); _reload.Run(ReloadList); Reader.Redraw(); FeedReader.Redraw(); };
         _e.GateChanged += () => Ui.Post(RefreshGate);
         _e.AutoDeleteChanged += () => Ui.Post(() =>
         {
@@ -550,7 +589,7 @@ public partial class MainViewModel : ObservableObject
     {
         var keep = Current?.Key;
         // Keep the numbers on screen while the new ones are counted (no blank flicker after Settings → Save).
-        var oldCounts = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems)
+        var oldCounts = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).Concat(FeedNav)
             .GroupBy(n => n.Key).ToDictionary(g => g.Key, g => g.First());
         var oldAccountUnread = AccountNodes.ToDictionary(n => n.Account.Id, n => n.UnreadText);
         Smart.Clear();
@@ -642,16 +681,10 @@ public partial class MainViewModel : ObservableObject
         foreach (var t in _e.Config.Tags)
             TagItems.Add(new NavItem { Kind = NavKind.Tag, TagName = t.Name, TagColor = t.Color, Label = t.Name, Glyph = "", IconKey = "tag" });
 
-        var all = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).ToList();
+        BuildFeedNav();   // design RS1: the FEEDS section
+        var all = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).Concat(FeedNav).ToList();
         foreach (var n in all)
-            if (oldCounts.TryGetValue(n.Key, out var o))
-            {
-                n.Count = o.Count;
-                n.CountMain = o.CountMain;
-                n.CountRest = o.CountRest;
-                n.CountBrush = o.CountBrush;
-                n.CountBold = o.CountBold;
-            }
+            if (oldCounts.TryGetValue(n.Key, out var o)) n.KeepCounts(o);
         foreach (var node in AccountNodes)
             if (oldAccountUnread.TryGetValue(node.Account.Id, out var u)) node.UnreadText = u;
         var restore = all.FirstOrDefault(n => n.Key == keep) ?? Smart[0];
@@ -671,6 +704,7 @@ public partial class MainViewModel : ObservableObject
             Current = restore;
         }
         OnPropertyChanged(nameof(HasAccounts));
+        OnPropertyChanged(nameof(FeedShareTip));
         RefreshCounts();
     }
 
@@ -692,6 +726,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowCategories));
         OnPropertyChanged(nameof(IsScheduledView));
         OnPropertyChanged(nameof(ShowListTools));
+        OnFeedViewChanged();   // design RS1
         ResetTrashFilter();   // design AL1: the Trash filter belongs to one visit of Trash
         // Design PE1: the person list sits on the Inbox view; any other view (command palette, saved view…) ends it.
         if (IsPersonView && !_personSetting && newValue?.Kind != NavKind.Inbox) { LeavePerson(); SetSearchQuietly(""); }
@@ -821,6 +856,7 @@ public partial class MainViewModel : ObservableObject
         var now = DateTimeOffset.Now;
         var keepKey = Selected?.SelectKey;
         PrepareTrashList(nav);   // design AL1: the Trash filter's numbers and the rows' "Auto-deleted" notes (off in every other view)
+        if (ReloadFeedList(nav)) return;   // design RS1: a feed or a folder of feeds has a list of its own
 
         if (nav.Kind == NavKind.Scheduled)
         {
@@ -922,7 +958,7 @@ public partial class MainViewModel : ObservableObject
         RefreshSelectionCount();
         UpdateViewTotal(nav, search, now, rows.Count);
 
-        EmptyText = Threads.Count > 0 ? "" : !HasAccounts ? "Add an account to get started." :
+        EmptyText = Threads.Count > 0 || ShowPinnedFeedRows ? "" : !HasAccounts ? "Add an account to get started." :
             search != null ? "No messages match your search." :
             TrashEmptyText(nav) is { Length: > 0 } filtered ? filtered :
             nav.Kind switch
@@ -959,6 +995,7 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void RefreshCounts()
     {
+        RefreshFeedCounts();   // design RS1: the FEEDS section's numbers and marks
         var gen = ++_countsGen;
         var mode = _e.Config.Appearance.Counts;
         // Design LB1: the folders behind every label parent and every Labels group, read on the UI thread now.
@@ -973,7 +1010,7 @@ public partial class MainViewModel : ObservableObject
             foreach (var role in new[] { FolderRole.Inbox, FolderRole.Drafts, FolderRole.Archive, FolderRole.Junk, FolderRole.Trash, FolderRole.Sent })
                 snap.RoleIds[role] = _e.FolderIds(role).ToList();
             var all = _e.AllMailFolderIds();
-            snap.Pinned = _e.Store.CountThreads(all, now, flaggedOnly: true).Total;
+            snap.Pinned = _e.Store.CountThreads(all, now, flaggedOnly: true).Total + _e.Feeds.PinnedCounts().Total;   // design RS1: pinned feed items are in Pinned too
             snap.Snoozed = _e.Store.CountSnoozedThreads(now);
             snap.SetAside = _e.Store.CountSetAsideThreads();
             snap.DeletingSoon = _e.Store.CountDeletingSoon(now.AddDays(7));
@@ -1092,6 +1129,7 @@ public partial class MainViewModel : ObservableObject
     partial void OnFoldersOpenChanged(bool value) { OnPropertyChanged(nameof(FoldersBadge)); SaveSidebar(); }
     partial void OnAccountsOpenChanged(bool value) { OnPropertyChanged(nameof(AccountsWarning)); SaveSidebar(); }
     partial void OnTagsOpenChanged(bool value) => SaveSidebar();
+    partial void OnFeedsOpenChanged(bool value) => SaveSidebar();
 
     private void OnAccountNodeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -1259,6 +1297,7 @@ public partial class MainViewModel : ObservableObject
         sb.FoldersOpen = FoldersOpen;
         sb.AccountsOpen = AccountsOpen;
         sb.TagsOpen = TagsOpen;
+        sb.FeedsOpen = FeedsOpen;
         // Only replace entries for accounts shown now; keep the rest (e.g. an account that failed to load).
         var known = AccountNodes.Select(n => n.Account.Id).ToHashSet();
         sb.OpenAccounts = sb.OpenAccounts.Where(id => !known.Contains(id))
@@ -1289,6 +1328,7 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnSelectedChanged(ThreadItem? value)
     {
+        if (value != null) FeedSelected = null;   // design RS1: an email and a feed item are never open together
         if (_reloading) return;
         if (value == null) { Reader.Clear(); return; }
         if (value.LocalDraftId != null)
@@ -1521,7 +1561,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(SidebarColumnWidth), nameof(SidebarMode))] private bool _sidebarHidden;
     /// <summary>Labels, numbers and section headings show only in the full sidebar; the rail shows icons with a badge.</summary>
     public bool SidebarWide => !SidebarRail;
-    partial void OnSidebarRailChanged(bool value) { foreach (var n in AccountNodes) ApplyFolderVisibility(n); }
+    partial void OnSidebarRailChanged(bool value) { foreach (var n in AccountNodes) ApplyFolderVisibility(n); OnFeedRailChanged(); }
     public double SidebarColumnWidth => SidebarHidden ? 0 : SidebarRail ? WindowPlacement.RailWidth : SidebarWidth;
     public string SidebarMode => SidebarHidden ? "hidden" : SidebarRail ? "icon rail" : $"{SidebarWidth:0} px";
 
@@ -1850,7 +1890,11 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Runs an action on one conversation (a hover button) or on the ticked ones (the bulk bar).</summary>
-    public async Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg = null)
+    public Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg = null) => RunOnAsync(items, id, arg, null);
+
+    /// <param name="from">Design DF1, a drop: the folders the conversations are taken out of, per account, as the
+    /// list showed them when they were dropped. Null: those of the view on screen when the wait ends.</param>
+    private async Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg, Dictionary<string, List<long>>? from)
     {
         if (items.Count == 0) return;
         try
@@ -1860,7 +1904,10 @@ public partial class MainViewModel : ObservableObject
                 case "archive": case "delete": case "spam": case "move":
                     if (id == "delete" && items.Count > 1 && _e.Config.Appearance.RowActions.ConfirmDeleteOver > 0 && items.Count > _e.Config.Appearance.RowActions.ConfirmDeleteOver
                         && !Ui.Confirm("Delete", $"Move {items.Count} conversations to Trash?")) return;
-                    StartPendingBulk(items, id, arg as MailFolder);
+                    StartPendingBulk(items, id, arg as MailFolder, from: from);
+                    return;
+                case "label" when arg is MailFolder label:   // design DF1: the label only, the emails stay
+                    StartPendingBulk(items, id, label);
                     return;
                 case "read":
                 {
@@ -1937,6 +1984,15 @@ public partial class MainViewModel : ObservableObject
         public string Action = "";
         public MailFolder? Folder;
         public DateTimeOffset Until;
+        /// <summary>Design DF1, a drop on a top row: each conversation goes to this folder of its own account.</summary>
+        public FolderRole? ToRole;
+        /// <summary>Design DF1: the folders a drop takes the conversations out of, per account, as the list showed
+        /// them at the drop. Null: those of the view on screen when the wait ends (the buttons).</summary>
+        public Dictionary<string, List<long>>? From;
+        /// <summary>Design NB1: started from a notification. A failure is a note with these words, never a message box.</summary>
+        public string? Quiet;
+        /// <summary>Design DF1: the move is a drop — an email already in the folder is skipped and said so.</summary>
+        public bool Dropped;
     }
 
     private PendingBulk? _pendingBulk;
@@ -1945,12 +2001,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _bulkPendingText = "";
     public bool BulkPending => _pendingBulk != null;
 
-    private void StartPendingBulk(IReadOnlyList<ThreadItem> items, string action, MailFolder? folder)
+    private void StartPendingBulk(IReadOnlyList<ThreadItem> items, string action, MailFolder? folder,
+        FolderRole? toRole = null, Dictionary<string, List<long>>? from = null, bool dropped = false, string? quiet = null)
     {
         _ = CommitPendingBulk();   // one at a time: an earlier one goes ahead now
         var secs = _e.Config.Appearance.RowActions.BulkUndoSeconds;
-        var pb = new PendingBulk { Action = action, Folder = folder, Until = DateTimeOffset.Now.AddSeconds(secs), Items = items.ToList() };
-        foreach (var t in items) pb.Keys.Add(t.Key);
+        var pb = new PendingBulk { Action = action, Folder = folder, Until = DateTimeOffset.Now.AddSeconds(secs), Items = items.ToList(), ToRole = toRole, From = from, Dropped = dropped, Quiet = quiet };
+        // A label-only change takes nothing out of the list: its rows stay (design DF1).
+        if (action != "label") foreach (var t in items) pb.Keys.Add(t.Key);
         _pendingBulk = pb;
         AllInView = false;
         foreach (var t in items) t.IsChecked = false;
@@ -1980,13 +2038,38 @@ public partial class MainViewModel : ObservableObject
             var n = pb.Items.Count;
             var what = pb.Action switch
             {
-                "archive" => "Archiving", "delete" => "Deleting", "spam" => "Moving to Spam", "move" => "Moving to " + (pb.Folder?.Name ?? "folder"), _ => pb.Action,
+                "archive" => "Archiving", "delete" => "Deleting", "spam" => "Moving to Spam",
+                "move" => "Moving to " + (pb.Folder?.Name ?? (pb.ToRole == FolderRole.Inbox ? "Inbox" : pb.ToRole == FolderRole.Trash ? "Trash" : "folder")),
+                "label" => DropRules.AddingLabel(pb.Folder?.Name ?? "label"), _ => pb.Action,
             };
             var left = Math.Max(1, (int)Math.Ceiling((pb.Until - DateTimeOffset.Now).TotalSeconds));
             BulkPendingText = $"{what} {n} conversation{(n == 1 ? "" : "s")} · {left} s";
         }
         OnPropertyChanged(nameof(BulkPending));
         OnPropertyChanged(nameof(HasSelection));
+    }
+
+    /// <summary>
+    /// Design NB1: Archive or Delete pressed on a new-mail notification. It goes through the same wait with Undo as
+    /// the buttons on a row, but with its own folders — the account's Inbox, whatever list is on screen when the
+    /// wait ends (in Trash or Spam a Delete would be for good).
+    /// </summary>
+    public bool RunFromNotification(string accountId, string threadKey, string action, IReadOnlyList<long> inbox,
+        Magpie.Core.Notify.NoticeAction pressed, string subject)
+    {
+        if (action is not ("archive" or "delete") || inbox.Count == 0) return false;
+        var item = Threads.FirstOrDefault(t => t.Row.AccountId == accountId && t.Row.ThreadKey == threadKey);
+        if (item == null)
+        {
+            var rows = _e.Store.GetThread(accountId, threadKey);
+            if (rows.Count == 0) return false;
+            var acc = _e.AccountById(accountId);
+            item = new ThreadItem(new ThreadRow { AccountId = accountId, ThreadKey = threadKey, Latest = rows.Last(), Count = rows.Count },
+                acc?.Color ?? "#14606E", _e.Accounts.Count > 1, DateTimeOffset.Now, acc?.Email ?? "");
+        }
+        StartPendingBulk(new[] { item }, action, null, from: new Dictionary<string, List<long>> { [accountId] = inbox.ToList() },
+            quiet: Magpie.Core.Notify.NoticeText.CouldNot(pressed, subject));
+        return true;
     }
 
     /// <summary>Undo in the bulk bar: nothing has happened yet, the rows just come back.</summary>
@@ -2010,11 +2093,12 @@ public partial class MainViewModel : ObservableObject
         return _bulkWork = Task.Run(async () =>
         {
             await previous;
+            int added = 0, already = 0;
             foreach (var t in pb.Items)
             {
                 try
                 {
-                    var folders = ActionFoldersFor(t.Row.AccountId);
+                    var folders = pb.From != null ? pb.From.GetValueOrDefault(t.Row.AccountId) ?? new() : ActionFoldersFor(t.Row.AccountId);
                     switch (pb.Action)
                     {
                         case "archive": await _e.ArchiveAsync(t.Row.AccountId, t.Row.ThreadKey, folders); break;
@@ -2026,19 +2110,46 @@ public partial class MainViewModel : ObservableObject
                             _e.MoveTo(t.Row.AccountId, t.Row.ThreadKey, folders, junk);
                             break;
                         }
+                        case "move" when pb.Dropped:
+                        {
+                            // Design DF1: a drop. A top row stands for that folder of the conversation's own account.
+                            var dest = pb.Folder ?? (pb.ToRole is { } role ? _e.Folders(t.Row.AccountId).FirstOrDefault(f => f.Role == role) : null);
+                            if (dest == null || dest.AccountId != t.Row.AccountId) break;
+                            var moved = _e.MoveDropped(t.Row.AccountId, t.Row.ThreadKey, folders, dest, out var there);
+                            if (moved == 0 && there > 0) already++;
+                            // An archived Gmail email found by a search is only in All Mail, which a move never
+                            // touches: dropped on a label or on Inbox, it gets that label.
+                            else if (moved == 0 && DropRules.LabelsInsteadOfMoving(_e.AccountById(t.Row.AccountId), dest))
+                                _e.AddLabel(t.Row.AccountId, t.Row.ThreadKey, _e.Folders(t.Row.AccountId).Where(f => f.Role == FolderRole.All).Select(f => f.Id).ToList(), dest);
+                            break;
+                        }
                         case "move" when pb.Folder != null && pb.Folder.AccountId == t.Row.AccountId:
                             _e.MoveTo(t.Row.AccountId, t.Row.ThreadKey, folders, pb.Folder);
+                            break;
+                        case "label" when pb.Folder != null && pb.Folder.AccountId == t.Row.AccountId:
+                            if (_e.AddLabel(t.Row.AccountId, t.Row.ThreadKey, folders, pb.Folder) > 0) added++; else already++;
                             break;
                     }
                 }
                 catch (Exception ex)
                 {
                     Log.Error("bulk " + pb.Action, ex);
-                    Ui.Post(() => Ui.Error("Magpie", ex.Message));
+                    // Design NB1: started from a notification — Magpie's window may be hidden, so no message box.
+                    if (pb.Quiet != null) Ui.Post(() => ShowNote(pb.Quiet + ". " + ex.Message, 8));
+                    else Ui.Post(() => Ui.Error("Magpie", ex.Message));
                     break;
                 }
             }
-            Ui.Post(ReloadList);
+            Ui.Post(() =>
+            {
+                ReloadList();
+                // Design DF1: what a label-only change did, and what a drop left alone.
+                var name = pb.Folder?.Name ?? (pb.ToRole == FolderRole.Inbox ? "Inbox" : pb.ToRole == FolderRole.Trash ? "Trash" : "");
+                var said = new List<string>();
+                if (added > 0) said.Add(DropRules.Added(name, added));
+                if (already > 0 && name.Length > 0) said.Add(DropRules.AlreadyIn(name, already));
+                if (said.Count > 0) ShowNote(string.Join(" ", said), 6);
+            });
         });
     }
 
