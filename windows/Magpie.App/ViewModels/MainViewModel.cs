@@ -12,7 +12,9 @@ namespace Magpie.App.ViewModels;
 
 public enum NavKind { Inbox, Pinned, Snoozed, SetAside, DeletingSoon, FollowUp, Scheduled, Role, Folder, Tag, Important, Other, SavedView, RemindersDue,
     /// <summary>Design LB1: a parent label with no mail of its own, the Labels / Folders group, and More labels — they only open and close.</summary>
-    LabelContainer, LabelGroup, MoreLabels }
+    LabelContainer, LabelGroup, MoreLabels,
+    /// <summary>Design RS1: one feed, and a folder of feeds (its feeds' items together).</summary>
+    Feed, FeedFolder }
 
 public partial class NavItem : ObservableObject
 {
@@ -82,7 +84,20 @@ public partial class NavItem : ObservableObject
     [ObservableProperty] private bool _isExpanded;
     [ObservableProperty] private bool _isVisible = true;
 
-    public string Key => IsFold ? $"{Kind}|{AccountId}|{Path}" : $"{Kind}|{Role}|{FolderId}|{AccountId}|{TagName}";
+    public string Key => IsFold || IsFeedLine ? $"{Kind}|{AccountId}|{Path}" : $"{Kind}|{Role}|{FolderId}|{AccountId}|{TagName}";
+
+    // ── design RS1: a line of the FEEDS section (Path = the feed's id, or the folder's name) ──
+    public bool IsFeedLine => Kind is NavKind.Feed or NavKind.FeedFolder;
+    public bool IsFeed => Kind == NavKind.Feed;
+    public bool IsFeedFolder => Kind == NavKind.FeedFolder;
+    /// <summary>The letter in the feed's coloured square.</summary>
+    public string FeedLetter { get; init; } = "";
+    /// <summary>The line's pointer text: the feed's address and when it was last checked, or why it fails.</summary>
+    [ObservableProperty] private string _feedTip = "";
+    /// <summary>Five failed checks in a row: the line is greyed and an amber mark stands in place of the number.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(FeedOpacity), nameof(ShowFeedCount))] private bool _feedFailing;
+    public double FeedOpacity => FeedFailing ? 0.55 : 1.0;
+    public bool ShowFeedCount => !FeedFailing;
 }
 
 public partial class AccountNode : ObservableObject
@@ -426,6 +441,7 @@ public partial class MainViewModel : ObservableObject
         if (value) { IsContactsView = false; Cal.Refresh(); }
         ListTitle = value ? "Calendar" : Current?.Label ?? "";
         OnPropertyChanged(nameof(IsMailView));
+        OnFeedReaderShownChanged();
     }
 
     // ───────────────────────── contacts (design B4) ─────────────────────────
@@ -444,6 +460,7 @@ public partial class MainViewModel : ObservableObject
         if (value) { IsCalendarView = false; People.Refresh(); }
         ListTitle = value ? "Contacts" : IsCalendarView ? "Calendar" : Current?.Label ?? "";
         OnPropertyChanged(nameof(IsMailView));
+        OnFeedReaderShownChanged();
     }
 
     [RelayCommand] private void ShowContacts() => IsContactsView = true;
@@ -477,6 +494,8 @@ public partial class MainViewModel : ObservableObject
         _foldersOpen = sb.FoldersOpen;
         _accountsOpen = sb.AccountsOpen;
         _tagsOpen = sb.TagsOpen;
+        _feedsOpen = sb.FeedsOpen;
+        InitFeeds();   // design RS1
         _e.Changed += cs => Ui.Post(() => { _reload.Run(ReloadList); if (cs.FoldersChanged) BuildNav(); else _navRefresh.Run(RefreshCounts); });
         _e.StatusChanged += (id, st) => Ui.Post(() => UpdateStatus(id, st));
         _e.OutboxChanged += () => Ui.Post(() => { _navRefresh.Run(RefreshCounts); if (IsScheduledView) _reload.Run(ReloadList); });
@@ -492,7 +511,7 @@ public partial class MainViewModel : ObservableObject
             var look = _e.Config.Appearance.DeleteDates.ToString();
             if (look != _deleteLook) { _deleteLook = look; _reload.Run(ReloadList); Reader.RefreshDeleteBar(); }
         });
-        ThemeManager.Changed += () => { BuildNav(); _reload.Run(ReloadList); Reader.Redraw(); };
+        ThemeManager.Changed += () => { BuildNav(); _reload.Run(ReloadList); Reader.Redraw(); FeedReader.Redraw(); };
         _e.GateChanged += () => Ui.Post(RefreshGate);
         _e.AutoDeleteChanged += () => Ui.Post(() =>
         {
@@ -570,7 +589,7 @@ public partial class MainViewModel : ObservableObject
     {
         var keep = Current?.Key;
         // Keep the numbers on screen while the new ones are counted (no blank flicker after Settings → Save).
-        var oldCounts = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems)
+        var oldCounts = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).Concat(FeedNav)
             .GroupBy(n => n.Key).ToDictionary(g => g.Key, g => g.First());
         var oldAccountUnread = AccountNodes.ToDictionary(n => n.Account.Id, n => n.UnreadText);
         Smart.Clear();
@@ -662,7 +681,8 @@ public partial class MainViewModel : ObservableObject
         foreach (var t in _e.Config.Tags)
             TagItems.Add(new NavItem { Kind = NavKind.Tag, TagName = t.Name, TagColor = t.Color, Label = t.Name, Glyph = "", IconKey = "tag" });
 
-        var all = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).ToList();
+        BuildFeedNav();   // design RS1: the FEEDS section
+        var all = Smart.Concat(AccountNodes.SelectMany(n => n.Folders)).Concat(TagItems).Concat(FeedNav).ToList();
         foreach (var n in all)
             if (oldCounts.TryGetValue(n.Key, out var o)) n.KeepCounts(o);
         foreach (var node in AccountNodes)
@@ -684,6 +704,7 @@ public partial class MainViewModel : ObservableObject
             Current = restore;
         }
         OnPropertyChanged(nameof(HasAccounts));
+        OnPropertyChanged(nameof(FeedShareTip));
         RefreshCounts();
     }
 
@@ -705,6 +726,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowCategories));
         OnPropertyChanged(nameof(IsScheduledView));
         OnPropertyChanged(nameof(ShowListTools));
+        OnFeedViewChanged();   // design RS1
         ResetTrashFilter();   // design AL1: the Trash filter belongs to one visit of Trash
         // Design PE1: the person list sits on the Inbox view; any other view (command palette, saved view…) ends it.
         if (IsPersonView && !_personSetting && newValue?.Kind != NavKind.Inbox) { LeavePerson(); SetSearchQuietly(""); }
@@ -834,6 +856,7 @@ public partial class MainViewModel : ObservableObject
         var now = DateTimeOffset.Now;
         var keepKey = Selected?.SelectKey;
         PrepareTrashList(nav);   // design AL1: the Trash filter's numbers and the rows' "Auto-deleted" notes (off in every other view)
+        if (ReloadFeedList(nav)) return;   // design RS1: a feed or a folder of feeds has a list of its own
 
         if (nav.Kind == NavKind.Scheduled)
         {
@@ -935,7 +958,7 @@ public partial class MainViewModel : ObservableObject
         RefreshSelectionCount();
         UpdateViewTotal(nav, search, now, rows.Count);
 
-        EmptyText = Threads.Count > 0 ? "" : !HasAccounts ? "Add an account to get started." :
+        EmptyText = Threads.Count > 0 || ShowPinnedFeedRows ? "" : !HasAccounts ? "Add an account to get started." :
             search != null ? "No messages match your search." :
             TrashEmptyText(nav) is { Length: > 0 } filtered ? filtered :
             nav.Kind switch
@@ -972,6 +995,7 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void RefreshCounts()
     {
+        RefreshFeedCounts();   // design RS1: the FEEDS section's numbers and marks
         var gen = ++_countsGen;
         var mode = _e.Config.Appearance.Counts;
         // Design LB1: the folders behind every label parent and every Labels group, read on the UI thread now.
@@ -986,7 +1010,7 @@ public partial class MainViewModel : ObservableObject
             foreach (var role in new[] { FolderRole.Inbox, FolderRole.Drafts, FolderRole.Archive, FolderRole.Junk, FolderRole.Trash, FolderRole.Sent })
                 snap.RoleIds[role] = _e.FolderIds(role).ToList();
             var all = _e.AllMailFolderIds();
-            snap.Pinned = _e.Store.CountThreads(all, now, flaggedOnly: true).Total;
+            snap.Pinned = _e.Store.CountThreads(all, now, flaggedOnly: true).Total + _e.Feeds.PinnedCounts().Total;   // design RS1: pinned feed items are in Pinned too
             snap.Snoozed = _e.Store.CountSnoozedThreads(now);
             snap.SetAside = _e.Store.CountSetAsideThreads();
             snap.DeletingSoon = _e.Store.CountDeletingSoon(now.AddDays(7));
@@ -1105,6 +1129,7 @@ public partial class MainViewModel : ObservableObject
     partial void OnFoldersOpenChanged(bool value) { OnPropertyChanged(nameof(FoldersBadge)); SaveSidebar(); }
     partial void OnAccountsOpenChanged(bool value) { OnPropertyChanged(nameof(AccountsWarning)); SaveSidebar(); }
     partial void OnTagsOpenChanged(bool value) => SaveSidebar();
+    partial void OnFeedsOpenChanged(bool value) => SaveSidebar();
 
     private void OnAccountNodeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -1272,6 +1297,7 @@ public partial class MainViewModel : ObservableObject
         sb.FoldersOpen = FoldersOpen;
         sb.AccountsOpen = AccountsOpen;
         sb.TagsOpen = TagsOpen;
+        sb.FeedsOpen = FeedsOpen;
         // Only replace entries for accounts shown now; keep the rest (e.g. an account that failed to load).
         var known = AccountNodes.Select(n => n.Account.Id).ToHashSet();
         sb.OpenAccounts = sb.OpenAccounts.Where(id => !known.Contains(id))
@@ -1302,6 +1328,7 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnSelectedChanged(ThreadItem? value)
     {
+        if (value != null) FeedSelected = null;   // design RS1: an email and a feed item are never open together
         if (_reloading) return;
         if (value == null) { Reader.Clear(); return; }
         if (value.LocalDraftId != null)
@@ -1534,7 +1561,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(SidebarColumnWidth), nameof(SidebarMode))] private bool _sidebarHidden;
     /// <summary>Labels, numbers and section headings show only in the full sidebar; the rail shows icons with a badge.</summary>
     public bool SidebarWide => !SidebarRail;
-    partial void OnSidebarRailChanged(bool value) { foreach (var n in AccountNodes) ApplyFolderVisibility(n); }
+    partial void OnSidebarRailChanged(bool value) { foreach (var n in AccountNodes) ApplyFolderVisibility(n); OnFeedRailChanged(); }
     public double SidebarColumnWidth => SidebarHidden ? 0 : SidebarRail ? WindowPlacement.RailWidth : SidebarWidth;
     public string SidebarMode => SidebarHidden ? "hidden" : SidebarRail ? "icon rail" : $"{SidebarWidth:0} px";
 
