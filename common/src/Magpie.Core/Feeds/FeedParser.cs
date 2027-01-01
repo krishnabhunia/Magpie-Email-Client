@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using AngleSharp.Html.Parser;
 using Magpie.Core.Mail;
 
 namespace Magpie.Core.Feeds;
@@ -50,6 +51,9 @@ public sealed class ParsedFeed
     /// <summary>The slowest pace the feed asks for, in minutes (0 = it names none). Magpie never checks faster.</summary>
     public int PaceMinutes { get; set; }
     public List<FeedEntry> Items { get; set; } = new();
+    /// <summary>The identifier of every item the answer lists — also of those left out of <see cref="Items"/> because
+    /// the answer lists more than <see cref="FeedParser.MaxItems"/>. "The feed no longer lists it" is asked of this.</summary>
+    public HashSet<string> Listed { get; set; } = new(StringComparer.Ordinal);
     /// <summary>The newest item, by date; the first one when no item has a date.</summary>
     public FeedEntry? Newest => Items.Count == 0 ? null
         : Items.Any(i => i.Published != null) ? Items.Where(i => i.Published != null).MaxBy(i => i.Published) : Items[0];
@@ -131,6 +135,7 @@ public static class FeedParser
             i.Files = i.Files.Where(f => FeedBook.IsWebAddress(f.Url)).ToList();
             if (seen.Add(i.Guid)) items.Add(i);   // a feed that lists one item twice: the first stands
         }
+        feed.Listed = seen;
         feed.Items = items.Count <= MaxItems ? items
             : items.OrderByDescending(i => i.Published ?? DateTimeOffset.MaxValue).Take(MaxItems).ToList();
         feed.Site = Whole(feed.Site, baseUri);
@@ -263,7 +268,7 @@ public static class FeedParser
                 Guid = Text(e.Element(ns + "id")),
                 Title = AtomText(e.Element(ns + "title")),
                 Link = AtomLink(e, ns, "alternate", baseUri),
-                Html = AtomHasText(content) ? AtomHtml(content) : AtomHtml(summary),
+                Html = AtomHasText(content) ? AtomHtml(content, baseUri) : AtomHtml(summary, baseUri),
                 Published = Date(Text(e.Element(ns + "published"))) ?? Date(Text(e.Element(ns + "updated"))),
                 Section = First((string?)e.Element(ns + "category")?.Attribute("label") ?? "", (string?)e.Element(ns + "category")?.Attribute("term") ?? "",
                     Text(e.Element(ns + "author")?.Element(ns + "name"))),
@@ -322,23 +327,62 @@ public static class FeedParser
     private static bool AtomHasText(XElement? content) =>
         content != null && content.Attribute("src") == null && (content.HasElements || !string.IsNullOrWhiteSpace(content.Value));
 
-    private static string AtomHtml(XElement? e)
+    private static string AtomHtml(XElement? e, Uri? baseUri)
     {
         if (e == null) return "";
         var type = ((string?)e.Attribute("type") ?? "text").ToLowerInvariant();
         if (type == "xhtml")
         {
             var div = e.Elements().FirstOrDefault(x => x.Name.LocalName == "div") ?? e;
+            var from = NamedBase(div, baseUri);
             // Written without the XHTML namespace, or every tag would carry an xmlns the cleaner does not want.
             foreach (var x in div.DescendantsAndSelf())
             {
                 if (x.Name.Namespace == Xhtml) x.Name = x.Name.LocalName;
                 x.Attributes().Where(a => a.IsNamespaceDeclaration).Remove();
             }
-            return string.Concat(div.Nodes().Select(n => n.ToString(SaveOptions.DisableFormatting)));
+            return Rebase(string.Concat(div.Nodes().Select(n => n.ToString(SaveOptions.DisableFormatting))), from);
         }
         var value = e.Value.Trim();
-        return type is "html" or "text/html" ? value : MimeText.TextToHtml(value);
+        return type is "html" or "text/html" ? Rebase(value, NamedBase(e, baseUri)) : MimeText.TextToHtml(value);
+    }
+
+    /// <summary>The start of an element's short addresses when the feed names one (xml:base on the element or above
+    /// it); null when it names none — the item's own address is the start then, as for every other kind of feed.</summary>
+    private static Uri? NamedBase(XElement element, Uri? baseUri) =>
+        element.AncestorsAndSelf().Any(x => x.Attribute(XNamespace.Xml + "base") != null) ? XmlBase(element, baseUri) : null;
+
+    /// <summary>
+    /// Makes the short addresses in an item's text whole from the start the feed names for that text. Without this
+    /// the page would start them from the item's address, and "photo.jpg" under xml:base="…/assets/" would be looked
+    /// for beside the article instead of in /assets/.
+    /// </summary>
+    internal static string Rebase(string html, Uri? from)
+    {
+        if (from == null || string.IsNullOrWhiteSpace(html)) return html;
+        try
+        {
+            var body = new HtmlParser().ParseDocument("<!DOCTYPE html><html><body>" + html + "</body></html>").Body;
+            if (body == null) return html;
+            var changed = false;
+            foreach (var el in body.QuerySelectorAll("[src],[href],[data-src],[poster]"))
+                foreach (var name in new[] { "src", "href", "data-src", "poster" })
+                {
+                    var now = (el.GetAttribute(name) ?? "").Trim();
+                    // A place on the same page, and anything that is whole already (https:, mailto:, data:), stays.
+                    if (now.Length == 0 || now.StartsWith('#') || (!now.StartsWith('/') && Uri.TryCreate(now, UriKind.Absolute, out _))) continue;
+                    var whole = Whole(now, from);
+                    if (whole.Length == 0 || whole == now) continue;
+                    el.SetAttribute(name, whole);
+                    changed = true;
+                }
+            return changed ? body.InnerHtml : html;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Log.Warn("feeds: the addresses in an item's text could not be made whole: " + ex.Message);
+            return html;
+        }
     }
 
     // ───────────────────────── JSON Feed ─────────────────────────

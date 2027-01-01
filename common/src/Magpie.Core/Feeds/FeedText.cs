@@ -99,6 +99,7 @@ public static class FeedText
     public const string NoAnswer = "The site did not answer.";
     public const string NotWeb = "Type a web address that starts with https:// or http://.";
     public const string NoFeedsOnPage = "This page offers no feed. Try the address of the feed itself.";
+    public const string LookTooLong = "Looking for this page's feeds took too long. Try the address of the feed itself.";
     public const string AlreadyThere = "You already have this feed.";
     public const string Offline = "Magpie is offline. The feed is checked when the connection is back.";
     public static string SiteError(int status) => $"The site answered with an error ({status}).";

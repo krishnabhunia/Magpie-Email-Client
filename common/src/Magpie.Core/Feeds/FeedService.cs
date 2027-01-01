@@ -225,7 +225,7 @@ public sealed class FeedService
             try
             {
                 var parsed = FeedParser.Parse(answer.Text, answer.Address.Length > 0 ? answer.Address : feed.Url);
-                var added = _store.AddFeedItems(feed.Id, parsed.Items, now, feed.KeepDays);
+                var added = _store.AddFeedItems(feed.Id, parsed.Items, now, feed.KeepDays, parsed.Listed);
                 state.Etag = answer.Etag;
                 state.Modified = answer.Modified;
                 state.PaceMinutes = Math.Max(0, parsed.PaceMinutes);

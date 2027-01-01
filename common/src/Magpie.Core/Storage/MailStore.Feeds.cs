@@ -61,9 +61,11 @@ public sealed partial class MailStore
     /// Puts what a check brought into the store and says how many items are new. An item Magpie already has keeps its
     /// read and pin marks and takes the feed's newer words; a removed one stays removed; one older than
     /// <paramref name="keepDays"/> (0 = keep always) never comes in. An item without a date counts from now. Marks of
-    /// removed items the feed no longer lists are dropped — they cannot come back any more.
+    /// removed items the feed no longer lists are dropped — they cannot come back any more. A feed with more items
+    /// than Magpie takes in one go still lists the rest: <paramref name="alsoListed"/> names them, so their marks stay.
     /// </summary>
-    public int AddFeedItems(string feedId, IReadOnlyList<FeedEntry> entries, DateTimeOffset now, int keepDays)
+    public int AddFeedItems(string feedId, IReadOnlyList<FeedEntry> entries, DateTimeOffset now, int keepDays,
+        IReadOnlySet<string>? alsoListed = null)
     {
         using var c = Open();
         using var tx = c.BeginTransaction();
@@ -109,7 +111,7 @@ public sealed partial class MailStore
         }
         // "Do not bring back" marks are only needed while the feed still lists the item.
         foreach (var (guid, row) in known)
-            if (row.removed == 2 && !listed.Contains(guid))
+            if (row.removed == 2 && !listed.Contains(guid) && alsoListed?.Contains(guid) != true)
                 Exec(c, "DELETE FROM feed_items WHERE id=$id", ("$id", row.id));
         tx.Commit();
         return added;

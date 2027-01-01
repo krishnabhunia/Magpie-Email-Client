@@ -442,12 +442,15 @@ Each is what section 8.3 called "my reading", or a point neither the canvas nor 
 | 32 | The open item, the Unread switch and a search | The open item stays in an Unread list after opening marked it read only while it is otherwise in the list; a search or filter that does not find it leaves it out |
 | 33 | Pictures and the open item | Changing the feed's Pictures choice (Edit feed) or the one in Settings shows the open item again with the new choice |
 | 34 | An Atom entry whose content is elsewhere | Content that only points to a file (src="…") or is empty has no text of its own: the entry's summary is its text |
+| 35 | Add a feed on a page full of dead feed links | Looking has an end: at most 12 of the page's feed links are asked for, then the six usual places, and all of it within 45 seconds after the page answered. What was found by then is offered; with nothing found in time the window says "Looking for this page's feeds took too long. Try the address of the feed itself." |
+| 36 | An Atom text that names where its short addresses start (xml:base) | Pictures and links in that text start from there, not from the item's address. A feed that names no start is read as before |
+| 37 | A removed item in a feed that lists more than 500 items | Magpie takes 500 items from one answer but knows every item the answer lists, so a removed item stays removed while the feed lists it anywhere |
 
 ### 9.4 Not verified
 
 - Nobody has run this build. The Windows app cannot be run in the cloud session it was written in; what was checked is the build (0 warnings), the static XAML check, the missing-assembly check, the Core tests and — on the Windows runner of CI — the on-screen check `FeedsSmoke.cs`.
 - No real feed was fetched from the internet. The tests read sample feeds written by hand (well-formed and damaged ones). Feeds in the wild are often slightly broken; the first real ones Krishna adds are the real test.
 - Whether B, F, J and K reach the window while the cursor is inside the article (the canvas's own open point) is still open: the keys are handled by the main window, and a click inside the article moves the keyboard into the web view. It needs a try on Windows.
-- Rows 22 to 34 of 9.3, the rule "no alert while the section is hidden", and that the Add a feed window drops a look when the address is changed, came from the automated review of the first build (31 Dec 2026). The shared-code parts have tests; "Show older items" showing under a list of more than 500 items, and an open pinned item staying open in an Unread list, were not tried on a screen.
+- Rows 22 to 37 of 9.3, the rule "no alert while the section is hidden", and that the Add a feed window drops a look when the address is changed, came from the automated review of the first build (31 Dec 2026). The shared-code parts have tests; "Show older items" showing under a list of more than 500 items, and an open pinned item staying open in an Unread list, were not tried on a screen.
 - The settings backup holds the list of feeds because the list is part of the settings file; that was not tried on its own.
 - No Mac UI. The reading and keeping part is in the shared code.

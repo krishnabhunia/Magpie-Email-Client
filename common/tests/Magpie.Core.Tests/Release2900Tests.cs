@@ -1082,4 +1082,156 @@ public class Release2900Tests
         Assert.Empty(store.ListFeedItems(new FeedQuery { OnlyIds = Array.Empty<long>() }));
         Assert.Equal(2, store.ListFeedItems(new FeedQuery { OnlyIds = ids.Values.ToList() }).Count);
     }
+
+    [Fact]
+    public async Task Looking_through_a_page_of_dead_feed_links_has_an_end()
+    {
+        static string PageOf(int links, string extra = "") => "<html><head>"
+            + string.Concat(Enumerable.Range(1, links).Select(n => $"<link rel=\"alternate\" type=\"application/rss+xml\" href=\"/dead{n}.xml\">"))
+            + extra + "</head><body>Hello</body></html>";
+        static HttpResponseMessage Html(string page) => new(HttpStatusCode.OK) { Content = new StringContent(page, Encoding.UTF8, "text/html") };
+
+        // Forty dead links: only the first twelve are asked for, then the six usual places, and the answer says so.
+        var site = new Site();
+        var client = new FeedClient(FeedClient.NewHttp(site.Http));
+        site.Pages["https://dead.example.org/"] = _ => Html(PageOf(40));
+        var look = await FeedFinder.LookAsync(client, "dead.example.org");
+        Assert.Empty(look.Offers);
+        Assert.Equal(FeedText.NoFeedsOnPage, look.Problem);
+        var asked = site.Http.Requests.Select(r => r.req.RequestUri!.AbsolutePath).ToList();
+        Assert.Equal(1 + FeedFinder.MaxTries + 6, asked.Count);
+        Assert.Contains("/dead12.xml", asked);
+        Assert.DoesNotContain("/dead13.xml", asked);
+        Assert.Contains("/rss.xml", asked);
+
+        // The usual places are still tried after the dead links, so a feed at one of them is found.
+        site = new Site();
+        client = new FeedClient(FeedClient.NewHttp(site.Http));
+        site.Pages["https://dead.example.org/"] = _ => Html(PageOf(40));
+        site.Pages["https://dead.example.org/feed"] = req => Site.Feed(req, Rss2);
+        look = await FeedFinder.LookAsync(client, "dead.example.org");
+        Assert.Equal("https://dead.example.org/feed", Assert.Single(look.Offers).Url);
+
+        // A feed the page names among the first twelve is offered; the links after the twelfth are not asked for.
+        site = new Site();
+        client = new FeedClient(FeedClient.NewHttp(site.Http));
+        site.Pages["https://dead.example.org/"] = _ => Html(PageOf(40));
+        site.Pages["https://dead.example.org/dead3.xml"] = req => Site.Feed(req, Rss2);
+        look = await FeedFinder.LookAsync(client, "dead.example.org");
+        Assert.Equal("https://dead.example.org/dead3.xml", Assert.Single(look.Offers).Url);
+        Assert.Equal(1 + FeedFinder.MaxTries, site.Http.Requests.Count);
+
+        // Time: each answer takes 20 seconds by the clock, so after three the time is up — what was found by then
+        // is offered, and with nothing found the window says that looking took too long.
+        var clock = new Clock();
+        site = new Site();
+        client = new FeedClient(FeedClient.NewHttp(site.Http));
+        site.Pages["https://slow.example.org/"] = _ => Html(PageOf(10));
+        var inner = site.Http.Respond;
+        site.Http.Respond = (req, body) => { if (req.RequestUri!.AbsolutePath != "/") clock.Now = clock.Now.AddSeconds(20); return inner(req, body); };
+        look = await FeedFinder.LookAsync(client, "slow.example.org", default, () => clock.Now);
+        Assert.Empty(look.Offers);
+        Assert.Equal(FeedText.LookTooLong, look.Problem);
+        Assert.Equal(1 + 3, site.Http.Requests.Count);
+
+        clock = new Clock();
+        site = new Site();
+        client = new FeedClient(FeedClient.NewHttp(site.Http));
+        site.Pages["https://slow.example.org/"] = _ => Html(PageOf(10));
+        site.Pages["https://slow.example.org/dead2.xml"] = req => Site.Feed(req, Rss2);
+        inner = site.Http.Respond;
+        site.Http.Respond = (req, body) => { if (req.RequestUri!.AbsolutePath != "/") clock.Now = clock.Now.AddSeconds(20); return inner(req, body); };
+        look = await FeedFinder.LookAsync(client, "slow.example.org", default, () => clock.Now);
+        Assert.Equal("https://slow.example.org/dead2.xml", Assert.Single(look.Offers).Url);
+        Assert.Equal("", look.Problem);
+
+        // Stopping the look by hand is still a stop, not "took too long".
+        using var stop = new CancellationTokenSource();
+        site = new Site();
+        client = new FeedClient(FeedClient.NewHttp(site.Http));
+        site.Pages["https://dead.example.org/"] = _ => { stop.Cancel(); return Html(PageOf(5)); };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => FeedFinder.LookAsync(client, "dead.example.org", stop.Token));
+    }
+
+    [Fact]
+    public void The_text_of_an_atom_entry_starts_its_short_addresses_where_the_feed_says()
+    {
+        const string text = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>Based</title>
+              <entry><id>b1</id><title>Escaped text with its own start</title><updated>2026-12-29T09:15:00Z</updated>
+                <link href="https://example.org/posts/1"/>
+                <content type="html" xml:base="https://example.org/assets/">&lt;p&gt;&lt;img src="photo.jpg"&gt; &lt;a href="more.html"&gt;More&lt;/a&gt;
+                  &lt;a href="#top"&gt;Top&lt;/a&gt; &lt;a href="https://other.example.net/x"&gt;Elsewhere&lt;/a&gt; &lt;a href="mailto:desk@example.org"&gt;Write&lt;/a&gt;&lt;/p&gt;</content></entry>
+              <entry xml:base="/archive/2026/"><id>b2</id><title>Written-out text, start on the entry</title><updated>2026-12-28T09:15:00Z</updated>
+                <link href="two.html"/>
+                <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p><img src="chart.png"/> <a href="/about">About</a></p></div></content></entry>
+              <entry><id>b3</id><title>No start named</title><updated>2026-12-27T09:15:00Z</updated>
+                <link href="https://example.org/posts/3"/>
+                <content type="html">&lt;p&gt;&lt;img src="photo.jpg"&gt;&lt;/p&gt;</content></entry>
+              <entry><id>b4</id><title>Summary with its own start</title><updated>2026-12-26T09:15:00Z</updated>
+                <link href="https://example.org/posts/4"/>
+                <summary type="html" xml:base="https://cdn.example.net/s/">&lt;img src="small.png"&gt;</summary></entry>
+            </feed>
+            """;
+        var feed = FeedParser.Parse(text, "https://example.org/feeds/atom.xml");
+
+        var one = feed.Items[0].Html;
+        Assert.Contains("src=\"https://example.org/assets/photo.jpg\"", one);
+        Assert.Contains("href=\"https://example.org/assets/more.html\"", one);
+        Assert.Contains("href=\"#top\"", one);                                   // a place on the same page stays
+        Assert.Contains("href=\"https://other.example.net/x\"", one);
+        Assert.Contains("href=\"mailto:desk@example.org\"", one);
+        // The page then has nothing left to guess: the picture is where the feed said, not beside the article.
+        var page = FeedPage.MakeWhole(one, feed.Items[0].Link).Html;
+        Assert.Contains("https://example.org/assets/photo.jpg", page);
+        Assert.DoesNotContain("https://example.org/posts/photo.jpg", page);
+
+        Assert.Equal("https://example.org/archive/2026/two.html", feed.Items[1].Link);
+        Assert.Contains("src=\"https://example.org/archive/2026/chart.png\"", feed.Items[1].Html);
+        Assert.Contains("href=\"https://example.org/about\"", feed.Items[1].Html);
+
+        // A feed that names no start is left exactly as it was: the page starts from the item's own address.
+        Assert.Contains("src=\"photo.jpg\"", feed.Items[2].Html);
+        Assert.Contains("https://example.org/posts/photo.jpg", FeedPage.MakeWhole(feed.Items[2].Html, feed.Items[2].Link).Html);
+
+        Assert.Contains("src=\"https://cdn.example.net/s/small.png\"", feed.Items[3].Html);
+    }
+
+    [Fact]
+    public void A_removed_item_stays_away_in_a_feed_longer_than_one_reading()
+    {
+        // A feed without dates lists 503 items: Magpie takes 500 of them, but knows all 503 are listed.
+        static string Long(IEnumerable<int> order) => "<rss version=\"2.0\"><channel><title>Long</title>"
+            + string.Concat(order.Select(n => $"<item><guid>g{n}</guid><title>Item {n}</title></item>")) + "</channel></rss>";
+        var first = FeedParser.Parse(Long(Enumerable.Range(0, 503)), "https://long.example.org/feed.xml");
+        Assert.Equal(FeedParser.MaxItems, first.Items.Count);
+        Assert.Equal(503, first.Listed.Count);
+        Assert.Contains("g0", first.Items.Select(i => i.Guid));
+        Assert.DoesNotContain("g502", first.Items.Select(i => i.Guid));
+        Assert.Contains("g502", first.Listed);
+
+        using var dir = new TempDir();
+        var store = new MailStore(dir.File("mail.db"));
+        store.AddFeedItems("f1", first.Items, Now, 0, first.Listed);
+        var gone = store.ListFeedItems(new FeedQuery { Search = "\"Item 0\"" }).Single(i => i.Guid == "g0");
+        store.RemoveFeedItems(new[] { gone.Id }, Now);
+        store.CleanFeedItems("f1", 0, Now.AddHours(1), TimeSpan.FromMinutes(2));          // too late for Undo: only its mark is kept
+
+        // The feed puts its items in another order, so the removed one is among the three Magpie does not take.
+        var second = FeedParser.Parse(Long(Enumerable.Range(0, 503).Reverse()), "https://long.example.org/feed.xml");
+        Assert.DoesNotContain("g0", second.Items.Select(i => i.Guid));
+        Assert.Contains("g0", second.Listed);
+        store.AddFeedItems("f1", second.Items, Now.AddHours(2), 0, second.Listed);
+
+        // Back in the first order: it is still listed, so it is still removed — not a new, unread item.
+        Assert.Equal(0, store.AddFeedItems("f1", first.Items, Now.AddHours(3), 0, first.Listed));
+        Assert.DoesNotContain(store.ListFeedItems(new FeedQuery { Limit = 1000 }), i => i.Guid == "g0");
+
+        // Once the feed stops listing it altogether the mark goes, as before.
+        var third = FeedParser.Parse(Long(Enumerable.Range(1, 502)), "https://long.example.org/feed.xml");
+        store.AddFeedItems("f1", third.Items, Now.AddHours(4), 0, third.Listed);
+        Assert.Equal(1, store.AddFeedItems("f1", first.Items, Now.AddHours(5), 0, first.Listed));
+    }
 }

@@ -31,9 +31,14 @@ public static class FeedFinder
 {
     /// <summary>A page may offer many feeds (one per section, one per comment thread): the window lists this many.</summary>
     public const int MaxOffers = 8;
+    /// <summary>The most of a page's feed links Magpie asks for, whether they answer or not: a page full of dead
+    /// links does not keep the window looking.</summary>
+    public const int MaxTries = 12;
+    /// <summary>The longest Magpie looks through a page's feeds, after the page itself has answered.</summary>
+    public static readonly TimeSpan Budget = TimeSpan.FromSeconds(45);
     private static readonly string[] UsualPlaces = { "/feed", "/rss.xml", "/atom.xml", "/feed.xml", "/index.xml", "/rss" };
 
-    public static async Task<FeedLook> LookAsync(FeedClient client, string? typed, CancellationToken ct = default)
+    public static async Task<FeedLook> LookAsync(FeedClient client, string? typed, CancellationToken ct = default, Func<DateTimeOffset>? clock = null)
     {
         var address = FeedBook.TidyAddress(typed);
         if (address == null) return new FeedLook { Problem = FeedText.NotWeb };
@@ -46,22 +51,41 @@ public static class FeedFinder
             catch (FeedFormatException ex) { return new FeedLook { Problem = ex.Message }; }
         }
 
+        // The page named its feeds, or names none. Each is asked for in turn, so this has two ends of its own: a
+        // count of the page's links asked for, and a time for all of it — a link that is being asked for when the
+        // time is up is let go.
+        var now = clock ?? (() => DateTimeOffset.UtcNow);
+        var until = now() + Budget;
+        using var time = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        time.CancelAfter(Budget);
+        var late = false;
+        async Task<FeedOffer?> Try(string url, string title)
+        {
+            if (late || now() >= until) { late = true; return null; }
+            try { return await ReadAsync(client, url, title, time.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { late = true; return null; }
+        }
+
         var offers = new List<FeedOffer>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var tries = 0;
         foreach (var (url, title) in LinksIn(answer.Text, answer.Address))
         {
-            if (offers.Count >= MaxOffers) break;
+            if (offers.Count >= MaxOffers || tries >= MaxTries || late) break;
             if (!seen.Add(FeedBook.Key(url))) continue;
-            if (await ReadAsync(client, url, title, ct).ConfigureAwait(false) is { } offer) offers.Add(offer);
+            tries++;
+            if (await Try(url, title).ConfigureAwait(false) is { } offer) offers.Add(offer);
         }
         if (offers.Count == 0 && Uri.TryCreate(answer.Address, UriKind.Absolute, out var page))
             foreach (var place in UsualPlaces)
             {
+                if (late) break;
                 var url = new Uri(page, place).AbsoluteUri;
                 if (!seen.Add(FeedBook.Key(url))) continue;
-                if (await ReadAsync(client, url, "", ct).ConfigureAwait(false) is { } offer) { offers.Add(offer); break; }
+                if (await Try(url, "").ConfigureAwait(false) is { } offer) { offers.Add(offer); break; }
             }
-        return offers.Count == 0 ? new FeedLook { Problem = FeedText.NoFeedsOnPage, FromPage = true } : new FeedLook { Offers = offers, FromPage = true };
+        if (offers.Count > 0) return new FeedLook { Offers = offers, FromPage = true };
+        return new FeedLook { Problem = late ? FeedText.LookTooLong : FeedText.NoFeedsOnPage, FromPage = true };
     }
 
     private static async Task<FeedOffer?> ReadAsync(FeedClient client, string url, string pageTitle, CancellationToken ct)
