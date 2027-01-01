@@ -20,7 +20,7 @@ public partial class MainWindow
     private bool _chipBoxOpen;
 
     /// <summary>The Custom… box of the Date chip. The screen check replaces it: it cannot answer a dialog.</summary>
-    internal static Func<Window, DateTime?, DateTime?, (DateTime? From, DateTime? To)?> ChipRangeAsker = (owner, from, to) => ChipDateBox.Ask(owner, from, to);
+    public static Func<Window, DateTime?, DateTime?, (DateTime? From, DateTime? To)?> ChipRangeAsker = (owner, from, to) => ChipDateBox.Ask(owner, from, to);
 
     private IEnumerable<(ChipKind Kind, ToggleButton Button)> ChipButtons() => new[]
     {
@@ -45,7 +45,7 @@ public partial class MainWindow
     }
 
     /// <summary>Draws the row from what the search box and the open view hold. Cheap: six buttons.</summary>
-    internal void RefreshChips()
+    public void RefreshChips()
     {
         var states = _vm.ChipStates();
         var row = _vm.ChipRow;
@@ -71,6 +71,7 @@ public partial class MainWindow
                 button.ClearValue(ForegroundProperty);
             }
         }
+        UnreadChip.SetCurrentValue(ToggleButton.IsCheckedProperty, _vm.UnreadLit);
         var lit = states.Any(s => s.Lit && s.Kind != ChipKind.Unread);
         var keyboard = _chipBoxOpen || SearchBox.IsKeyboardFocusWithin || FilterChipRow.IsKeyboardFocusWithin;
         FilterChipRow.Visibility = _vm.ChipRowShown(keyboard, lit) ? Visibility.Visible : Visibility.Collapsed;
@@ -117,8 +118,7 @@ public partial class MainWindow
     private void OnUnreadChip(object sender, RoutedEventArgs e)
     {
         _vm.ToggleUnread();
-        UnreadChip.IsChecked = _vm.UnreadLit;   // a click turned the button by itself
-        UnreadChip.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();
+        UnreadChip.SetCurrentValue(ToggleButton.IsCheckedProperty, _vm.UnreadLit);   // a click turned the button by itself; the binding stays
     }
 
     private void OnClearChips(object sender, RoutedEventArgs e) { _vm.SearchText = ""; SearchBox.Focus(); }
@@ -126,7 +126,7 @@ public partial class MainWindow
     private ToggleButton ChipButton(ChipKind kind) => ChipButtons().First(c => c.Kind == kind).Button;
 
     /// <summary>Opens what a chip opens: the person box, the Date menu, the Account menu. Also from Ctrl+K.</summary>
-    internal void OpenChip(ChipKind kind)
+    public void OpenChip(ChipKind kind)
     {
         var state = ChipOf(kind);
         switch (kind)
@@ -165,11 +165,14 @@ public partial class MainWindow
         _chipBoxOpen = true;
         menu.Closed += (_, _) => { _chipBoxOpen = false; RefreshChips(); };
         LastChipMenu = menu;
-        menu.IsOpen = true;
+        ChipMenuShower(menu);
     }
 
     /// <summary>The menu a chip opened last; the screen check reads its lines.</summary>
-    internal ContextMenu? LastChipMenu { get; private set; }
+    public ContextMenu? LastChipMenu { get; private set; }
+
+    /// <summary>Shows a chip's menu. The screen check replaces it: it reads the lines and presses one itself.</summary>
+    public static Action<ContextMenu> ChipMenuShower = menu => menu.IsOpen = true;
 
     /// <summary>Ctrl+Shift+F: the keyboard goes to the first chip.</summary>
     private void FocusChips()

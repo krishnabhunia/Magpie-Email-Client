@@ -1,6 +1,6 @@
 # FC1 — Search filter chips (queue Q59, issue #68)
 
-**Design shown 26 Dec 2026 — waiting for Krishna's answer. Nothing is built. This is the Q59 part of design SW1 of 3 Nov 2026, checked again against `main` (27.1.0) on 26 Dec 2026.**
+**Built in 34.0.0 (1 Jan 2027) with Q59-a, add-on S and U-a — see section 11 for what differs and what nobody has tried on a PC. Design shown 26 Dec 2026. This is the Q59 part of design SW1 of 3 Nov 2026, checked again against `main` (27.1.0) on 26 Dec 2026.**
 
 Canvas: [open the canvas](https://claude.ai/artifact/QuyhfyLz3UdmPFUuxgKFkF) (yours alone until you share it) · the same page as a file: `docs/designs/FC1-search-chips.html` (the same options with pictures). SW1's page: the link is in the comment of 3 Nov 2026 on issue #68.
 
@@ -241,3 +241,37 @@ For after approval. Picks assumed: Q59-a+S, U-a.
 | 12 | Other docs | `docs/PRODUCTIVITY-WORKSPACE.md`, the lines on the Attachments and Pinned buttons; `docs/ROADMAP-1.2.0.md`, a row for Q59 with this design's id |
 | 13 | If you pick Q59-b | A design of its own for the box first: what Backspace, copy and paste and a screen reader do |
 | 14 | If you pick U-b or U-c | Unread joins `FilterChipRow` after Date; the button beside the folder name goes. With U-c it writes `is:unread`, and `MainViewModel.UnreadOnly` is no longer set from the list |
+
+## 11. As built (1 Jan 2027, 34.0.0)
+
+Picks: **Q59-a** (a row of chips that write the words you could type), add-on **S** (the setting) and **U-a** (Unread stays beside the folder name).
+
+### Different from the design
+
+| SrNo. | Design | As built | Why |
+|---|---|---|---|
+| 1 | The Account menu shows each address with its colour dot | The addresses, no dot | Magpie's menu lines take one of its own icons, not a free colour; left for a later step |
+| 2 | A locked chip (a saved view's own word) has a lighter fill of its own | The same lit chip, drawn fainter | No new colour was added: the design allowed only colours the theme already has |
+| 3 | The ✕ is a second click area in the chip's template | A small ✕ button inside the chip | The same two places to click; less new template code |
+| 4 | From ▾ and To ▾: the first line is the sender of the open email | Only From ▾ has that line | The sender of the open email is who it is from; offering them under To would mostly find nothing |
+| 5 | A lit chip shows the person's name | The name only when the word is a whole address Magpie knows; otherwise the word as typed | `from:anita` fits many people — naming one of them would be a guess |
+| 6 | The Account chip shows with two or more accounts | Also with one account while an `account:` word is in the box | So a word that finds nothing can always be seen and cleared |
+| 7 | Chips are hidden in the person list and in Scheduled | Also in a feed's list | The search box searches feed items there; the chips are about emails |
+
+### What was checked, and how
+
+| SrNo. | What | How |
+|---|---|---|
+| 1 | Every word and rule: a chip's word in and out with the text around it kept, the other spellings, `date:` over a month end and a year end, ranges and their labels, `account:` with one, several and no account, locked chips, what Save view… keeps, the line under the row, the setting | `Release3400Tests.cs` (Core tests) |
+| 2 | The row in the real main window: six chips, a click writes the word, typing lights the chip, the ✕, the Date menu's lines and tick, Custom…, the amber Account chip, Unread, Clear all, the Settings row | `FilterChipsSmoke.cs` on the Windows CI runner. The window is built but not shown, nobody clicks with a mouse, the menu is read and not opened, and the Custom… box is replaced |
+
+### Not tried — nobody has seen it on a PC
+
+| SrNo. | What |
+|---|---|
+| 1 | How the row looks in Light and Dark, and how it wraps in a narrow list pane |
+| 2 | The From / To box on screen: where it opens, the list of people, the arrow keys and Enter in it |
+| 3 | The Custom… box with its two date fields |
+| 4 | The keyboard in the row: Tab in and out, the arrow keys, Delete, Esc, Ctrl+Shift+F |
+| 5 | "Only while searching": the row coming and going as the search box gets and loses the keyboard |
+| 6 | The Mac: it has no chips; the two new words were not tried there by hand |

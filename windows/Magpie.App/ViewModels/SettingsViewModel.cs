@@ -441,6 +441,7 @@ public partial class SettingsViewModel : ObservableObject
     private static readonly (string Name, string Page, string Desc, string Keys, string Anchor)[] Index =
     {
         ("Smart inbox", "General", "People · Notifications · Newsletters tabs", "smart inbox people newsletters categories tabs", "RowSmartInbox"),
+        (Magpie.Core.Storage.SearchChips.SettingName, "General", "Always, or only while searching", "filter chips search box from to attachment date account pinned show hide always while searching space list", "RowFilterChips"),
         ("Mark as read when opened", "General", "Otherwise conversations stay unread", "read unread mark open", "RowMarkRead"),
         ("Pictures from the internet", "General", "Block remote images to stop tracking", "images pictures photos tracking privacy remote load", "RowImages"),
         ("Open an email in its own window", "General", "A double-click or Enter opens the email in a window of its own", "double click double-click enter open email new window own window separate pop out popout reader", "RowOpenWindow"),

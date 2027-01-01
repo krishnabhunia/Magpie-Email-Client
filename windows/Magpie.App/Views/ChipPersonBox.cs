@@ -16,12 +16,12 @@ namespace Magpie.App.Views;
 public static class ChipPersonBox
 {
     /// <summary>The box that is open, for the screen check.</summary>
-    internal static Popup? Current { get; private set; }
+    public static Popup? Current { get; private set; }
 
-    internal sealed record Line(string Text, string Address);
+    public sealed record Line(string Text, string Address);
 
     /// <summary>The lines under the field: the sender of the open email first (only before you type), then who fits.</summary>
-    internal static List<Line> Lines(string typed, string? openSender, Func<string, List<ContactSuggestion>> people)
+    public static List<Line> Lines(string typed, string? openSender, Func<string, List<ContactSuggestion>> people)
     {
         var lines = new List<Line>();
         if (string.IsNullOrWhiteSpace(typed) && !string.IsNullOrWhiteSpace(openSender)) lines.Add(new Line(openSender + SearchChips.OpenSender, openSender));

@@ -7,6 +7,22 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 34.0.0 (1 Jan 2027)
+<!-- closes: #68 -->
+### New
+- **Filter chips under the search box.** **From ▾ · To ▾ · Has attachment · Date ▾ · Account ▾ · Pinned** replace the two buttons Attachments and Pinned. A click narrows the list; a lit chip shows what it holds, such as **From: Anita Rao ✕** or **Last 7 days ✕**. **Unread** stays beside the folder name.
+- **A chip writes the word you could type.** Has attachment writes `has:attachment` at the end of the search box and takes exactly that word out again; everything else you typed stays as it is. Typing the word lights the chip, so the box and the chips never disagree.
+- **From and To.** A small box with a field and up to six people from your contacts and your mail; for From, the first line is the sender of the open email. Enter takes what you typed.
+- **Date.** Any time · Today · Last 7 days · Last 30 days · This year · Custom…. The presets move with the calendar — a saved view with "Last 7 days" is still the last seven days next month. Custom… takes two days; either may stay empty and the last day is included.
+- **Account** (with two or more accounts): one of your accounts, or all of them.
+- **Two new search words.** `date:today`, `date:7d` (any number of days), `date:year`, and `account:you@example.com` (part of the address is enough). An `account:` word that names no account on this PC finds nothing, and its chip turns amber and says so.
+- **Clear all** empties the search box. Each lit From, To, Date and Account chip has its own ✕; Delete or Backspace clears a lit chip from the keyboard. **Ctrl+Shift+F** jumps to the chips; the arrow keys move along them.
+- **Save view… keeps everything that is lit** — the words, Unread, and the account in the view's own Account field. In a saved view the chips of the view's own words are lit and cannot be cleared there; a click offers **Edit view…**.
+- **A grey line says where Magpie is looking** while you search: every folder except Trash and Spam, one folder, or one view.
+- **Settings → General → Filter chips under the search box**: Always, or Only while searching.
+- **Ctrl+K**: Filter by sender…, Filter by recipient…, Filter by date…, Filter by account…, Go to the filter chips.
+- Not on the Mac yet: there the two new words work when typed, and there are no chips.
+
 ## 33.0.0 (1 Jan 2027)
 <!-- closes: #66 -->
 ### New

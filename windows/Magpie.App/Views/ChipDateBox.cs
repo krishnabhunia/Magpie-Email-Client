@@ -60,5 +60,5 @@ public sealed class ChipDateBox : Window
         return Ordered(box._from.SelectedDate?.Date, box._to.SelectedDate?.Date);
     }
 
-    internal static (DateTime? From, DateTime? To) Ordered(DateTime? from, DateTime? to) => from is { } a && to is { } b && a > b ? (b, a) : (from, to);
+    public static (DateTime? From, DateTime? To) Ordered(DateTime? from, DateTime? to) => from is { } a && to is { } b && a > b ? (b, a) : (from, to);
 }
