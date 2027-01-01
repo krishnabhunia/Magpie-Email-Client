@@ -242,7 +242,7 @@ public partial class SettingsWindow : Window
 
     private void FillKeys()
     {
-        var keys = new (string key, string what)[]
+        var keys = new List<(string key, string what)>
         {
             ("Ctrl+N", "New message"), ("Ctrl+Enter", "Send (in a new message)"), ("R", "Reply"), ("A  or  Shift+R", "Reply all"), ("F", "Forward  ·  on a feed item: Share by email"),
             ("E", "Archive"), ("Delete", "Move to Trash  ·  on a feed item: Remove"), ("S", "Snooze"), ("L", "Set aside / back to Inbox"), ("P", "Pin / unpin"), ("U", "Mark as unread"),
@@ -252,7 +252,9 @@ public partial class SettingsWindow : Window
             ("Ctrl+Shift+←  /  →", "Sidebar narrower / wider (narrowest = icon rail)"), ("Ctrl+Shift+B", "Show / hide the sidebar"),
             ("Click a sender's initials", "Tick a conversation for a bulk action"),
         };
-        for (int i = 0; i < keys.Length; i++)
+        // Design MA1 (keys K1): the title bar's Menu and Settings.
+        keys.AddRange(Magpie.Core.Settings.QuickMenu.KeyRows);
+        for (int i = 0; i < keys.Count; i++)
         {
             KeysGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var k = new TextBlock { Text = keys[i].key, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) };

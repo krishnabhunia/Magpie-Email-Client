@@ -1,8 +1,8 @@
 # MA1-r2 — Quick menu in the title bar: Rules, Templates, Signatures and Updates (queue Q68, issue #79)
 
-**Status: revision 2 was shown on 26 Dec 2026 and waits for two picks — where the way in sits (A / B / C / D) and the keys (K1 / K2). Nothing is built.**
+**Status: built on 1 Jan 2027 (30.0.0) as option A with keys K1, the two recommended picks (section 8). Krishna did not name A or K1 himself: his "prepare for rest of the PR as stack PR" was read as "build on the recommended picks". Not seen on a screen.**
 
-This file is the text version of the canvas [MA1 revision 2](https://claude.ai/artifact/3kGakaQJyS2tzgaHzvJRSa) ("Quick menu in the title bar · MA1 revision 2", four drawings). Sections 2 to 6 say what revision 2 shows, no more. Section 7 is what was checked in the code of `main` afterwards; it was not part of what was shown.
+This file is the text version of the canvas [MA1 revision 2](https://claude.ai/artifact/3kGakaQJyS2tzgaHzvJRSa) ("Quick menu in the title bar · MA1 revision 2", four drawings). Sections 2 to 6 say what revision 2 shows, no more. Section 7 is what was checked in the code of `main` afterwards; it was not part of what was shown. Section 8 is what was built.
 
 ## 1. What you need to decide
 
@@ -298,3 +298,57 @@ All in `windows/Magpie.App/MainWindow.xaml`, the first row of the window (the co
 - How Windows answers Alt+M in Magpie's own title bar (a beep, or the window menu) needs a try. In the code an Alt key arrives as `Key.System`, the way `DragReorder.OnKey` reads Alt+↑.
 - The four drawings were read from the canvas's own files, as text. They were not opened as pictures, so places and sizes above come from the numbers in those files.
 - The first canvas of 7 Oct 2026 was read too; it is quoted only in 2.1.
+
+## 8. As built (1 Jan 2027, 30.0.0)
+
+Option A with keys K1. Nothing in this section was seen on a screen: it was built and checked in a Linux session, where the Windows app cannot be run. The on-screen test in CI builds the real main window and opens the list in Light and in Dark.
+
+### 8.1 What is there
+
+| SrNo. | Part of the design | As built |
+|---|---|---|
+| 1 | The Menu button | A title bar button drawn as three lines, between Check for new mail and the Settings gear. Tooltip "Menu (Alt+M)". |
+| 2 | The list | Rules (R) · Templates (T) · Signatures & replies (S) · a thin line · Update or downgrade… (U) · a thin line · Settings (Ctrl+,). Magpie's own menu style, the icons of the Settings pages, the key at the right of each line. It hangs under the button with its right edge in line with the button. |
+| 3 | Keys K1 | Alt+M opens the list; R, T, S or U picks a line while the list is open. Ctrl+, opens Settings. Main window only. |
+| 4 | The right-click on the gear | The same list of five lines (the text of revision 2, not the four lines drawn for option D; 7.5 row 2). The gear's tooltip names Ctrl+, and the right-click. |
+| 5 | The New tag | A green tag on the Update line while the green title bar button shows (the same rule, `UpdateService.IsUpdateVisible`). |
+| 6 | Ctrl+K | Four new commands: Rules, Templates, Signatures and replies, Update or downgrade, each showing "Alt+M, R" and so on. The Settings command now shows Ctrl+, . |
+| 7 | Settings → Keyboard shortcuts | Three new rows: Alt+M, Alt+M then R / T / S / U, Ctrl+, . |
+| 8 | What each line opens | Rules → Settings on Rules (the Filters tab, 7.5 row 4) · Templates → Settings on Templates · Signatures & replies → Settings on that page · Update or downgrade… → the version window itself · Settings → Settings on General (7.5 row 5). Settings already open comes to the front on the page asked for. |
+
+### 8.2 Readings made where revision 2 is silent
+
+| SrNo. | Point | What was built | Why |
+|---|---|---|---|
+| 1 | The Update line while Magpie is checking for, downloading or installing a version (7.5 row 8) | The line is greyed out and its tooltip says "Magpie is busy with a version right now. Try again in a moment." The Ctrl+K command is off with the same words. | The version window does not open then; a line that does nothing with no word would look broken. |
+| 2 | Alt+M while the list is open | Closes it again. | The way a menu key works elsewhere in Windows. |
+| 3 | The letter with Alt still held (Alt+M, then R without letting go of Alt) | Picks the line too. | A hand often keeps Alt down for the second key. |
+| 4 | Alt+M held down | Opens the list once; the repeat of a held key is ignored. | Otherwise the list would open and close while the keys are held. |
+| 5 | Other keys in the open list | ↑ ↓ Enter Esc work as in any menu. A letter that is not R, T, S or U does nothing. S is Signatures & replies only; Settings has Ctrl+, (7.5 row 6). | |
+| 6 | Where the list opens for Alt+M | Under the Menu button, as for a click. | |
+| 7 | The button's icon | The three-lines sign of the Windows icon font that the other title bar buttons use. The design says "one new icon for the button"; no drawing was added to `Icons.cs`, because title bar buttons take their sign from that font. | |
+
+### 8.3 Where it is in the code
+
+| SrNo. | Part | File |
+|---|---|---|
+| 1 | Every word, the order of the list, the letters, the Ctrl+K commands, the shortcut rows | `common/src/Magpie.Core/Settings/QuickMenu.cs` |
+| 2 | The list (built, opened, a key, a line run) | `windows/Magpie.App/Services/QuickMenuActions.cs` |
+| 3 | The button, the gear's right-click, Alt+M and Ctrl+, | `windows/Magpie.App/MainWindow.xaml`, `MainWindow.xaml.cs` (`OpenQuickMenu`, `IsQuickMenuKey`) |
+| 4 | The four commands | `windows/Magpie.App/MainWindow.Productivity.cs` |
+| 5 | The shortcut rows | `windows/Magpie.App/Views/SettingsWindow.xaml.cs` (`FillKeys`) |
+| 6 | Would the version window open now? | `UpdateService.CanOpenVersionWindow` |
+| 7 | Tests | `common/tests/Magpie.Core.Tests/Release3000Tests.cs`; on screen `windows/build/ProductivitySmoke/QuickMenuSmoke.cs` |
+
+### 8.4 Connections (CN1) as built
+
+The table of section 5 holds as shown: the list is reached from the right-click on the gear, Ctrl+K and Settings (the Keyboard shortcuts page), and not from New message, Reply, Reply all, Forward, drafts, the email window, the bar of ticked emails or the Mac, for the reasons given there.
+
+### 8.5 Not verified
+
+| SrNo. | Point | What it needs |
+|---|---|---|
+| 1 | How the button and the list look | A look on a PC. The on-screen test checks that the list opens and draws its five lines with their keys in Light and Dark, not how it looks. |
+| 2 | Alt+M in Magpie's own title bar: no beep, no window menu | A try on Windows (7.6). The key is marked as used before Windows sees it, which is the usual way to stop the beep. |
+| 3 | Alt+M and Ctrl+, while the cursor is inside the text of an email | A try on Windows (7.6). The same holds for Ctrl+K today. |
+| 4 | The list's place under the button at the right edge of a screen | A look on a PC. If it does not fit it falls back to Windows' own place for a menu. |
