@@ -317,10 +317,16 @@ public static class EmailSaver
     /// The email as one web page that needs nothing else: the header lines, then the cleaned text with its own pictures
     /// inside the file. Used for "Web page (.html)" and as the page a PDF is printed from. Scripts never get in.
     /// </summary>
-    public static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote)
+    public static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote) => HtmlOf(row, mime, PicturePolicy.AsBefore(allowRemote));
+
+    /// <summary>
+    /// Design TP1 (row 16): the same page under a picture policy — a tracker that may not load is left out of the
+    /// saved page (and so of the PDF printed from it), also where the email's other pictures keep their addresses.
+    /// </summary>
+    public static string HtmlOf(MessageRow row, MimeMessage mime, PicturePolicy pictures)
     {
         string body;
-        if (!string.IsNullOrWhiteSpace(mime.HtmlBody)) body = Scoped(HtmlRenderer.SanitizeBody(mime.HtmlBody!, InlineImages(mime), allowRemote, logFailure: false).html);
+        if (!string.IsNullOrWhiteSpace(mime.HtmlBody)) body = Scoped(HtmlRenderer.SanitizeBody(mime.HtmlBody!, InlineImages(mime), pictures, logFailure: false).Html);
         else body = "<pre style=\"white-space:pre-wrap;font:inherit;margin:0\">" + WebUtility.HtmlEncode(mime.TextBody ?? "") + "</pre>";
         var sb = new StringBuilder();
         sb.Append("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>").Append(WebUtility.HtmlEncode(row.Subject)).Append("</title>\n")
@@ -336,14 +342,19 @@ public static class EmailSaver
     }
 
     /// <summary>Several emails of a conversation as one page (for one PDF), oldest first.</summary>
-    public static string HtmlOfConversation(IReadOnlyList<(MessageRow Row, MimeMessage Mime)> emails, bool allowRemote)
+    public static string HtmlOfConversation(IReadOnlyList<(MessageRow Row, MimeMessage Mime)> emails, bool allowRemote) =>
+        HtmlOfConversation(emails, _ => PicturePolicy.AsBefore(allowRemote));
+
+    /// <summary>Design TP1 (row 16): the same page with a picture policy for each email — the sender differs, and
+    /// with it whether its trackers are allowed.</summary>
+    public static string HtmlOfConversation(IReadOnlyList<(MessageRow Row, MimeMessage Mime)> emails, Func<MessageRow, PicturePolicy> picturesFor)
     {
-        if (emails.Count == 1) return HtmlOf(emails[0].Row, emails[0].Mime, allowRemote);
+        if (emails.Count == 1) return HtmlOf(emails[0].Row, emails[0].Mime, picturesFor(emails[0].Row));
         var sb = new StringBuilder();
         var first = true;
         foreach (var (row, mime) in emails)
         {
-            var page = HtmlOf(row, mime, allowRemote);
+            var page = HtmlOf(row, mime, picturesFor(row));
             var open = page.IndexOf("<body>", StringComparison.Ordinal) + "<body>".Length;
             var close = page.LastIndexOf("</body>", StringComparison.Ordinal);
             if (first) sb.Append(page[..open]);
@@ -378,7 +389,10 @@ public static class EmailSaver
     /// a temporary name first, so nothing half-written is left behind. <paramref name="overwrite"/> is for a save panel
     /// that has already asked "Replace?" (macOS).
     /// </summary>
-    public static async Task<SavedEmail> SaveAsync(MessageRow row, MimeMessage mime, string path, SaveFormat format, bool attachmentsBeside, bool allowRemote, CancellationToken ct, bool overwrite = false)
+    /// <param name="pictures">Design TP1 (row 16): the picture policy for a web page; when given it replaces
+    /// <paramref name="allowRemote"/>. An email file (.eml) is the original whatever it says.</param>
+    public static async Task<SavedEmail> SaveAsync(MessageRow row, MimeMessage mime, string path, SaveFormat format, bool attachmentsBeside, bool allowRemote, CancellationToken ct, bool overwrite = false,
+        PicturePolicy? pictures = null)
     {
         if (format == SaveFormat.Pdf) throw new ArgumentException("A PDF is made by the app, from HtmlOf.", nameof(format));
         var folder = System.IO.Path.GetDirectoryName(path);
@@ -392,7 +406,7 @@ public static class EmailSaver
                 await using var stream = File.Create(temp);
                 await mime.WriteToAsync(stream, ct);
             }
-            else await File.WriteAllTextAsync(temp, format == SaveFormat.Html ? HtmlOf(row, mime, allowRemote) : TextOf(row, mime), new UTF8Encoding(encoderShouldEmitUTF8Identifier: format == SaveFormat.Text), ct);
+            else await File.WriteAllTextAsync(temp, format == SaveFormat.Html ? HtmlOf(row, mime, pictures ?? PicturePolicy.AsBefore(allowRemote)) : TextOf(row, mime), new UTF8Encoding(encoderShouldEmitUTF8Identifier: format == SaveFormat.Text), ct);
             File.Move(temp, path, overwrite);
         }
         catch

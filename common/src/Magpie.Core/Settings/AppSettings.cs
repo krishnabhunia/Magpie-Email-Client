@@ -504,6 +504,9 @@ public sealed class AppSettings
     public int UndoSendSeconds { get; set; } = 10;
     public RemoteImages RemoteImages { get; set; } = RemoteImages.Ask;
     public List<string> TrustedImageSenders { get; set; } = new();
+    /// <summary>Design TP1: tracker protection — Settings → General, under "Pictures from the internet", and the
+    /// senders whose trackers are allowed. Not part of <see cref="Appearance"/>, so the accounts copy never carries it.</summary>
+    public TrackerSettings Trackers { get; set; } = new();
     public bool SmartInbox { get; set; } = true;
     public bool MarkReadOnOpen { get; set; } = true;
     /// <summary>Design OW1: a double-click (or Enter) on an email in the list opens it in its own window.</summary>
@@ -651,6 +654,7 @@ public sealed class SettingsStore
             if (a.SignatureHtml.Length == 0 && a.Signature.Trim().Length > 0) a.SignatureHtml = Mail.Composer.LegacySignatureHtml(a.Signature);
         }
         s.TrustedImageSenders ??= new();
+        (s.Trackers ??= new()).Normalise();
         s.Window ??= new();
         (s.ComposeWindow ??= new()).Normalise();
         (s.EmailWindow ??= new()).Normalise();

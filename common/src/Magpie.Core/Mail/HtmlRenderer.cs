@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using AngleSharp;
+using AngleSharp.Dom;
 using Ganss.Xss;
 using Magpie.Core.Models;
 using Magpie.Core.Settings;
@@ -33,12 +35,45 @@ public sealed class RenderMessage
     public DeliveryReceiptResult? DeliveryReceipt { get; init; }
     /// <summary>Design RC1: where this email is kept, for its Details card ("Sent · you@gmail.com"); the row is left out when empty.</summary>
     public string KeptIn { get; init; } = "";
+    /// <summary>
+    /// Design TP1: what this email's page may ask the internet for — made for each email, because the sender
+    /// differs (<see cref="PicturePolicy.For"/>). Null = the page's <c>allowRemote</c> as before TP1
+    /// (<see cref="PicturePolicy.AsBefore"/>): nothing is looked for, no chip.
+    /// </summary>
+    public PicturePolicy? Policy { get; init; }
 }
 
 public sealed class RenderResult
 {
     public string Html { get; init; } = "";
+    /// <summary>Ordinary pictures from the internet that were held back, in all emails. Since design TP1 (row 8)
+    /// a tracker is never counted: an email whose only internet picture is a tracker adds 0.</summary>
     public int BlockedImages { get; init; }
+    /// <summary>Design TP1 (row 9): the emails of the page that have trackers, in the page's order; an email
+    /// without any is not listed. Empty with "Block trackers" off.</summary>
+    public IReadOnlyList<EmailTrackers> Trackers { get; init; } = Array.Empty<EmailTrackers>();
+    /// <summary>Trackers that were kept from loading, all emails together: the number of the bar (row 29).</summary>
+    public int TrackersBlocked => Trackers.Where(t => !t.Allowed).Sum(t => t.Count);
+    /// <summary>Trackers that were let through (Allow once, an allowed sender), all emails together.</summary>
+    public int TrackersAllowed => Trackers.Where(t => t.Allowed).Sum(t => t.Count);
+}
+
+/// <summary>Design TP1: the trackers of one email of a built page — what its chip and card say.</summary>
+/// <param name="RowId">The email (<see cref="MessageRow.Id"/>): the id the page's <c>tpShow(id)</c> takes.</param>
+/// <param name="Hits">One for each different address, in the order they were found. Only hosts, never an address.</param>
+/// <param name="Allowed">They loaded: the chip is the amber "3 trackers allowed".</param>
+public sealed record EmailTrackers(long RowId, IReadOnlyList<TrackerHit> Hits, bool Allowed)
+{
+    public int Count => Hits.Count;
+}
+
+/// <summary>One email body made safe under a <see cref="PicturePolicy"/> (design TP1, rows 6–9).</summary>
+/// <param name="Html">Safe HTML for an iframe <c>srcdoc</c>.</param>
+/// <param name="BlockedImages">Ordinary pictures from the internet that were held back; never a tracker.</param>
+/// <param name="Trackers">The trackers found, one for each different address — also those the policy let load.</param>
+public sealed record SanitizedBody(string Html, int BlockedImages, IReadOnlyList<TrackerHit> Trackers)
+{
+    public static SanitizedBody Empty { get; } = new("", 0, Array.Empty<TrackerHit>());
 }
 
 /// <summary>
@@ -85,47 +120,149 @@ public static class HtmlRenderer
     [ThreadStatic] private static HtmlSanitizer? _sanitizer;
     private static HtmlSanitizer Sanitizer => _sanitizer ??= CreateSanitizer();
 
-    private static readonly Regex ImgSrc = new(@"(<img\b[^>]*?\s)src\s*=\s*(""([^""]*)""|'([^']*)'|([^\s>]+))", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex CssUrl = new(@"url\(\s*(?:&quot;|['""])?\s*(https?:[^'"")&]+?)\s*(?:&quot;|['""])?\s*\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex Unwanted = new(@"<(script|title|template|object|embed|applet)\b[\s\S]*?</\1\s*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex BgAttr = new(@"\sbackground\s*=\s*(""https?:[^""]*""|'https?:[^']*')", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>Sanitises one email body and resolves/blocks images. Returns safe HTML for an iframe srcdoc.</summary>
+    /// <summary>Sanitises one email body and resolves/blocks images. Returns safe HTML for an iframe srcdoc.
+    /// Nothing is looked for as a tracker: this is <see cref="PicturePolicy.AsBefore"/>.</summary>
     public static (string html, int blocked) SanitizeBody(string html, IReadOnlyDictionary<string, string> inlineImages, bool allowRemote, bool logFailure = true)
     {
-        if (string.IsNullOrWhiteSpace(html)) return ("", 0);
-        string clean;
-        try { clean = Sanitizer.Sanitize(Unwanted.Replace(html, "")); }
+        var body = Sanitize(html, inlineImages, PicturePolicy.AsBefore(allowRemote), logFailure, dropTrackers: false);
+        return (body.Html, body.BlockedImages);
+    }
+
+    /// <summary>
+    /// Design TP1 (rows 6–9): sanitises one email body under a picture policy. Pictures from the internet follow
+    /// the policy; a tracker that may not load is left out of the HTML altogether — its address is nowhere in it,
+    /// also not as <c>data-magpie-src</c> — and is named in <see cref="SanitizedBody.Trackers"/>, one hit for each
+    /// different address. <see cref="SanitizedBody.BlockedImages"/> counts the ordinary pictures that were held
+    /// back, never a tracker. The work is done on the parsed HTML the sanitiser hands over, not on its text.
+    /// </summary>
+    public static SanitizedBody SanitizeBody(string html, IReadOnlyDictionary<string, string> inlineImages, PicturePolicy policy, bool logFailure = true) =>
+        Sanitize(html, inlineImages, policy, logFailure, dropTrackers: false);
+
+    /// <param name="dropTrackers">A tracker picture that may not load is taken out whole (the quote of a reply or
+    /// forward) instead of being swapped for the empty picture.</param>
+    internal static SanitizedBody Sanitize(string html, IReadOnlyDictionary<string, string> inlineImages, PicturePolicy policy, bool logFailure, bool dropTrackers)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return SanitizedBody.Empty;
+        try
+        {
+            using var dom = Sanitizer.SanitizeDom(Unwanted.Replace(html, ""));
+            if (dom.Body == null) return SanitizedBody.Empty;
+            var pictures = new PictureFilter(policy, inlineImages, dropTrackers);
+            pictures.Apply(dom.Body);
+            return new SanitizedBody(dom.Body.ChildNodes.ToHtml(Sanitizer.OutputFormatter), pictures.Blocked, pictures.Trackers.Hits);
+        }
         catch (Exception ex)
         {
             if (logFailure) Log.Warn("sanitizer failed, falling back to text: " + ex.Message);
-            clean = MimeText.TextToHtml(MimeText.HtmlToText(html));
+            return new SanitizedBody(MimeText.TextToHtml(MimeText.HtmlToText(html)), 0, Array.Empty<TrackerHit>());
+        }
+    }
+
+    /// <summary>
+    /// The pictures of one sanitised email, on its parsed HTML: <c>img</c> addresses, <c>background</c> attributes,
+    /// <c>style</c> attributes and <c>style</c> elements. What the policy does not let load is taken out.
+    /// </summary>
+    private sealed class PictureFilter
+    {
+        /// <summary>Attributes that can ask for a picture and that no email needs; the sanitiser drops them already.</summary>
+        private static readonly string[] NeverKept = { "srcset", "lowsrc", "dynsrc", "poster" };
+
+        private readonly PicturePolicy _policy;
+        private readonly IReadOnlyDictionary<string, string> _inline;
+        private readonly bool _dropTrackers;
+
+        public PictureFilter(PicturePolicy policy, IReadOnlyDictionary<string, string> inline, bool dropTrackers)
+        {
+            _policy = policy;
+            _inline = inline;
+            _dropTrackers = dropTrackers;
         }
 
-        int blocked = 0;
-        clean = ImgSrc.Replace(clean, m =>
+        /// <summary>Ordinary pictures held back (row 8: a tracker is never counted here).</summary>
+        public int Blocked { get; private set; }
+        public TrackerTally Trackers { get; } = new();
+
+        public void Apply(IElement root)
         {
-            var src = WebUtility.HtmlDecode(m.Groups[3].Success ? m.Groups[3].Value : m.Groups[4].Success ? m.Groups[4].Value : m.Groups[5].Value).Trim();
-            if (src.StartsWith("cid:", StringComparison.OrdinalIgnoreCase))
+            foreach (var el in root.QuerySelectorAll("*").ToList())
             {
-                var cid = src[4..].Trim('<', '>');
-                return inlineImages.TryGetValue(cid, out var data) ? $"{m.Groups[1].Value}src=\"{data}\"" : $"{m.Groups[1].Value}src=\"{Pixel}\"";
+                // Only Magpie writes this attribute; one that came with the email is not kept.
+                el.RemoveAttribute("data-magpie-src");
+                foreach (var name in NeverKept) el.RemoveAttribute(name);
+                if (el.LocalName == "style")
+                {
+                    var css = el.TextContent;
+                    var cleaned = Css(css);
+                    if (!ReferenceEquals(cleaned, css)) el.TextContent = cleaned;
+                    continue;
+                }
+                if (el.GetAttribute("style") is { Length: > 0 } style)
+                {
+                    var cleaned = Css(style);
+                    if (!ReferenceEquals(cleaned, style)) el.SetAttribute("style", cleaned);
+                }
+                if (el.GetAttribute("background") is { } background && TrackerProtection.IsRemote(background)
+                    && !Loads(background, PictureFacts.Background))
+                    el.RemoveAttribute("background");
+                if (el.LocalName == "img") Picture(el);
+                else if (el.GetAttribute("src") is { } other && TrackerProtection.IsRemote(other) && !Loads(other, PictureFacts.Background))
+                    el.RemoveAttribute("src");
             }
-            if (src.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)) return m.Value;
-            if (src.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-            {
-                if (allowRemote) return m.Value;
-                blocked++;
-                return $"{m.Groups[1].Value}src=\"{Pixel}\" data-magpie-src=\"{WebUtility.HtmlEncode(src)}\"";
-            }
-            return $"{m.Groups[1].Value}src=\"{Pixel}\"";
-        });
-        if (!allowRemote)
-        {
-            clean = CssUrl.Replace(clean, _ => { blocked++; return "none"; });
-            clean = BgAttr.Replace(clean, _ => { blocked++; return ""; });
         }
-        return (clean, blocked);
+
+        private void Picture(IElement img)
+        {
+            var src = img.GetAttribute("src");
+            if (src == null) return;
+            var address = src.Trim();
+            if (address.StartsWith("cid:", StringComparison.OrdinalIgnoreCase))
+            {
+                img.SetAttribute("src", _inline.TryGetValue(address[4..].Trim('<', '>'), out var data) ? data : Pixel);
+                return;
+            }
+            if (address.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)) return;
+            if (!TrackerProtection.IsRemote(address)) { img.SetAttribute("src", Pixel); return; }
+
+            var verdict = _policy.Judge(address, _policy.BlockTrackers ? PictureFacts.Of(img) : null);
+            if (verdict.Tracker != null) Trackers.Add(address, verdict.Tracker);
+            if (verdict.Loads) return;
+            if (verdict.Tracker != null)
+            {
+                // Row 6: nothing of a tracker's address stays, so nothing can ask for it.
+                if (_dropTrackers) img.Remove();
+                else img.SetAttribute("src", Pixel);
+                return;
+            }
+            Blocked++;
+            img.SetAttribute("src", Pixel);
+            img.SetAttribute("data-magpie-src", address);
+        }
+
+        /// <summary>Does a picture that is not an <c>img</c> load; it is noted as a tracker or counted as blocked.</summary>
+        private bool Loads(string address, PictureFacts facts)
+        {
+            var verdict = _policy.Judge(address, facts);
+            if (verdict.Tracker != null) Trackers.Add(address, verdict.Tracker);
+            else if (!verdict.Loads) Blocked++;
+            return verdict.Loads;
+        }
+
+        /// <summary>A piece of CSS with every internet picture that may not load swapped for <c>none</c>; the same
+        /// text (the same object) when nothing had to go.</summary>
+        private string Css(string css)
+        {
+            if (css.IndexOf('(') < 0) return css;
+            var found = TrackerProtection.CssAddresses(css);
+            List<CssAddress>? gone = null;
+            foreach (var f in found)
+                if (TrackerProtection.IsRemote(f.Address) && !Loads(f.Address, PictureFacts.Background)) (gone ??= new()).Add(f);
+            if (gone == null) return css;
+            var sb = new StringBuilder(css);
+            for (var i = gone.Count - 1; i >= 0; i--) sb.Remove(gone[i].Start, gone[i].Length).Insert(gone[i].Start, "none");
+            return sb.ToString();
+        }
     }
 
     private static string Esc(string? s) => WebUtility.HtmlEncode(s ?? "");
@@ -193,12 +330,22 @@ public static class HtmlRenderer
     /// card then has a Headers button that posts <c>headers</c>.</param>
     /// <param name="addressTips">False where the address card opens on hover (Windows): the browser's own tooltip
     /// with the address would cover the card (design RC1).</param>
+    /// <param name="allowRemote">Do pictures from the internet show, for every email that has no
+    /// <see cref="RenderMessage.Policy"/> of its own — those are built as before design TP1.</param>
+    /// <param name="trackerNotice">Design TP1, "Show blocked trackers": <see cref="TrackerNotice.Chip"/> = a chip
+    /// beside the date of each email that has trackers; <see cref="TrackerNotice.Bar"/> = no chip (the app shows a
+    /// bar and opens the card with the page's <c>tpShow()</c>); <see cref="TrackerNotice.None"/> = no chip, one line
+    /// in the Details card. The card is in the page in all three.</param>
+    /// <param name="trackerSettings">True where the host opens Settings at the tracker rows (Windows): the card
+    /// then ends with "Tracker protection settings", which posts <c>tpsettings</c>. Off on the Mac (row 31).</param>
     public static RenderResult BuildConversation(string subject, IReadOnlyList<RenderMessage> messages, bool allowRemote, DateTimeOffset now, bool dark = false,
-        int hoverDelayMs = 600, TypographySettings? typography = null, bool addressTips = true, bool headersButton = false)
+        int hoverDelayMs = 600, TypographySettings? typography = null, bool addressTips = true, bool headersButton = false,
+        TrackerNotice trackerNotice = TrackerNotice.Chip, bool trackerSettings = false)
     {
         var p = dark ? DarkPalette : LightPalette;
         var sb = new StringBuilder();
         int blockedTotal = 0;
+        var trackers = new List<EmailTrackers>();
         sb.Append("""
             <!doctype html><html><head><meta charset="utf-8">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about: data:; font-src data:">
@@ -296,6 +443,28 @@ public static class HtmlRenderer
             .dd{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:600;white-space:nowrap;vertical-align:1px}
             .dd.soon{color:var(--ddsoon);background:var(--ddsoonbg)}.dd.weeks{color:var(--ddweeks);background:var(--ddweeksbg)}.dd.later{color:var(--muted);background:var(--bg)}
             .unread .name::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
+            .tp-c{display:inline-flex;align-items:center;gap:4px;margin-right:8px;padding:1px 8px 1px 6px;border:1px solid transparent;border-radius:9px;background:var(--avbg);color:var(--link);font:inherit;font-size:11.5px;font-weight:600;line-height:16px;white-space:nowrap;vertical-align:1px;cursor:pointer}
+            .tp-c:hover,.tp-c[aria-expanded="true"]{border-color:var(--link)}
+            .tp-c:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+            .tp-c.al{background:var(--ddweeksbg);color:var(--ddweeks)}
+            .tp-c.al:hover,.tp-c.al[aria-expanded="true"]{border-color:var(--ddweeks)}
+            .tp-c.al:focus-visible{outline-color:var(--ddweeks)}
+            .tp-c svg,.tp-r svg{flex:0 0 auto}
+            .rd.tp{margin-left:auto;max-width:400px}
+            .msg:not(.open) .rd.tp:not([hidden]){display:block}
+            .tp-h{font-weight:600;color:var(--ink);margin-bottom:4px}
+            .tp-l{max-height:220px;overflow:auto}
+            .tp-r{display:flex;align-items:flex-start;gap:8px;color:var(--ink);overflow-wrap:anywhere}
+            .tp-r svg{margin-top:4px;color:var(--link)}
+            .tp.al .tp-r svg{color:var(--ddweeks)}
+            .tp-x{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+            .tp-x button{border:1px solid var(--border);background:var(--btn);border-radius:5px;font:inherit;font-size:11.5px;font-weight:600;padding:3px 10px;color:var(--ink);text-align:left;cursor:pointer}
+            .tp-x button:hover{background:var(--bg)}
+            .tp-x button.tp-p,.tp-x button.tp-p:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+            .tp-f{margin-top:8px;color:var(--muted);font-size:12px;line-height:17px}
+            .tp-s{display:inline-block;margin-top:6px;padding:0;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;color:var(--link);font-size:12px}
+            .tp-s:hover{text-decoration:underline}
+            .rd-t{align-items:center}
             </style>
             <script>
             function post(o){ try{ window.chrome.webview.postMessage(JSON.stringify(o)); }catch(e){} }
@@ -352,16 +521,19 @@ public static class HtmlRenderer
               if(HM.kbd){ var f=c.querySelector('button'); if(f) f.focus(); }
             }
             // Design RC1: the Details card under an email's header — every To / Cc / Bcc address.
-            function rdToggle(ev,id){
+            // Design TP1: the card of blocked trackers is such a card too (kind 'tp'; its button is the chip).
+            function rdToggle(ev,id,kind){
               if(ev) ev.stopPropagation();
-              var c=document.getElementById('rd'+id), m=document.getElementById('m'+id); if(!c||!m) return;
+              var c=document.getElementById((kind||'rd')+id), m=document.getElementById('m'+id); if(!c||!m) return;
               var open=c.hidden;
               if(open) rdCloseAll(c);   // one card at a time
               c.hidden=!open;
-              var b=m.querySelector('.to-b'); if(b) b.setAttribute('aria-expanded',open?'true':'false');
+              var b=rdOpener(c); if(b) b.setAttribute('aria-expanded',open?'true':'false');
               if(!open) rdNote(id,'');
               post({t:'rdopen',open:open});
             }
+            // The button a card belongs to: the one that names it in aria-controls (Details, or the tracker chip).
+            function rdOpener(c){ var m=c.closest('.msg'); return m?m.querySelector('[aria-controls="'+c.id+'"]'):null; }
             // Design CO1: a click outside the card, Esc, or another Details button closes it. The Windows app calls
             // this too, for a click elsewhere in its window. Returns the Details button of the card it closed.
             function rdCloseAll(but){
@@ -369,7 +541,9 @@ public static class HtmlRenderer
               Array.prototype.forEach.call(document.querySelectorAll('.rd'),function(c){
                 if(c.hidden||c===but) return;
                 c.hidden=true;
-                var m=c.closest('.msg'), b=m?m.querySelector('.to-b'):null; if(b){ b.setAttribute('aria-expanded','false'); was=b; }
+                var m=c.closest('.msg'), b=rdOpener(c); if(b) b.setAttribute('aria-expanded','false');
+                // A tracker card without a chip (the bar, "Do not show") gives the focus to the Details button.
+                was=b||(m?m.querySelector('.to-b'):null)||c;
                 var n=c.querySelector('.rd-note'); if(n) n.textContent='';
               });
               if(was&&!but) post({t:'rdopen',open:false});
@@ -377,12 +551,40 @@ public static class HtmlRenderer
             }
             document.addEventListener('click',function(ev){
               var t=ev.target; if(!t||!t.closest) return;
+              if(t.closest('.tp-c')) return;   // the tracker chip opens and closes its own card
               if(t.closest('.rd')||t.closest('.to-b')||t.closest('#hm')) return;
               if(!rdCloseAll()) return;
               // The click that closes the card must not also fold the email it belongs to.
               if(t.closest('.hdr')&&!t.closest('button,a,.att')){ ev.stopPropagation(); ev.preventDefault(); }
             },true);
             function rdNote(id,t){ var n=document.getElementById('rdn'+id); if(n) n.textContent=t; }
+            // Design TP1: the chip beside an email's date opens the card of what was blocked in it. The card is
+            // opened, closed (click outside, Esc, focus back on the chip) and reported by the Details card's own
+            // functions above; tpopen tells the app which email's card it is.
+            function tpToggle(ev,id){
+              rdToggle(ev,id,'tp');
+              var c=document.getElementById('tp'+id); if(c) post({t:'tpopen',id:id,open:!c.hidden});
+            }
+            // The card's buttons post t = tponce, tpblock, tpallow (with the sender's address a and name n) or
+            // tpsettings, each with the email's id. The app builds the page again.
+            function tpDo(ev,t,id,b){
+              if(ev) ev.stopPropagation();
+              var o={t:t,id:id}; if(b&&b.dataset.a){ o.a=b.dataset.a; o.n=b.dataset.n||''; }
+              rdCloseAll();
+              post(o);
+            }
+            // For the app ("Show" on its bar, Ctrl+K) and the Details card's "Show": tpShow(id) opens the tracker
+            // card of that email; tpShow() the card of the first email of the page that has one. The card is
+            // scrolled into view and its first button gets the focus. Returns false when there is no such card.
+            function tpShow(id){
+              var c=null;
+              if(id) c=document.getElementById('tp'+id);
+              else Array.prototype.some.call(document.querySelectorAll('.rd.tp'),function(x){ var m=x.closest('.msg'); if(m&&m.offsetParent!==null){ c=x; return true; } return false; });
+              if(!c) return false;
+              if(c.hidden) tpToggle(null,+c.id.slice(2));
+              try{ c.scrollIntoView({block:'nearest'}); var b=c.querySelector('button'); if(b) b.focus(); }catch(e){}
+              return true;
+            }
             // Design CP1: every copy button of the card (one address, one group, all) carries its own text and words.
             var RD={last:null};
             function rdCopy(ev,id,b){
@@ -439,12 +641,18 @@ public static class HtmlRenderer
         foreach (var m in messages)
         {
             var row = m.Row;
-            var (bodyHtml, blocked) = m.LoadError != null
-                ? ($"<p style=\"color:{p.Danger}\">Couldn't download this message: {Esc(m.LoadError)}</p>", 0)
+            // Design TP1: each email has its own policy (the sender differs); without one it is built as before.
+            var policy = m.Policy ?? PicturePolicy.AsBefore(allowRemote);
+            var safe = m.LoadError != null
+                ? new SanitizedBody($"<p style=\"color:{p.Danger}\">Couldn't download this message: {Esc(m.LoadError)}</p>", 0, Array.Empty<TrackerHit>())
                 : m.Body == null
-                    ? ($"<p style=\"color:{p.Muted}\">{Esc(m.LoadingText)}</p>", 0)
-                    : SanitizeBody(m.Body.Html, m.InlineImages, allowRemote);
-            blockedTotal += blocked;
+                    ? new SanitizedBody($"<p style=\"color:{p.Muted}\">{Esc(m.LoadingText)}</p>", 0, Array.Empty<TrackerHit>())
+                    : SanitizeBody(m.Body.Html, m.InlineImages, policy);
+            var bodyHtml = safe.Html;
+            var hits = safe.Trackers;
+            var hitsAllowed = policy.TrackersLoad;
+            blockedTotal += safe.BlockedImages;
+            if (hits.Count > 0) trackers.Add(new EmailTrackers(row.Id, hits, hitsAllowed));
             // Dark theme: a message with its own colours keeps them, on a white card; plain ones follow the theme.
             var paper = dark && m.Body != null && m.LoadError == null && HasOwnColours(bodyHtml);
             var frameDoc = "<!doctype html><html><head><meta charset=\"utf-8\"><base target=\"_blank\"><style>"
@@ -459,7 +667,9 @@ public static class HtmlRenderer
             sb.Append($"<div><span {fromAttrs}><span class=\"name\">{Esc(m.IsMine ? "Me" : row.Sender)}</span><span class=\"addr\">{Esc(row.FromAddress)}</span></span></div>");
             sb.Append($"<div class=\"snip\">{Esc(row.Preview)}</div>");
             sb.Append("</div>");
-            sb.Append($"<div class=\"date\">{Esc(FriendlyDate(row.Date, now))}");
+            sb.Append("<div class=\"date\">");
+            if (hits.Count > 0 && trackerNotice == TrackerNotice.Chip) sb.Append(TrackerChip(row.Id, hits.Count, hitsAllowed));
+            sb.Append(Esc(FriendlyDate(row.Date, now)));
             if (!string.IsNullOrEmpty(m.DeleteNote))
             {
                 var level = m.DeleteUrgency switch { DeleteUrgency.Soon => "soon", DeleteUrgency.Weeks => "weeks", _ => "later" };
@@ -481,7 +691,8 @@ public static class HtmlRenderer
             if (counts.Length > 0) sb.Append("<span class=\"to-c\">").Append(counts).Append("</span>");
             sb.Append($"<button type=\"button\" class=\"to-b\" aria-expanded=\"false\" aria-controls=\"rd{row.Id}\" title=\"Every To, Cc and Bcc address, the full date and where this email is kept\" onclick=\"rdToggle(event,{row.Id})\">Details</button>");
             sb.Append("</div></div>");
-            sb.Append(DetailsCard(m, addressTips, headersButton));
+            sb.Append(DetailsCard(m, addressTips, headersButton, trackerNotice == TrackerNotice.None ? hits.Count : 0, hitsAllowed));
+            if (hits.Count > 0) sb.Append(TrackerCard(m, hits, policy, trackerSettings));
             sb.Append("<div class=\"body\">");
             if (m.DeliveryReceipt is { } receipt)
                 sb.Append($"<div class=\"delivery-receipt\" role=\"note\">{Esc(receipt.Detail)}</div>");
@@ -500,7 +711,7 @@ public static class HtmlRenderer
             sb.Append("</div></div>");
         }
         sb.Append("</div><div id=\"hm\" class=\"hm\" role=\"menu\" hidden onclick=\"event.stopPropagation()\"></div></body></html>");
-        return new RenderResult { Html = sb.ToString(), BlockedImages = blockedTotal };
+        return new RenderResult { Html = sb.ToString(), BlockedImages = blockedTotal, Trackers = trackers };
     }
 
     /// <summary>Design HM1: each person of a To / Cc line as its own hover target ("Anita Rao, sandeep@x.in").</summary>
@@ -567,7 +778,9 @@ public static class HtmlRenderer
     /// Design RC1 (option B): the card the Details button opens — From, every To / Cc / Bcc address on its own line,
     /// the full date, the subject and where the email is kept. Each address is a hover target like in the header.
     /// </summary>
-    internal static string DetailsCard(RenderMessage m, bool addressTips = true, bool headersButton = false)
+    /// <param name="trackers">Design TP1, "Do not show" (row 30): above 0, the card gets the line
+    /// "Trackers blocked: 2" with "Show", which opens the email's tracker card.</param>
+    internal static string DetailsCard(RenderMessage m, bool addressTips = true, bool headersButton = false, int trackers = 0, bool trackersAllowed = false)
     {
         var row = m.Row;
         var to = Composer.ParseAddresses(row.To).Mailboxes.ToList();
@@ -606,6 +819,9 @@ public static class HtmlRenderer
         Line("Date", Esc(row.Date.ToLocalTime().ToString("dddd, d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture)));
         Line("Subject", Esc(string.IsNullOrWhiteSpace(row.Subject) ? "(no subject)" : row.Subject));
         if (!string.IsNullOrWhiteSpace(m.KeptIn)) Line("Kept in", Esc(m.KeptIn));
+        if (trackers > 0)
+            sb.Append($"<div class=\"rd-r rd-t\"><div class=\"rd-l\"></div><div class=\"rd-v\">{Esc(TrackerText.DetailsLine(trackers, trackersAllowed))} " +
+                $"<button type=\"button\" class=\"rd-g rd-tp\" onclick=\"event.stopPropagation();tpShow({row.Id})\">{Esc(TrackerText.Show)}</button></div></div>");
         // Design ID1: the IDs that point at this email (every provider) and at its conversation (Gmail only).
         string Id(string shown, string text, string said, string label) =>
             $"<div class=\"rd-p rd-i\"><span class=\"rd-pt\">{shown}</span>{Copy("rd-c", text, said, label)}</div>";
@@ -625,6 +841,72 @@ public static class HtmlRenderer
             sb.Append($"<button type=\"button\" class=\"rd-h\" title=\"Every header line of this email\" onclick=\"event.stopPropagation();post({{t:'headers',id:{row.Id}}})\">Headers</button>");
         sb.Append($"<button type=\"button\" onclick=\"rdToggle(event,{row.Id})\">Close</button>");
         sb.Append($"<span class=\"rd-note\" id=\"rdn{row.Id}\" role=\"status\"></span></div></div>");
+        return sb.ToString();
+    }
+
+    // ───────────────────────── design TP1: the tracker chip and its card ─────────────────────────
+
+    private static string TrackerIcon(string paths, int size = 13) =>
+        $"<svg aria-hidden=\"true\" width=\"{size}\" height=\"{size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{paths}</svg>";
+
+    private const string ShieldPaths = "<path d=\"M12 3l7 3v5c0 4.5-2.9 8.2-7 10-4.1-1.8-7-5.5-7-10V6l7-3z\"></path><path d=\"M9 12l2.2 2.2L15.2 10\"></path>";
+    private const string HiddenPaths = "<path d=\"M3 12s3.3-6 9-6c1.6 0 3 .5 4.2 1.1M21 12s-3.3 6-9 6c-1.6 0-3-.5-4.2-1.1\"></path><path d=\"M4 4l16 16\"></path>";
+    private const string AddressPaths = "<circle cx=\"12\" cy=\"12\" r=\"3.6\"></circle><path d=\"M15.6 8.5v4.7c0 1.4 1 2.4 2.3 2.4 1.5 0 2.6-1.4 2.6-3.6A8.5 8.5 0 1 0 16.6 19\"></path>";
+
+    /// <summary>
+    /// Design TP1 (rows 9, 12, 28): the chip beside an email's date — "3 trackers blocked", amber "3 trackers
+    /// allowed" when they loaded. A real button: Tab reaches it, Enter or Space opens the card, and a screen reader
+    /// says "3 trackers blocked. Show details."
+    /// </summary>
+    internal static string TrackerChip(long rowId, int count, bool allowed) =>
+        $"<button type=\"button\" class=\"tp-c{(allowed ? " al" : "")}\" aria-expanded=\"false\" aria-controls=\"tp{rowId}\"" +
+        $" title=\"{Esc(allowed ? TrackerText.ChipTipAllowed : TrackerText.ChipTip)}\" aria-label=\"{Esc(TrackerText.Spoken(count, allowed))}\"" +
+        $" onclick=\"tpToggle(event,{rowId})\">{TrackerIcon(ShieldPaths, 12)}<span>{Esc(TrackerText.Chip(count, allowed))}</span></button>";
+
+    /// <summary>
+    /// Design TP1 (rows 10–14): the card under the chip. One line for each tracker — its kind and its host or
+    /// service, never the whole address, which holds the reader's personal code (row 11). Then what can be done:
+    /// "Allow once" and "Always allow trackers from {who}" while they are blocked; "Block again" after Allow once;
+    /// for a sender on the list only the line that says so. <paramref name="settingsLink"/> adds the last line,
+    /// "Tracker protection settings". It is a Details card (<c>rd</c>) of its own kind, so the page opens and closes
+    /// it with the same script.
+    /// </summary>
+    internal static string TrackerCard(RenderMessage m, IReadOnlyList<TrackerHit> hits, PicturePolicy policy, bool settingsLink = false)
+    {
+        var row = m.Row;
+        var allowed = policy.TrackersLoad;
+        var who = row.Sender.Trim();
+        var heading = allowed ? TrackerText.CardHeadingAllowed : TrackerText.CardHeading;
+        var sb = new StringBuilder();
+        sb.Append($"<div class=\"rd tp{(allowed ? " al" : "")}\" id=\"tp{row.Id}\" hidden role=\"group\" aria-label=\"{Esc(heading)}\" onclick=\"event.stopPropagation()\">");
+        sb.Append($"<div class=\"tp-h\">{Esc(heading)}</div><div class=\"tp-l\">");
+        foreach (var hit in hits)
+        {
+            var icon = hit.Kind switch { TrackerKind.Known => ShieldPaths, TrackerKind.CarriesAddress => AddressPaths, _ => HiddenPaths };
+            sb.Append($"<div class=\"tp-r\">{TrackerIcon(icon)}<span>{Esc(TrackerText.Line(hit))}</span></div>");
+        }
+        sb.Append("</div>");
+        string Button(string css, string message, string words, string more = "") =>
+            $"<button type=\"button\" class=\"{css}\"{more} onclick=\"tpDo(event,'{message}',{row.Id},this)\">{Esc(words)}</button>";
+        string foot;
+        if (!allowed)
+        {
+            sb.Append("<div class=\"tp-x\">").Append(Button("tp-p tp-once", "tponce", TrackerText.AllowOnce));
+            // One's own emails and a sender who is on the list already need no "always".
+            if (!m.IsMine && !policy.AllowedSender && row.FromAddress.Trim().Length > 0 && who.Length > 0)
+                sb.Append(Button("tp-always", "tpallow", TrackerText.AlwaysAllow(who), $" data-a=\"{Esc(row.FromAddress.Trim())}\" data-n=\"{Esc(row.FromName.Trim())}\""));
+            sb.Append("</div>");
+            foot = TrackerText.CardFooter;
+        }
+        else if (policy.AllowedOnce)
+        {
+            sb.Append("<div class=\"tp-x\">").Append(Button("tp-p tp-again", "tpblock", TrackerText.BlockAgain)).Append("</div>");
+            foot = TrackerText.AllowedUntil;
+        }
+        else foot = who.Length > 0 ? TrackerText.AlwaysAllowed(who) : TrackerText.CardFooter;
+        sb.Append($"<div class=\"tp-f\">{Esc(foot)}</div>");
+        if (settingsLink) sb.Append(Button("tp-s", "tpsettings", TrackerText.SettingsLink));
+        sb.Append("</div>");
         return sb.ToString();
     }
 

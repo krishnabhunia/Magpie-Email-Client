@@ -10,6 +10,15 @@ namespace Magpie.Core.Mail;
 public sealed record ReaderPage(string Key, string Fingerprint, string Html, int BlockedImages,
     string Context = "", bool Retain = true, IReadOnlyDictionary<long, bool>? ReadStates = null, long Focus = 0, long FocusToken = 0)
 {
+    /// <summary>Design TP1: the emails of this page that have trackers (<see cref="RenderResult.Trackers"/>), kept
+    /// with the page so a page taken from the cache still knows them — for the bar of "As a bar above the email"
+    /// and for "Show blocked trackers". Set it where the page is made: <c>new ReaderPage(…) { Trackers = result.Trackers }</c>.</summary>
+    public IReadOnlyList<EmailTrackers> Trackers { get; init; } = Array.Empty<EmailTrackers>();
+    /// <summary>Trackers kept from loading, all emails of the page together.</summary>
+    public int TrackersBlocked => Trackers.Where(t => !t.Allowed).Sum(t => t.Count);
+    /// <summary>Trackers that were let through, all emails of the page together.</summary>
+    public int TrackersAllowed => Trackers.Where(t => t.Allowed).Sum(t => t.Count);
+
     public long Bytes => 2L * Html.Length;
     public string Style => Between(Html, "<style>", "</style>");
     public string Body => Between(Html, "<body>", "</body>");
@@ -24,13 +33,18 @@ public sealed record ReaderPage(string Key, string Fingerprint, string Html, int
     }
 
     /// <summary>Content, rather than HTML length, determines whether a prepared page can be reused.</summary>
+    /// <param name="trackerNotice">Design TP1 (row 25): the same two choices the page is built with
+    /// (<see cref="HtmlRenderer.BuildConversation"/>). With each email's <see cref="RenderMessage.Policy"/> they are
+    /// part of the fingerprint, so a cached page is built again when Allow once, an allowed sender, "Block trackers"
+    /// or "Show blocked trackers" changes.</param>
     public static string ContentFingerprint(string subject, IReadOnlyList<RenderMessage> messages,
         bool allow, bool dark, int hoverDelayMs, DateTimeOffset now, Func<long, MessageBody, string?>? bodyFingerprint = null,
-        TypographySettings? typography = null)
+        TypographySettings? typography = null, TrackerNotice trackerNotice = TrackerNotice.Chip, bool trackerSettings = false)
     {
         var json = JsonSerializer.Serialize(new
         {
             subject, allow, dark, hoverDelayMs, TimeBucket = now.ToUnixTimeSeconds() / 600,
+            TrackerNotice = (int)trackerNotice, trackerSettings,
             Typography = new { Chrome = TypographyCss.ReaderChrome(typography), Body = TypographyCss.ReaderBody(typography) },
             Messages = messages.Select(m => new
             {
@@ -40,6 +54,7 @@ public sealed record ReaderPage(string Key, string Fingerprint, string Html, int
                 Images = m.InlineImages.Where(p => m.Body == null || !m.Body.Images.TryGetValue(p.Key, out var stored) || stored != p.Value)
                     .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase),
                 m.IsMine, m.LoadingText, m.LoadError, m.DeliveryReceipt, m.KeptIn, m.DeletedNote, m.DeletedTip,
+                Pictures = m.Policy?.Key ?? "",
             }),
         });
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
