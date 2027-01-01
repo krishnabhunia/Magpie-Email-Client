@@ -7,7 +7,7 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
-## 29.0.0 (31 Dec 2026)
+## 29.0.0 (1 Jan 2027)
 <!-- closes: #75 -->
 ### New
 - **Feeds: read sites and blogs beside your mail.** A new **FEEDS** section in the sidebar, under your accounts, lists the feeds you add (RSS, Atom and JSON feeds). Each feed has a coloured letter and the number of its unread items; feeds can sit in folders, and the section folds like the others. It appears with your first feed: add that one from Settings → Feeds or with Ctrl+K → Add a feed… (Windows).
@@ -18,6 +18,14 @@
 - **Polite to the sites, and private.** Feeds are checked while Magpie is open, each at its own pace, and F5 checks mail and feeds. Magpie asks a site only whether anything is new, never checks faster than a feed asks for, and after five failed checks in a row marks the feed in amber and tries once a day until it works again. No cookies are kept, no scripts run, and nothing about you or your mail is sent. Pictures follow your choice for emails unless you choose otherwise for feeds or for one feed.
 - **Settings → Feeds:** show or hide the section, how often new feeds are checked, how long items are kept, pictures in feed items, and your feeds with Edit, Remove and drag to reorder. **Bring in a list of feeds…** and **Save the list of feeds…** read and write the OPML file other feed readers use.
 - **Not in this first version:** reading the whole article inside Magpie (the full article opens in your browser), AI on feed items, rules for feeds, feeds that need a sign-in, a window of its own for a feed item, a count on the taskbar icon, and the Mac.
+
+## 28.1.0 (31 Dec 2026)
+<!-- closes: #55 -->
+### Changed
+- **Deletion dates is a normal setting now.** Magpie can show in ten ways when an auto-deleted email will go: three when you point at an email, four on its row in the list, three in the reading pane. They were added in 5.0.0 so that each could be tried. All ten stay, in **Settings → Appearance → Deletion dates** (Windows).
+- **Each choice is called by what it shows.** The codes in front of the names are gone: "H1 · A line in the date's tooltip" is now **A line in the date's tooltip**, "L1 · Countdown pill, coloured by how soon" is **Countdown pill, coloured by how soon**, and so on. The line of help no longer asks you to try each one.
+- **Nothing you chose changes.** The look you picked for each of the three places is kept. If you never picked one, you keep what you see today: a line in the date's tooltip, the countdown pill on the row and the banner in the reading pane.
+- The Mac does not show deletion dates yet.
 
 ## 28.0.0 (26 Dec 2026)
 ### New

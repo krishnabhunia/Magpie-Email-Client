@@ -587,19 +587,12 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _deleteHover = "H1";
     [ObservableProperty] private string _deleteList = "L1";
     [ObservableProperty] private string _deleteReader = "R1";
-    public List<Choice<string>> DeleteHoverChoices { get; } = new()
-    {
-        new("H1", "H1 · A line in the date's tooltip"), new("H2", "H2 · A small card with Keep / Change rule / Delete now"), new("H3", "H3 · The row's tag grows to the full date and rule"),
-    };
-    public List<Choice<string>> DeleteListChoices { get; } = new()
-    {
-        new("L1", "L1 · Countdown pill, coloured by how soon"), new("L2", "L2 · The date becomes the deletion date"),
-        new("L3", "L3 · Red edge, clock and days left"), new("L4", "L4 · A ring that empties"),
-    };
-    public List<Choice<string>> DeleteReaderChoices { get; } = new()
-    {
-        new("R1", "R1 · Banner with a countdown bar"), new("R2", "R2 · A chip next to the subject"), new("R3", "R3 · On each email of the conversation"),
-    };
+    // The names of the ten looks and the line of help are in Core (DeleteDates). The ids H1 … R3 are the saved
+    // values only: the lists show what each look does, not its id (the trial ended in 28.1.0).
+    public string DeleteDatesHelp => DeleteDates.SettingsHelp;
+    public List<Choice<string>> DeleteHoverChoices { get; } = DeleteDates.HoverChoices.Select(c => new Choice<string>(c.Value, c.Label)).ToList();
+    public List<Choice<string>> DeleteListChoices { get; } = DeleteDates.ListChoices.Select(c => new Choice<string>(c.Value, c.Label)).ToList();
+    public List<Choice<string>> DeleteReaderChoices { get; } = DeleteDates.ReaderChoices.Select(c => new Choice<string>(c.Value, c.Label)).ToList();
     [ObservableProperty] private string _rowLimitNote = "";
 
     private void LoadRowActions(RowActionsSettings r)
