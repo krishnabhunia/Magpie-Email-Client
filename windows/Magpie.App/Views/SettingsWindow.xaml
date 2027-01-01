@@ -534,6 +534,28 @@
                         </Border>
 
                         <!-- Right-click menu (design SM5): "Send with Magpie" in File Explorer -->
+                        <!-- Design DF1 (queue 54): emails dropped on folders, files dropped on the window -->
+                        <TextBlock Text="DRAGGING AND DROPPING" Style="{StaticResource Text.SectionCaps}" Margin="0,26,0,10" />
+                        <Border x:Name="RowDragDrop" Style="{StaticResource Card}" Padding="22,6">
+                            <StackPanel>
+                                <Border x:Name="RowDropOnFolder" Style="{StaticResource FeatureRow}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding DropOnFolderName}" FontWeight="Medium" FontSize="13.5" />
+                                        <ComboBox x:Name="DropOnFolderBox" HorizontalAlignment="Left" Width="420" Margin="0,6,0,4" ItemsSource="{Binding DropOnFolderChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding DropOnFolder, Mode=TwoWay}" AutomationProperties.Name="Dropping an email on a folder" />
+                                        <TextBlock Text="{Binding DropOnFolderHelp}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="RowDropFiles" Style="{StaticResource FeatureRow}" BorderThickness="0">
+                                    <CheckBox x:Name="DropFilesSwitch" Style="{StaticResource Toggle}" IsChecked="{Binding DropFilesOnWindow, Mode=TwoWay}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DropFilesName}" FontWeight="Medium" FontSize="13.5" />
+                                            <TextBlock Text="{Binding DropFilesHelp}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                            </StackPanel>
+                        </Border>
                         <TextBlock Text="RIGHT-CLICK MENU" Style="{StaticResource Text.SectionCaps}" Margin="0,26,0,10" />
                         <Border x:Name="RowSendWith" Style="{StaticResource Card}" Padding="22,6">
                             <StackPanel>

@@ -7,6 +7,20 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 31.0.0 (1 Jan 2027)
+<!-- closes: #63 -->
+### New
+- **Drag emails onto a folder.** Drag one email from the list — or tick several and drag any of them — onto a folder or label in the sidebar, and they move there. A small label follows the pointer and says what the drop will do ("Move 2 conversations to Receipts"), the folder gets a blue outline, and every drop waits a few seconds on the bar with **Undo**, like the Move button does.
+- **Archive, Trash, Spam and Inbox do their own action.** A drop on **Archive** archives, on **Trash** deletes to Trash (it asks first above the number you set), on **Spam** marks as spam, and on **Inbox** moves back to the Inbox — from the Spam list that is **Not spam**. The rows at the top of the sidebar take emails of several accounts at once.
+- **Gmail: add a label and keep the email where it is.** Hold **Ctrl** while you drop on a Gmail label: the emails get the label and stay in the list. The pointer's label tells you about Ctrl when it applies. The same is in every **Move** menu of a Gmail account as **Add label only**.
+- **Rows that cannot take emails say so.** Sent, Drafts, Starred, tags, saved views, Calendar and the others show "Emails can't be dropped here"; a folder of another account says so too. A closed account or label group opens when you rest on it, and the sidebar scrolls when you reach its top or bottom. **Esc** cancels a drag.
+- **Drop files on Magpie to start an email.** Drag files or folders from File Explorer onto the main window: a strip says "Drop to start a new email with these files", and a new message opens with them attached. A folder goes the same way as **Send with Magpie**, so a big one is asked about first. It is always a new message, never a reply.
+- **Dragging an email out of Magpie still works,** in the same drag: drop on a sidebar folder to move, on the Desktop or a File Explorer folder to get the email file.
+- **Settings → General → Dragging and dropping:** what a drop on a folder does (move with Ctrl for a label · always move · ask each time · do nothing) and a switch for files dropped on the window. **Ctrl+K** has **Move to folder…** and **Dragging and dropping settings**.
+### Fixed
+- **An email moved out of Trash no longer goes back there.** When an auto-delete rule had put an email in Trash and you moved it to another folder with **Move** (or now a drop), the rule could find it overdue and delete it again. A move out of Trash now keeps it from that rule, as **Restore** always did.
+- **A file dropped on an open email is no longer treated as a link.** Dropping a file on the reading pane or on an email in its own window does nothing odd any more; on the main window it starts a new message (see above).
+
 ## 30.0.0 (1 Jan 2027)
 <!-- closes: #79 -->
 ### New
