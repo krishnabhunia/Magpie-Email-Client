@@ -114,6 +114,7 @@ internal static partial class Program
             await CheckNativeStageAsync("Editor", () => CheckEditorPageAsync(root));
             await CheckNativeStageAsync("Office preview", () => CheckOfficePreviewAsync(root));
             await CheckNativeStageAsync("Secure mail", () => CheckSecureMailAsync(root, engine));
+            await CheckNativeStageAsync("Chat try-out", () => CheckChatTryoutAsync(root));
             if (nativeFailures.Count > 0)
             {
                 owner.Close();
@@ -128,6 +129,8 @@ internal static partial class Program
             CheckComposeGroups(owner, vm, engine);
             CheckAddAccountSignIn(owner, engine);
             await CheckGroupsReorderSaveAsync(owner, vm, engine, root, inbox);
+            CheckFeeds(owner, vm, engine);
+            await CheckDragFoldersAsync(vm, engine, inbox);
             owner.Close();
             Console.WriteLine("PRODUCTIVITY_SMOKE_PASSED assertions=" + _assertions);
             return 0;
@@ -174,6 +177,9 @@ internal static partial class Program
             CheckAutoDeletedRow(window!);
             CheckEmailWindowLook(window!);
             CheckInfoEntryPoints(window!);
+            CheckFeedsLook(window!);
+            CheckQuickMenu(window!);
+            CheckDragFoldersLook(window!);
         }
         finally
         {

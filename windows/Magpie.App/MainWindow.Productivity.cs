@@ -1,3 +1,4 @@
+using Magpie.Core.Feeds;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -6,6 +7,7 @@ using Magpie.App.Services;
 using Magpie.App.ViewModels;
 using Magpie.App.Views;
 using Magpie.Core.Ai;
+using Magpie.Core.Chat;
 using Magpie.Core.Mail;
 using Magpie.Core.Models;
 using Magpie.Core.Settings;
@@ -29,7 +31,8 @@ public partial class MainWindow
     private void OpenCommands()
     {
         var engine = AppServices.Engine;
-        bool MailSelected() => !_vm.IsCalendarView && _vm.Reader.HasThread && _vm.Selected?.LocalDraftId == null && _vm.SelectedCount == 0;
+        // Design RS1: never in a feed view, nor while a feed item is the open thing.
+        bool MailSelected() => !_vm.IsCalendarView && !_vm.IsFeedView && _vm.FeedSelected == null && _vm.Reader.HasThread && _vm.Selected?.LocalDraftId == null && _vm.SelectedCount == 0;
         bool CanCompose() => engine.Accounts.Any(a => a.Enabled);
         const string selectedReason = "Open a conversation in Mail and clear any bulk selection first.";
         var commands = new List<WorkspaceCommand>();
@@ -43,6 +46,20 @@ public partial class MainWindow
                 ? (saved.InboxOnly ? "Local inbox view: " : "Saved local search: ") + saved.Query
                 : item.AccountId is { } account ? engine.AccountById(account)?.Email + " · " + item.Path : "Open " + item.Label;
             Add("Go to " + item.Label, detail ?? "", "", "navigate folder inbox view " + item.Path, () => _vm.OpenWorkspaceView(item));
+        }
+        // Design RS1: feeds.
+        bool AnyFeed() => engine.Config.Feeds.List.Count > 0;
+        Add(FeedText.PaletteAdd, "A site or blog to read beside your mail: type its address and press Look.", "", "feed feeds rss atom news blog subscribe add site", () => FeedActions.AddFeed(_vm));
+        Add(FeedText.PaletteCheck, "Asks every feed for new items now (a feed is never asked more often than it allows).", "F5", "feed feeds rss atom refresh check update new items",
+            () => engine.Feeds.CheckNow(), AnyFeed, "Add a feed first.");
+        Add(FeedText.PaletteMarkAll, "Every item of every feed counts as read.", "", "feed feeds rss read all unread clear", () => engine.Feeds.MarkAllRead(null), AnyFeed, "Add a feed first.");
+        Add(FeedText.PaletteSettings, "Settings › Feeds: the sidebar section, how often feeds are checked, how long items are kept, pictures, and your feeds.", "",
+            "feed feeds rss atom settings opml list pictures keep check", FeedActions.OpenSettings);
+        foreach (var f in engine.Config.Feeds.List)
+        {
+            var feed = f;
+            Add(FeedText.PaletteGoTo(feed.Name), feed.Folder.Length > 0 ? feed.Folder + " · " + feed.Url : feed.Url, "", "navigate feed rss " + feed.Folder, () => OpenFeed(feed.Id),
+                () => engine.Config.Feeds.ShowInSidebar, "Switch on \"Show Feeds in the sidebar\" in Settings › Feeds first.");
         }
         // Designs SI1–SI3: add an account by signing in first.
         Add("Add account", "Sign in with Google or Microsoft, or add Yahoo, iCloud or any other mailbox.", "", "add account new mailbox sign in login gmail outlook google microsoft yahoo icloud imap",
@@ -111,7 +128,22 @@ public partial class MainWindow
         Add("Open calendar", "Switch to the calendar workspace.", "Ctrl+2", "navigate", () => _vm.IsCalendarView = true);
         Add("Return to mail", "Switch to the mail workspace.", "Ctrl+1", "navigate", () => _vm.IsCalendarView = false);
         Add("Check for new mail", "Sync accounts; opening cached mail stays local.", "F5", "refresh update sync", () => _vm.SyncAllCommand.Execute(null));
-        Add("Settings", "Open Magpie settings.", "", "preferences", () => SettingsWindow.Open(null));
+        Add("Settings", "Open Magpie settings.", QuickMenu.SettingsKey, "preferences", () => SettingsWindow.Open(null));
+        // Design DF1 (queue 54): the keyboard's way to what a drag does, and the setting.
+        Add(DropRules.MoveCommand, DropRules.MoveCommandDetail, "", "move folder label drag drop file away",
+            MoveFromPalette, () => !_vm.IsCalendarView && (_vm.SelectedCount > 0 || _vm.Reader.HasThread), DropRules.MoveCommandNeeds);
+        Add(DropRules.SettingsCommand, DropRules.SettingsCommandDetail, "", "drag drop folder files settings mouse", () => SettingsWindow.OpenAt("General", "RowDragDrop"));
+        // Design MA1 revision 2 (queue 68): the pages of the title bar's Menu are commands too.
+        foreach (var c in QuickMenu.Commands)
+        {
+            var id = c.Id;
+            var updates = UpdateHost.DataContext as UpdateService ?? AppServices.Updates;
+            if (id == QuickMenu.Update)
+                Add(c.Title, c.Detail, c.Key, c.Aliases, () => QuickMenuActions.Runner(id, updates), () => updates is { CanOpenVersionWindow: true }, QuickMenu.UpdateBusy);
+            else Add(c.Title, c.Detail, c.Key, c.Aliases, () => QuickMenuActions.Runner(id, updates));
+        }
+        // Design CH1 (queue 67): the try-out that comes before the chat pane.
+        Add(ChatTryout.PaletteTitle, ChatTryout.PaletteDetail, "", ChatTryout.PaletteAliases, () => ChatTryoutWindow.Open());
 
         var palette = new CommandPaletteWindow(this, commands);
         if (palette.ShowDialog() == true && palette.Picked is { Enabled: true } command)
@@ -134,4 +166,11 @@ public partial class MainWindow
     private bool IsMailEditing()
         => Keyboard.FocusedElement is TextBoxBase or PasswordBox || Web.IsKeyboardFocusWithin
             || Keyboard.FocusedElement is System.Windows.Controls.ComboBox { IsEditable: true };
+
+    /// <summary>Design DF1: Ctrl+K → Move to folder… — the Move menu of the ticked conversations, else of the open one.</summary>
+    private void MoveFromPalette()
+    {
+        if (_vm.SelectedCount > 0) _ = RunOnItemsAsync(_vm.CheckedItems, "move", ThreadList);
+        else if (_vm.Reader.HasThread) ShowMenu(ThreadList, ReaderActions.MoveMenu(_vm.Reader));
+    }
 }

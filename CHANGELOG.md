@@ -7,6 +7,76 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 31.0.0 (1 Jan 2027)
+<!-- closes: #63 -->
+### New
+- **Drag emails onto a folder.** Drag one email from the list — or tick several and drag any of them — onto a folder or label in the sidebar, and they move there. A small label follows the pointer and says what the drop will do ("Move 2 conversations to Receipts"), the folder gets a blue outline, and every drop waits a few seconds on the bar with **Undo**, like the Move button does.
+- **Archive, Trash, Spam and Inbox do their own action.** A drop on **Archive** archives, on **Trash** deletes to Trash (it asks first above the number you set), on **Spam** marks as spam, and on **Inbox** moves back to the Inbox — from the Spam list that is **Not spam**. The rows at the top of the sidebar take emails of several accounts at once.
+- **Gmail: add a label and keep the email where it is.** Hold **Ctrl** while you drop on a Gmail label: the emails get the label and stay in the list. The pointer's label tells you about Ctrl when it applies. The same is in every **Move** menu of a Gmail account as **Add label only**.
+- **Rows that cannot take emails say so.** Sent, Drafts, Starred, tags, saved views, Calendar and the others show "Emails can't be dropped here"; a folder of another account says so too. A closed account or label group opens when you rest on it, and the sidebar scrolls when you reach its top or bottom. **Esc** cancels a drag.
+- **Drop files on Magpie to start an email.** Drag files or folders from File Explorer onto the main window: a strip says "Drop to start a new email with these files", and a new message opens with them attached. A folder goes the same way as **Send with Magpie**, so a big one is asked about first. It is always a new message, never a reply.
+- **Dragging an email out of Magpie still works,** in the same drag: drop on a sidebar folder to move, on the Desktop or a File Explorer folder to get the email file.
+- **Settings → General → Dragging and dropping:** what a drop on a folder does (move with Ctrl for a label · always move · ask each time · do nothing) and a switch for files dropped on the window. **Ctrl+K** has **Move to folder…** and **Dragging and dropping settings**.
+### Fixed
+- **An email moved out of Trash no longer goes back there.** When an auto-delete rule had put an email in Trash and you moved it to another folder with **Move** (or now a drop), the rule could find it overdue and delete it again. A move out of Trash now keeps it from that rule, as **Restore** always did.
+- **A file dropped on an open email is no longer treated as a link.** Dropping a file on the reading pane or on an email in its own window does nothing odd any more; on the main window it starts a new message (see above).
+
+## 30.0.0 (1 Jan 2027)
+<!-- closes: #79 -->
+### New
+- **A Menu button in the title bar.** Just left of the Settings gear there is a new button with three lines. One click opens a short list, a second click opens the page: **Rules**, **Templates**, **Signatures & replies**, **Update or downgrade…** and **Settings**. The four pages stay inside Settings; only the way to them is shorter.
+- **With the keyboard:** **Alt+M** opens the list, then one letter picks a line: **R** Rules, **T** Templates, **S** Signatures & replies, **U** Update or downgrade. Each line shows its letter. **Ctrl+,** opens Settings, also while the list is open. The keys work in the main window.
+- **A right-click on the Settings gear** shows the same list.
+- **Update or downgrade… is always there.** The green button in the title bar still shows only while a newer version is out; the line in the list is the way to the version window at any time, also to go back to an older version. While a newer version is out the line carries a green **New** tag. While Magpie is checking for, downloading or installing a version the line is greyed out and says so.
+- **Ctrl+K has four new commands:** Rules, Templates, Signatures and replies, Update or downgrade.
+- **Settings → Keyboard shortcuts** lists the new keys.
+- Not on the Mac: its menu bar already has Settings… and Check for Updates…, and its Settings has no Rules, Templates or Signatures pages yet.
+### Fixed
+- **Chat try-out: a page title with a number in another script no longer stops the window.** A title such as "Chat (٣)" made Magpie show its error window instead of the title. Magpie now reads only the digits 0 to 9 as the number of unread chats; any other title is shown as it is, with "none" for the number.
+
+## 29.1.0 (1 Jan 2027)
+### Changed
+- **Ctrl+K has a new line, Chat try-out.** It opens a window that shows Teams or Google Chat inside Magpie, so you can see whether the site lets you sign in there. This is the try that comes before the chat pane next to mail (queue 67): the pane itself is not built. Choose **Teams (work or school account)**, **Teams (personal account)** or **Google Chat**, press **Open** and sign in on the site's own page. If a site refuses the sign-in, that is the answer for that site.
+- **What the window shows you:** the site's name, the page's title, and the number of unread chats it reads from that title (the first number in brackets); a box for a colleague's email address with **Start a chat**, which asks Teams for a chat with that person; and a tick box that shows the site as narrow as the pane would be, 330 wide.
+- **Copy the notes** copies what the window noted, so you can send it with what you saw: the names of the sites, the page titles, and what a page asked for. A new window opens in the same window; the microphone, the camera, alerts, a download and another app are refused. The notes never hold more of a web address than the site's name, and nothing from inside a page. A page title can name a chat or a person, so read the notes before you send them.
+- **Apart from your mail and your browser.** The try-out keeps its sign-in in a folder of its own on this PC, so you can close the window, open it again and see whether you are still signed in. **Sign out of chat and clear what it stored** removes it. Magpie does not read, store or send your chat messages, puts nothing into the chat page and saves no password for it. Only pages over https open in the window.
+- Not on the Mac.
+
+## 29.0.0 (1 Jan 2027)
+<!-- closes: #75 -->
+### New
+- **Feeds: read sites and blogs beside your mail.** A new **FEEDS** section in the sidebar, under your accounts, lists the feeds you add (RSS, Atom and JSON feeds). Each feed has a coloured letter and the number of its unread items; feeds can sit in folders, and the section folds like the others. It appears with your first feed: add that one from Settings → Feeds or with Ctrl+K → Add a feed… (Windows).
+- **Add a feed by typing the site's address.** Press **+** beside FEEDS, type the address of a site or of a feed and press **Look**: Magpie lists the feeds the page offers with the newest title of each, so you pick the right one. For each feed you choose its name, its folder, how often it is checked (15 minutes to once a day), how long its items are kept (7, 30 or 90 days, or always), whether its pictures show, and whether Magpie tells you about new items. That alert (off for a new feed) shows while Magpie's window is not in front and the Feeds section is shown; a click opens the feed.
+- **A feed's items read like emails.** Click a feed, or a folder of feeds, and its items are in the list: the title, the feed and its section, and the first words; unread items are bold with a blue dot. The reading pane shows the text the feed sends with five buttons: **Open in browser**, **Share by email**, **Pin**, **Mark unread** and **Remove**. Every link opens in your browser. A long list starts with its newest 500 items; **Show older items** under it brings the next ones. The search box searches the open feed, and its Pinned and Attachments buttons work there too.
+- **What you can do with an item:** pin it (pinned items also show under **Pinned**, above the pinned emails, and are never cleaned up), mark it read or unread, open the article in your browser (B, or double-click), share it by email (F: a new message with the title as the subject and the link and first lines as the text), copy its link, or remove it. A removed item does not come back at the next check; **Undo** is offered for a short while. Tick several items for a bar with Mark read · Mark unread · Pin · Open in browser · Remove. J and K step through the items, and the search box looks through feed items while a feed is open.
+- **Right-click a feed, a folder of feeds, the FEEDS heading or an item** for its own menu: check now, mark all as read, rename, move to a folder, edit, copy the feed's address, remove; add a feed or a folder; bring in or save the list of feeds.
+- **Polite to the sites, and private.** Feeds are checked while Magpie is open, each at its own pace, and F5 checks mail and feeds. Magpie asks a site only whether anything is new, never checks faster than a feed asks for, and after five failed checks in a row marks the feed in amber and tries once a day until it works again. No cookies are kept, no scripts run, and nothing about you or your mail is sent. Pictures follow your choice for emails unless you choose otherwise for feeds or for one feed.
+- **Settings → Feeds:** show or hide the section, how often new feeds are checked, how long items are kept, pictures in feed items, and your feeds with Edit, Remove and drag to reorder. **Bring in a list of feeds…** and **Save the list of feeds…** read and write the OPML file other feed readers use.
+- **Not in this first version:** reading the whole article inside Magpie (the full article opens in your browser), AI on feed items, rules for feeds, feeds that need a sign-in, a window of its own for a feed item, a count on the taskbar icon, and the Mac.
+
+## 28.1.0 (31 Dec 2026)
+<!-- closes: #55 -->
+### Changed
+- **Deletion dates is a normal setting now.** Magpie can show in ten ways when an auto-deleted email will go: three when you point at an email, four on its row in the list, three in the reading pane. They were added in 5.0.0 so that each could be tried. All ten stay, in **Settings → Appearance → Deletion dates** (Windows).
+- **Each choice is called by what it shows.** The codes in front of the names are gone: "H1 · A line in the date's tooltip" is now **A line in the date's tooltip**, "L1 · Countdown pill, coloured by how soon" is **Countdown pill, coloured by how soon**, and so on. The line of help no longer asks you to try each one.
+- **Nothing you chose changes.** The look you picked for each of the three places is kept. If you never picked one, you keep what you see today: a line in the date's tooltip, the countdown pill on the row and the banner in the reading pane.
+- The Mac does not show deletion dates yet.
+
+## 28.0.0 (26 Dec 2026)
+### New
+- **A new look, first part: the colours ("Clear desk").** Magpie's teal and cream give way to one indigo on a soft grey desk. The list and the open email are white panes on it; the title bar has the desk's grey, and the sidebar and the status bar are one shade away from it. The dark theme gets the same family: blue-grey panes on a darker desk, with a lighter indigo for links.
+- **The title bar is light in the light theme.** It has the desk's colour where the black bar was, and stays dark in the dark theme. The bar of the compose window follows it. The bar with the actions for ticked emails and the Undo strip stay dark in both themes, so they stand out from the list above them.
+- **AI has its own violet.** Buttons, labels and cards that use AI were a purple close to the new indigo; they are now violet, so mail actions and AI still look different at a glance.
+- **Every part of Magpie has the new colours:** an open email (links, the Details card, initials), the compose editor, the signature editor, the Office file preview and the start-up screen. The colours inside an email itself are not touched.
+- **Easier to read.** Magpie's own text colours stand out more from their background, in light and in dark: the main text has a contrast of at least 7 to 1 and its other text colours at least 4.5 to 1. The faintest grey, used for dates and counts, stands out more than it did (darker in light, lighter in dark), and so does the count of a folder with nothing new. The red button, a link under the pointer and the headings of the AI cards each have a colour of their own that can be read in the dark theme. This does not cover the greyed-out words of a button or choice that is switched off, the colours you chose yourself, the coloured icons and the numbers and words shown in their colours, or a link shown in a company's own colour.
+- **Not changed in this step:** the colours you gave your accounts, tags and calendars, the coloured icons and the sender initials in the list, the fonts, sizes and spacing, and where things are. The next steps of the new look bring the new fonts and sizes, the floating panes, the search box in the title bar and the motion.
+- **Mac:** the same colours. In the dark appearance the words of the **Update to…** button are dark on its light green, and **Undo** and **Send now** on the "Sending…" bar have a colour that can be read on it.
+### Fixed
+- **Dark theme: the unread number on a folder icon can be read** when the sidebar is folded to icons. It was white on a pale badge.
+- **Dark theme: a signature inside a quoted email can be read** while you write a reply or a forward. It was light grey on the white quote.
+- **Dark theme: links in the Message security window** have the link colour of an open email. They were a dark blue on the dark page.
+- **Dark theme: the "Bcc" mark** in the list of emails with one person, and the words on the Update button while an update downloads, are easier to read.
+
 ## 27.1.0 (25 Dec 2026)
 <!-- closes: #130 -->
 ### Changed

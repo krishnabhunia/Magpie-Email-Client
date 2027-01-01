@@ -32,6 +32,8 @@ public partial class SettingsViewModel
         DragReorder.Style = c.Reorder;
         LoadSaveEmails(c);
         LoadAddAccount(c);   // design OP4
+        LoadFeeds(c);   // design RS1
+        LoadDragDrop(c);   // design DF1
     }
 
     partial void SaveMoreOptions(AppSettings c)
@@ -39,10 +41,17 @@ public partial class SettingsViewModel
         c.Reorder = ReorderStyle;
         SaveEmailsTo(c);
         AddAccountTo(c);   // design OP4
+        FeedsTo(c);   // design RS1
+        DragDropTo(c);   // design DF1
     }
 
     partial void LoadSaveEmails(AppSettings c);
     partial void SaveEmailsTo(AppSettings c);
     partial void LoadAddAccount(AppSettings c);
     partial void AddAccountTo(AppSettings c);
+    partial void LoadFeeds(AppSettings c);
+    partial void FeedsTo(AppSettings c);
+    partial void DetachFeeds();
+    partial void LoadDragDrop(AppSettings c);
+    partial void DragDropTo(AppSettings c);
 }

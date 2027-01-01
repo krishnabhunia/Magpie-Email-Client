@@ -278,7 +278,7 @@ internal sealed class LoopbackListener : IDisposable
 
     private static async Task Respond(NetworkStream s, int code, string body)
     {
-        var html = $"<!doctype html><html><head><meta charset=utf-8><title>Magpie</title></head><body style=\"font-family:Segoe UI,sans-serif;text-align:center;padding-top:80px;color:#14181C\">{body}</body></html>";
+        var html = $"<!doctype html><html><head><meta charset=utf-8><title>Magpie</title></head><body style=\"font-family:Segoe UI,sans-serif;text-align:center;padding-top:80px;color:#1B1F27\">{body}</body></html>";
         var bytes = Encoding.UTF8.GetBytes(html);
         var head = $"HTTP/1.1 {code} {(code == 200 ? "OK" : "Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {bytes.Length}\r\nConnection: close\r\n\r\n";
         await s.WriteAsync(Encoding.ASCII.GetBytes(head));

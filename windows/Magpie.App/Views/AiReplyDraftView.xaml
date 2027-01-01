@@ -24,8 +24,8 @@
                 </Button>
                 <TextBlock DockPanel.Dock="Right" Text="Choices here apply to this draft only" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="0,0,10,0" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai}" StrokeThickness="1.1" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" />
-                    <TextBlock Text="{Binding PanelTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai}" svc:Typography.Role="settingsSection" />
+                    <Path Data="{StaticResource Geo.Sparkle}" Stroke="{DynamicResource Brush.Ai.Text}" StrokeThickness="1.1" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding PanelTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Ai.Text}" svc:Typography.Role="settingsSection" />
                     <ProgressBar IsIndeterminate="True" Width="60" Height="3" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding ReplyDraftBusy, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </DockPanel>
