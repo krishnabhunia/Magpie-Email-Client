@@ -110,8 +110,11 @@ public partial class MainWindow
             () => _vm.MoveSelection(-1), () => !_vm.IsCalendarView && _vm.Threads.Count > 0, "Open a mail list first.");
         Add("Open calendar", "Switch to the calendar workspace.", "Ctrl+2", "navigate", () => _vm.IsCalendarView = true);
         Add("Return to mail", "Switch to the mail workspace.", "Ctrl+1", "navigate", () => _vm.IsCalendarView = false);
+        // Design MA1: the four lines of the title-bar Menu. They stand above "Check for new mail", whose other words
+        // include "update": the list has no ranking, so the first match in this order is the one Enter runs.
+        commands.AddRange(QuickMenuActions.Commands(QuickMenuUpdates));
         Add("Check for new mail", "Sync accounts; opening cached mail stays local.", "F5", "refresh update sync", () => _vm.SyncAllCommand.Execute(null));
-        Add("Settings", "Open Magpie settings.", "", "preferences", () => SettingsWindow.Open(null));
+        Add("Settings", "Open Magpie settings.", QuickMenu.SettingsKey, "preferences", () => SettingsWindow.Open(null));
 
         var palette = new CommandPaletteWindow(this, commands);
         if (palette.ShowDialog() == true && palette.Picked is { Enabled: true } command)

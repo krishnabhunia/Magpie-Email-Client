@@ -17,7 +17,15 @@ public partial class SettingsWindow : Window
         if (AppServices.Updates?.IsProfileFrozen == true) return;
         if (_open != null)
         {
-            if (page != null) _open._vm.GoTo(page);
+            if (page != null)
+            {
+                var before = _open._vm.Page;
+                _open._vm.GoTo(page);
+                // Every page shares one scroll position: another page starts at its top (design MA1).
+                if (_open._vm.Page != before) _open.PagesScroll.ScrollToHome();
+            }
+            // Design MA1: an open Settings window comes to the front on the page asked for, also from the taskbar.
+            if (_open.WindowState == WindowState.Minimized) _open.WindowState = WindowState.Normal;
             _open.Activate();
             return;
         }
@@ -250,8 +258,10 @@ public partial class SettingsWindow : Window
             ("Ctrl+Shift+Enter", "Send now (a message waiting to be sent)"), ("Ctrl+Z", "Undo send (the newest one)"),
             ("Ctrl+Shift+←  /  →", "Sidebar narrower / wider (narrowest = icon rail)"), ("Ctrl+Shift+B", "Show / hide the sidebar"),
             ("Click a sender's initials", "Tick a conversation for a bulk action"),
-        };
-        for (int i = 0; i < keys.Length; i++)
+        }.ToList();
+        // Design MA1: the keys of the title-bar Menu, from the same list as the Menu itself. Before the last row, which is not a key.
+        keys.InsertRange(keys.Count - 1, Magpie.Core.Settings.QuickMenu.Shortcuts);
+        for (int i = 0; i < keys.Count; i++)
         {
             KeysGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var k = new TextBlock { Text = keys[i].key, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) };

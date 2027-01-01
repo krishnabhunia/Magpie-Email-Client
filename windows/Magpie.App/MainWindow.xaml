@@ -123,7 +123,14 @@
                     <!-- Design B2: mail / calendar -->
                     <Button Style="{StaticResource Button.TitleBar}" Content="&#xE787;" Command="{Binding ToggleCalendarCommand}" ToolTip="Calendar / mail (Ctrl+2 / Ctrl+1)" AutomationProperties.Name="Calendar" />
                     <Button Style="{StaticResource Button.TitleBar}" Content="&#xE72C;" Command="{Binding SyncAllCommand}" ToolTip="Check for new mail (F5)" />
-                    <Button Style="{StaticResource Button.TitleBar}" Content="&#xE713;" Click="OnSettings" ToolTip="Settings" />
+                    <!-- Design MA1 (revision 2, option A): one Menu button just left of the gear. A right-click on the gear shows the
+                         same list. The words, the keys and the tooltips come from Core's QuickMenu (set in MainWindow.QuickMenu.cs). -->
+                    <Button x:Name="MenuButton" Style="{StaticResource Button.TitleBar}" Content="&#xE700;" Click="OnMenuButton" />
+                    <Button x:Name="SettingsButton" Style="{StaticResource Button.TitleBar}" Content="&#xE713;" Click="OnSettings">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="QuickMenuList" MinWidth="280" Opened="OnQuickMenuOpened" Closed="OnQuickMenuClosed" />
+                        </Button.ContextMenu>
+                    </Button>
                     <!-- The separate What's New button became the Info window's What's new tab → Full release notes (one ⓘ, Krishna 9 Nov 2026). -->
                     <!-- Only a newer GitHub release shows this action; Settings keeps manual update checking available. -->
                     <Grid x:Name="UpdateHost" Margin="6,0,8,0" VerticalAlignment="Center">

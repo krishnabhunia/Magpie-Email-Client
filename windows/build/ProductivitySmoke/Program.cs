@@ -75,6 +75,7 @@ internal static partial class Program
                 await CheckDeliveryReceiptOptionsAsync(engine, theme);
                 CheckScheduleClarity(theme);
                 CheckPalette(owner, output, theme);
+                CheckQuickMenuOnScreen(owner, output, theme);
                 CheckSavedView(owner, engine, output, theme);
                 CheckVersionManager(owner, output, theme);
                 CheckInfoWindow(owner, output, theme);
@@ -174,6 +175,7 @@ internal static partial class Program
             CheckAutoDeletedRow(window!);
             CheckEmailWindowLook(window!);
             CheckInfoEntryPoints(window!);
+            CheckQuickMenu(window!);
         }
         finally
         {

@@ -45,6 +45,7 @@ public partial class MainWindow : Window, IReaderHost
         };
         RestorePlacement();
         StateChanged += (_, _) => MaxRestoreButton.Content = WindowState == WindowState.Maximized ? "" : "";
+        InitQuickMenu();
         PreviewKeyDown += OnPreviewKeyDown;
         // Status bar: no once-a-second refresh while Magpie sits in the tray or minimised.
         IsVisibleChanged += (_, _) => _vm.StatusBar.SetWindowVisible(IsVisible && WindowState != WindowState.Minimized);
@@ -645,6 +646,8 @@ public partial class MainWindow : Window, IReaderHost
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Design MA1: Alt+M, Ctrl+, and the letters of the open Menu list come before every other key.
+        if (HandleQuickMenuKey(e)) return;
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { OpenCommands(); e.Handled = true; return; }
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;

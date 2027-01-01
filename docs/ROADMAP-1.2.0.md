@@ -58,7 +58,7 @@ Ship as one release **1.2.0** or as 1.2.0 / 1.2.1 / … — releasing is automat
 | 53 | Open an email in its own window: double-click, Enter, right-click → Open in new window, a New window toolbar button; the full toolbar and banners, Previous / Next, one window per email, size and place remembered | OW1 · [canvas](https://claude.ai/artifact/Ak2EzF73BzXtF37dQwzuAD) | Queued 7 Oct 2026 as "reader only" · asked again 23 Nov 2026 ("when I double click on an email it doesn't open in a new window") + designs A (full window) / B (simple window) / C (tabs) shown 23 Nov 2026 · "build under Q53" — **A** (the recommended one) · Built in 21.0.0 (Windows; no Mac window yet) — checked by build, static checks and the CI smoke test only, not yet seen by eye | [#62](https://github.com/krishnabhunia/Magpie-email-client/issues/62) |
 | 66 | RSS feeds in the sidebar: subscribe to feeds; items read like emails | RS1 · [canvas](https://claude.ai/artifact/S3ALzzMfQtJVcFybvNFh7w) (26 Dec 2026: options A–C, what a feed item can do, the rules for checking and keeping, the connections table) | Design shown 26 Dec 2026 — waiting for one pick: where feeds live (A a Feeds section in the sidebar, recommended · B its own page · C one Feeds line with chips). First build leaves out, each to be queued if wanted: the whole article inside Magpie, AI on feed items, rules for feeds, feeds behind a sign-in, the Mac. Nothing built | [#75](https://github.com/krishnabhunia/Magpie-email-client/issues/75) |
 | 67 | Chat (Google Chat / Teams) pane next to mail | CH1 · [canvas](https://claude.ai/artifact/Wh8w5UdsxwuueVaYfoAGUH) (26 Dec 2026: options A–C, what each service allows, how the pane behaves, the connections table) | Design shown 26 Dec 2026 — waiting for two answers: which way (A the chat site in a pane, recommended · B Magpie's own chat pane · C ways out only) and which chat with what kind of account (personal, or work / school). **Doubts:** option A stands or falls with whether Google Chat and Teams allow sign-in inside Magpie's web part — to be tried on Windows before anything is built; option B works only with work or school accounts on both services (written from memory of their rules, not re-checked). Nothing built | [#76](https://github.com/krishnabhunia/Magpie-email-client/issues/76) |
-| 68 | Rules, Templates, Signatures and Updates straight from the title bar | MA1 · [first canvas](https://claude.ai/artifact/72jbZUV3EfG8mJ7TCWPPDQ) (7 Oct 2026) · [revision 2](https://claude.ai/artifact/3kGakaQJyS2tzgaHzvJRSa) (26 Dec 2026: options A–D, keys K1 / K2, the connections table) | Revision 2 shown 26 Dec 2026 — waiting for two picks: where the way in sits (A one Menu button, recommended · B three buttons · C menu bar · D nothing new in the bar) and the keys (K1 Alt+M then a letter, recommended · K2 Ctrl+Shift letters). Nothing built | [#79](https://github.com/krishnabhunia/Magpie-email-client/issues/79) |
+| 68 | Rules, Templates, Signatures and Updates straight from the title bar | MA1 · [first canvas](https://claude.ai/artifact/72jbZUV3EfG8mJ7TCWPPDQ) (7 Oct 2026) · [revision 2](https://claude.ai/artifact/3kGakaQJyS2tzgaHzvJRSa) (26 Dec 2026: options A–D, keys K1 / K2, the connections table) | Revision 2 shown 26 Dec 2026 (where the way in sits: A one Menu button · B three buttons · C menu bar · D nothing new in the bar; the keys: K1 Alt+M then a letter · K2 Ctrl+Shift letters) + approved 26 Dec 2026 ("Approve Quick menu") — **A + K1** · **Built in 28.0.0** (Windows; the Mac has its menu bar) — not yet seen or tried on a Windows PC | [#79](https://github.com/krishnabhunia/Magpie-email-client/issues/79) |
 | 68 (plan) | Desktop workspace plan of 7 Oct 2026, phases B and C: commands, quick actions, priority, tasks, privacy. The issue's title says Q68 too; the number was given twice on 7 Oct 2026 and is left as it is | The plan itself is not in the repository; `PRODUCTIVITY-WORKSPACE.md` covers only what #70 built | Checked against `main` on 26 Dec 2026 (table below the queue): 4 of its 11 parts are there, 5 partly, 2 not. Every part that is left needs its own design first | [#77](https://github.com/krishnabhunia/Magpie-email-client/issues/77) |
 | 70 | Superhuman-inspired local productivity workspace | [Workspace design](PRODUCTIVITY-WORKSPACE.md) | Approved 8 Oct 2026 · Implemented in feature PR with automated Windows checks; device smoke test pending | [#83](https://github.com/krishnabhunia/Magpie-email-client/issues/83) |
 | 71 | Sign in once on a new PC and every account comes along, added at the same time (like Spark desktop) | SY1 (HTML, below) | Approved 30 Oct 2026 — **A** (hidden "Magpie Sync" folder in the home mailbox) + **SA1** (sign-in apps built into each release) · Built (12.0.0, Windows) — not yet tried on Windows; Mac / Android later | [#85](https://github.com/krishnabhunia/Magpie-email-client/issues/85) |
@@ -130,6 +130,48 @@ same thing again in his own words (*"a page where I can first directly login ema
 Read in `common/src/Magpie.Core/Auth/SignInFirst.cs`, `OAuth.cs`, `windows/Magpie.App/ViewModels/AddAccountSignIn.cs`,
 `StatusBarViewModel.cs`, `SettingsViewModel.cs` and `MainWindow.xaml`. The windows themselves were not seen (cloud
 session, no Windows).
+
+## #68 MA1 revision 2 — The Menu button of the title bar (shown and approved 26 Dec 2026: **A + K1**)
+
+Krishna, 7 Oct 2026: Rules, Updates, Templates and Signatures are hard to reach, he wants them from the title bar (first canvas, never picked). 26 Dec 2026: *"Lets take first 10 issues and resolve one - by - one in separate PRs"* → #79 was one of them → revision 2 shown on a canvas with the connections table → *"Approve Quick menu"*.
+Nothing moves out of Settings: the button is a shorter way to four places that stay where they are.
+
+| Choice | Shown | Approved |
+|---|---|---|
+| 1 · Where the way in sits | A one Menu button beside the gear · B three buttons in the bar · C a menu bar under the title bar · D nothing new in the bar (Ctrl+K and keys only) | **A** — one button, one list |
+| 2 · The keys | K1 Alt+M, then one letter · K2 a Ctrl+Shift key for each | **K1** |
+
+| # | Behaviour | Where |
+|---|---|---|
+| 1 | A **Menu** button (three lines) in the main window's title bar, just left of the Settings gear; tooltip "Menu (Alt+M)". The gear keeps its click; its tooltip now reads "Settings (Ctrl+,). Right-click: the same list as Menu", and it has a name for screen readers | `MainWindow.xaml` `MenuButton` / `SettingsButton`, `QuickMenu.ButtonTip` / `GearTip`, `MainWindow.InitQuickMenu` |
+| 2 | A click opens the list under the button, its right edge on the button's right edge, in Magpie's own menu style; the button keeps its pointed-at look while the list is open | `MainWindow.OpenQuickMenu` / `PlaceQuickMenu`, `QuickMenuList` |
+| 3 | Five lines with the icons of their Settings pages and their key at the end: **Rules** R · **Templates** T · **Signatures & replies** S · rule · **Update or downgrade…** U · rule · **Settings** Ctrl+, | `QuickMenu.Lines`, `QuickMenuActions.Fill` |
+| 4 | Rules, Templates and Signatures & replies open Settings on that page; Update or downgrade… opens the Update or downgrade window (the command of the button in Settings → Updates); Settings opens Settings as the gear does | `QuickMenuActions.Run`, `SettingsOpener` / `UpdateWindowOpener` |
+| 5 | The word **New** (green on light green, no outline) stands after Update or downgrade… exactly while the title bar shows "Update to vx.y.z"; a screen reader hears "Update or downgrade…, New" | `QuickMenu.ShowsNew` / `Spoken`, `QuickMenuActions.StateOf`, `UpdateService.IsUpdateVisible` |
+| 6 | The update line is off while Magpie checks for a version or downloads one (as the button in Settings → Updates is), and says why when pointed at. The four Settings lines are always on | `QuickMenu.Enabled` / `OffReason` |
+| 7 | Keys, main window only: **Alt+M** opens the list (the Menu button takes the keyboard first, so the next letter does not go into an open email); then **R / T / S / U** picks a line, with or without Alt still held; **Ctrl+,** opens Settings. AltGr (Ctrl+Alt) opens nothing. While the list is open no key reaches the mail keys underneath, where R, S and U mean Reply, Snooze and Mark as unread | `QuickMenu.KeyPressed` (the whole rule, tested), `MainWindow.HandleQuickMenuKey` (first line of `OnPreviewKeyDown`), `QuickMenuActions.Press` |
+| 8 | A right-click on the gear shows the same list at the pointer | `SettingsButton.ContextMenu` = `QuickMenuList`, filled on `ContextMenuOpening` |
+| 9 | Ctrl+K: four new commands — Rules, Templates, Signatures and replies, Update or downgrade — with "Alt+M, then R" … as their key; the Settings command now shows Ctrl+, | `QuickMenu.Commands`, `QuickMenuActions.Commands`, `MainWindow.OpenCommands` |
+| 10 | Settings → Keyboard shortcuts lists the six new keys | `QuickMenu.Shortcuts`, `SettingsWindow.FillKeys` |
+| 11 | Settings that is already open comes to the front on the page asked for, at the top of that page, also when it was minimised. While an update is being installed Settings stays shut, as before | `SettingsWindow.Open` |
+| 12 | No new setting, and nothing is stored | — |
+
+Three things differ from the drawing: the open button has the pointed-at look of the title-bar buttons, not an accent ring (the ring was drawn in the colours of PR #202, which is not merged); the button's icon comes from the icon font the other title-bar buttons use; and the list is as wide as its words (at least 280), not a fixed 336.
+
+Connections (CN1):
+
+| Place | Reached? | How |
+|---|---|---|
+| New message, Reply, Reply all, Forward, drafts | No | An email you are writing has its own ways in (Templates and the signature in its toolbar); the button and the keys are the main window's |
+| The email window | No | It has the plain Windows title bar and no Ctrl+K; the new keys work in the main window only |
+| Right-click | Yes | On the Settings gear: the same list |
+| The bar of ticked emails | No | Nothing here acts on emails |
+| Ctrl+K | Yes | Four new commands (Settings was there already). The VP1 table above says Ctrl+K has no update command: true for 27.1.0, no longer for 28.0.0 |
+| Settings | Yes | Each line opens its page; Keyboard shortcuts lists the keys. No new setting |
+| Mac | No | The Mac has its menu bar, and no Rules, Templates or Signatures pages yet |
+
+Tests: `common/tests/Magpie.Core.Tests/Release2800Tests.cs` (the lines, the letters, every key press, New, the off line, the commands, the key rows); the Windows smoke test checks the two buttons, the gear's list, the five lines against the Settings window's own page names and icons, and opens the list in light and dark (`windows/build/ProductivitySmoke/QuickMenuSmoke.cs`).
+Not verified: nobody has seen or tried this on a Windows PC (cloud session, no screen). To try there: the look of the three-line icon; where the list lands with the main window maximised and on a second screen; Alt+M, then a letter with the cursor in the list of emails, in the search box and inside an open email (whether a key reaches the main window from inside an email is the same doubt as for Ctrl+K today); Alt+M, R held down; Ctrl+, on a keyboard where the comma is typed with AltGr.
 
 ## #90 VP1 revision 2 — "On this PC" and the confirm screen (shown and approved 25 Dec 2026: **A + A**)
 

@@ -7,6 +7,16 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 28.0.0 (26 Dec 2026)
+<!-- closes: #79 -->
+### New
+- **A Menu button in the title bar.** Just left of the Settings gear, the new **Menu** button opens a short list: **Rules**, **Templates**, **Signatures & replies**, **Update or downgrade…** and **Settings**. A line opens that page of Settings straight away; Update or downgrade… opens the same list of versions as the button in Settings → Updates. Nothing has moved: all of it is still in Settings, and the gear still opens Settings (Windows).
+- **The list tells you when a newer version is out.** The word **New** stands beside Update or downgrade… for as long as the **Update to v…** button shows in the title bar. While Magpie is checking for a version or downloading one, that line is off; point at it to read why.
+- **Keys.** **Alt+M** opens the list, and one letter then picks a line: **R** Rules, **T** Templates, **S** Signatures & replies, **U** Update or downgrade. **Ctrl+,** opens Settings. Each line shows its key, the tooltips of the two buttons name theirs, and Settings → Keyboard shortcuts lists them all. The keys work in the main window.
+- **A right-click on the Settings gear** shows the same list. **Ctrl+K** has four new commands: Rules, Templates, Signatures and replies, Update or downgrade.
+- **Settings that is already open comes to the front** on the page you asked for, at the top of that page, also when it was minimised. While an update is being installed Settings stays shut, as before.
+- The Mac has its menu bar and none of this.
+
 ## 27.1.0 (25 Dec 2026)
 <!-- closes: #130 -->
 ### Changed
