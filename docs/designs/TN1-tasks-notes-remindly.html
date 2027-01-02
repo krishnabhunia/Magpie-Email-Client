@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TN1 — Tasks and notes, shared with Remindly (Magpie, queue Q63, issue #72)</title>
+<meta name="claude:search" content="Design page TN1 for Magpie Mail: turning an email into a task or a private note, and handing tasks to the Remindly app. The reader picks one option for each of five questions by pressing option cards with small mock-ups, then copies a one-line answer. It is a single page with tables and rows of three cards, in the light and dark colours Magpie had before release 28.0.0.">
+<style>
+:root{
+  --bg:#F7F6F2;--card:#FFFFFF;--card-hover:#FAF9F6;--border:#DCD8CF;--ctl-border:#C9C4B9;
+  --fg:#14181C;--body:#23282E;--fg2:#5A6068;
+  --accent:#14606E;--accent-sub:#DFE9E9;--accent-text:#14606E;--accent-border:#9FC3C8;--accent-tint:#F9FDF9;--on-accent:#FFFFFF;
+  --title:#14181C;--title-fg:#F1EFE9;--title-muted:#B9B6AE;--side:#EDEBE5;--row-hover:#F2F0EB;--row-sel:#E1ECEC;
+  --danger:#B3261E;--danger-sub:#FBE9E7;--ok:#1B6B2E;--ok-sub:#E3F1E6;--warn:#8A5300;--warn-sub:#FDF1DC;
+  --note-bg:#FEF9C3;--note-border:#CA8A04;--note-label:#713F12;
+  --shadow:0 1px 2px rgba(20,24,28,.06),0 6px 18px rgba(20,24,28,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417;--card:#1E2328;--card-hover:#252B31;--border:#2C3238;--ctl-border:#3A4148;
+    --fg:#E8E6E1;--body:#D9D6D0;--fg2:#9AA1A8;
+    --accent:#1F7F8C;--accent-sub:#1B2A2E;--accent-text:#6CC3CF;--accent-border:#2F5A61;--accent-tint:#172226;--on-accent:#FFFFFF;
+    --title:#0B0D0F;--title-fg:#E8E6E1;--title-muted:#9AA1A8;--side:#15191D;--row-hover:#1C2126;--row-sel:#1B2A2E;
+    --danger:#E0645A;--danger-sub:#3A2220;--ok:#5CC27A;--ok-sub:#1C3324;--warn:#E0A04A;--warn-sub:#3A2E1A;
+    --note-bg:#4A440C;--note-border:#FDE047;--note-label:#FDE047;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 14px 56px}
+@media (min-width:700px){.wrap{padding:28px 28px 64px}}
+h1{font-size:24px;line-height:1.25;font-weight:600;color:var(--fg);margin:10px 0 8px}
+h2{font-size:18px;font-weight:600;color:var(--fg);margin:40px 0 10px}
+h3{font-size:16px;font-weight:600;color:var(--fg);margin:30px 0 4px}
+p{margin:0 0 10px}
+.lead{max-width:860px}
+.muted{color:var(--fg2)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;min-height:24px;padding:1px 10px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--body);font-size:13px;font-weight:600}
+.pill.id{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.status{display:inline-block;margin-top:4px;padding:6px 12px;border-radius:8px;background:var(--warn-sub);color:var(--fg);border:1px solid var(--border);font-weight:600;font-size:14px}
+.found{margin:16px 0 0;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:8px;background:var(--card)}
+.found b{color:var(--fg)}
+.found ul{margin:6px 0 0;padding-left:20px}
+.qhint{max-width:860px;color:var(--fg2);margin:0 0 12px}
+
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px;overflow-wrap:normal}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--border)}
+th{font-size:13px;font-weight:600;color:var(--fg);background:var(--side)}
+tr:last-child td{border-bottom:0}
+th.sr,td.sr{width:52px;white-space:nowrap;color:var(--fg2)}
+td b,td strong{color:var(--fg)}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--danger);font-weight:600}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:10px}
+button.opt{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;margin:0;padding:14px;text-align:left;font:inherit;color:var(--body);background:var(--card);border:2px solid var(--border);border-radius:12px;cursor:pointer;box-shadow:var(--shadow)}
+button.opt:hover{background:var(--card-hover)}
+button.opt:focus-visible,button.act:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+button.opt[aria-pressed="true"]{border-color:var(--accent-text);background:var(--accent-tint)}
+.ohead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.letter{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:14px;background:var(--accent-sub);color:var(--accent-text);border:1px solid var(--accent-border);font-weight:700;font-size:14px}
+button.opt[aria-pressed="true"] .letter{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.rec{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:11px;background:var(--ok-sub);color:var(--ok);border:1px solid var(--ok);font-size:12px;font-weight:700}
+.pick{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--fg2)}
+.pick .on{display:none}
+button.opt[aria-pressed="true"] .pick{color:var(--accent-text)}
+button.opt[aria-pressed="true"] .pick .on{display:inline-flex;align-items:center;gap:4px}
+button.opt[aria-pressed="true"] .pick .off{display:none}
+.otitle{display:block;font-size:15.5px;font-weight:600;color:var(--fg);line-height:1.35}
+.ob{display:block;font-size:14px;line-height:1.45}
+.ob > span{display:block;position:relative;padding-left:16px;margin-top:5px}
+.ob > span::before{content:"";position:absolute;left:3px;top:.62em;width:6px;height:6px;border-radius:3px;background:var(--fg2)}
+
+/* mock-ups: small drawings of the part of Magpie an option changes */
+.ic{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mk{display:block;border:1px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden;font-size:12px;line-height:1.35;color:var(--body)}
+.mk-t{display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--title);color:var(--title-fg);font-size:11.5px}
+.mk-b{display:block;padding:8px}
+.cols{display:flex;gap:6px;align-items:stretch}
+.box{display:block;flex:1 1 0;min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:6px}
+.box.side{background:var(--side)}
+.cap{display:block;font-size:11.5px;font-weight:700;color:var(--fg);margin-bottom:4px}
+.ln{display:flex;align-items:flex-start;gap:5px;padding:2px 0;color:var(--body)}
+.ln .ic{margin-top:1px}
+.ln.done{color:var(--fg2);text-decoration:line-through}
+.ln .r{margin-left:auto;flex:none;padding-left:6px;color:var(--fg2);text-decoration:none}
+.sub{display:block;color:var(--fg2);font-size:11.5px}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;width:58px;text-align:center;font-size:11px;color:var(--accent-text);font-weight:600}
+.mid .ic{width:18px;height:18px}
+.mid.bad{color:var(--danger)}
+.tg{display:inline-flex;align-items:center;gap:3px;padding:0 6px;min-height:17px;border-radius:9px;border:1px solid var(--accent-border);background:var(--accent-sub);color:var(--accent-text);font-size:11px;font-weight:600;white-space:nowrap}
+.tg.gone{border-color:var(--border);background:var(--side);color:var(--fg2)}
+.tg.warn{border-color:var(--warn);background:var(--warn-sub);color:var(--warn)}
+.warnline{display:flex;gap:5px;align-items:flex-start;margin-top:6px;padding:5px 6px;border-radius:6px;background:var(--danger-sub);color:var(--fg);font-size:11.5px}
+.warnline .ic{color:var(--danger);margin-top:1px}
+.okline{display:flex;gap:5px;align-items:flex-start;margin-top:6px;padding:5px 6px;border-radius:6px;background:var(--ok-sub);color:var(--fg);font-size:11.5px}
+.okline .ic{color:var(--ok);margin-top:1px}
+.path{display:flex;align-items:center;gap:5px;font-family:Consolas,'Cascadia Mono',monospace;font-size:11.5px;color:var(--fg)}
+.step{display:flex;gap:6px;align-items:flex-start;padding:2px 0}
+.step i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;flex:none;width:17px;height:17px;border-radius:9px;background:var(--accent-sub);color:var(--accent-text);font-size:10.5px;font-weight:700}
+.inp{display:block;border:1px solid var(--ctl-border);border-radius:5px;background:var(--card);padding:4px 6px;color:var(--fg);margin-top:3px}
+.inp .selt{background:var(--accent);color:var(--on-accent);padding:0 2px}
+.inp.ph{color:var(--fg2)}
+.lbl{display:block;font-size:11px;color:var(--fg2);margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.ch{display:inline-flex;align-items:center;min-height:19px;padding:0 7px;border-radius:10px;border:1px solid var(--ctl-border);background:var(--card);color:var(--body);font-size:11px}
+.ch.on{border-color:var(--accent-text);background:var(--accent-sub);color:var(--accent-text);font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bt{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:0 9px;border-radius:6px;border:1px solid var(--ctl-border);background:var(--card);color:var(--fg);font-size:11.5px}
+.bt.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.bt.cur{border-color:var(--accent-text);background:var(--accent-sub);color:var(--accent-text);font-weight:600}
+.tb{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid var(--border);background:var(--card)}
+.subj{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--fg)}
+.strip{display:block;margin-top:6px;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:4px 6px}
+.note{display:block;margin-top:4px;border:1px solid var(--note-border);border-radius:6px;background:var(--note-bg);padding:4px 6px;color:var(--fg)}
+.note b{color:var(--note-label);font-size:11px}
+.bars{display:block;margin-top:8px}
+.bars i{display:block;height:6px;border-radius:3px;background:var(--border);margin-top:5px}
+.bars i:nth-child(2){width:86%}.bars i:nth-child(3){width:62%}
+.toast{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:5px 8px;border-radius:6px;background:var(--title);color:var(--title-fg);font-size:11.5px;border:1px solid var(--ctl-border)}
+.toast u{text-decoration:underline;font-weight:600}
+.menu{display:block;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:3px;max-width:210px;box-shadow:var(--shadow)}
+.menu span{display:block;padding:3px 8px;border-radius:4px;color:var(--fg)}
+.menu span.hi{background:var(--row-sel);outline:1px solid var(--accent-border)}
+.clip{display:block;margin-top:6px;border:1px dashed var(--ctl-border);border-radius:6px;background:var(--card);padding:5px 7px;color:var(--fg);font-size:11.5px}
+.dlg{display:block;border:1px solid var(--border);border-radius:8px;background:var(--card);padding:8px;box-shadow:var(--shadow)}
+.dlg > b{display:block;color:var(--fg);font-size:12.5px}
+.row{display:block;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:5px 7px;margin-top:4px}
+.filters{display:flex;flex-wrap:wrap;gap:4px}
+
+.picks{margin-top:14px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+pre#picksOut{margin:0 0 10px;padding:10px 12px;border:1px solid var(--ctl-border);border-radius:8px;background:var(--bg);color:var(--fg);font-family:Consolas,'Cascadia Mono',monospace;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button.act{min-height:36px;padding:0 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font:600 14px 'Segoe UI',system-ui,-apple-system,sans-serif;cursor:pointer}
+button.act.second{background:var(--card);color:var(--fg);border-color:var(--ctl-border);font-weight:400}
+#copyStatus{font-size:14px;color:var(--fg)}
+#picksNote{margin:10px 0 0;color:var(--fg2);font-size:14px}
+footer{margin-top:36px;color:var(--fg2);font-size:13px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-box" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></symbol>
+  <symbol id="i-boxed" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 12h6 M9 16h6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15 M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-both" viewBox="0 0 24 24"><path d="M4 12h16 M8 8l-4 4 4 4 M16 8l4 4-4 4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z M14 3v4h4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z M12 10v5 M12 18h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h10v11H9z M5 15V4h10"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3z M3 7l9 6 9-6"/></symbol>
+</svg>
+
+<div class="wrap">
+<header>
+  <div class="meta">
+    <span class="pill id">TN1</span>
+    <span class="pill">Written 26 Dec 2026</span>
+    <span class="pill">Shown 31 Dec 2026</span>
+    <span class="pill">Queue Q63</span>
+    <span class="pill">Issue #72</span>
+  </div>
+  <h1>Tasks and notes, shared with Remindly</h1>
+  <p class="lead">Turn an email into a task or a private note. Remindly has no safe way in for another program today, so this design keeps tasks and notes in Magpie and hands a task to Remindly one way.</p>
+  <span class="status">Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for an answer. Nothing is built.</span>
+  <div class="found">
+    <b>What reading both programs showed</b>
+    <ul>
+      <li>Magpie has no tasks and no notes on an email today, and no link that opens one email.</li>
+      <li>Remindly on Windows keeps everything in one file. While it runs it never reads that file again and rewrites all of it on every change. A change another program writes there is lost.</li>
+      <li>Remindly has no start word, no link and no folder that adds a task. Its only way in is <b>Import a backup…</b>, by hand.</li>
+      <li>Remindly has no note of its own: a note there is a task without a reminder.</li>
+    </ul>
+  </div>
+</header>
+
+<section aria-labelledby="h-decide">
+<h2 id="h-decide">What you decide</h2>
+<div class="tscroll" tabindex="0" role="region" aria-label="Questions">
+<table>
+<thead><tr><th class="sr">SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+<tbody>
+<tr><td class="sr">1</td><td>Where do tasks and notes live?</td><td><b>A</b> In Magpie, with Send to Remindly · <b>B</b> In Remindly's own file, two-way · <b>C</b> Only in Remindly</td><td><b>A</b></td></tr>
+<tr><td class="sr">2</td><td>Remindly has no way in today. How does a task get there?</td><td><b>A</b> An inbox folder in Remindly first · <b>B</b> Import by hand · <b>C</b> Copy as text only</td><td><b>A</b> — needs a small Remindly release</td></tr>
+<tr><td class="sr">3</td><td>What happens when you press Task?</td><td><b>A</b> A small card first · <b>B</b> Made at once · <b>C</b> A menu of dates</td><td><b>A</b> — B is a setting</td></tr>
+<tr><td class="sr">4</td><td>Where do an email's tasks and note show in the reader?</td><td><b>A</b> A strip under the subject · <b>B</b> A chip beside the subject · <b>C</b> A panel at the side</td><td><b>A</b> — B is a setting</td></tr>
+<tr><td class="sr">5</td><td>What happens to them when their email is deleted for good?</td><td><b>A</b> They stay · <b>B</b> Magpie asks · <b>C</b> Deleted with the email</td><td><b>A</b> — B and C are settings</td></tr>
+</tbody>
+</table>
+</div>
+<p class="muted" style="margin-top:8px">Press a card to pick it. The line at the end of the page follows your picks.</p>
+</section>
+
+<!-- ───────── Question 1 ───────── -->
+<section aria-labelledby="h-q1">
+<h3 id="h-q1">Question 1 — Where do tasks and notes live?</h3>
+<p class="qhint">The issue says "two-way with Remindly's store". That store is one file which the running Remindly owns alone.</p>
+<div class="opts">
+
+<button type="button" class="opt" data-q="1" data-o="A" aria-pressed="true">
+  <span class="ohead"><span class="letter">A</span><span class="rec">Recommended</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Magpie keeps them. Send to Remindly hands a task over</span>
+  <span class="mk"><span class="mk-b"><span class="cols">
+    <span class="box"><span class="cap">Magpie · this PC</span>
+      <span class="ln"><svg class="ic"><use href="#i-box"/></svg>Renew the visa</span>
+      <span class="ln"><svg class="ic"><use href="#i-arrow"/></svg>Book the hotel, in Remindly</span>
+      <span class="ln"><svg class="ic"><use href="#i-note"/></svg>Private note</span>
+    </span>
+    <span class="mid"><svg class="ic"><use href="#i-arrow"/></svg>Send to Remindly</span>
+    <span class="box side"><span class="cap">Remindly</span>
+      <span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the hotel</span>
+      <span class="sub">then your phone</span>
+    </span>
+  </span><span class="okline"><svg class="ic"><use href="#i-check"/></svg>Each program writes only its own data.</span></span></span>
+  <span class="ob">
+    <span>Works today, without Remindly, and offline.</span>
+    <span>Private notes never leave this PC.</span>
+    <span>One way: a sent task is ticked off in Remindly, not in Magpie.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="1" data-o="B" aria-pressed="false">
+  <span class="ohead"><span class="letter">B</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Magpie reads and writes Remindly's own file</span>
+  <span class="mk"><span class="mk-b"><span class="cols">
+    <span class="box"><span class="cap">Magpie</span>
+      <span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the hotel</span>
+    </span>
+    <span class="mid bad"><svg class="ic"><use href="#i-both"/></svg>one file, two writers</span>
+    <span class="box side"><span class="cap">Remindly</span>
+      <span class="ln"><svg class="ic"><use href="#i-file"/></svg>remindly-data.json</span>
+    </span>
+  </span><span class="warnline"><svg class="ic"><use href="#i-warn"/></svg>Remindly rewrites the whole file from memory. One side's change is lost.</span></span></span>
+  <span class="ob">
+    <span>What the issue says: two-way.</span>
+    <span>Not safe today. Remindly would have to document the file, read it again or lock it, and merge.</span>
+    <span>Every later change of Remindly's file could break Magpie.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="1" data-o="C" aria-pressed="false">
+  <span class="ohead"><span class="letter">C</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Remindly is the only place</span>
+  <span class="mk"><span class="mk-b"><span class="cols">
+    <span class="box"><span class="cap">Magpie · this PC</span>
+      <span class="ln"><svg class="ic"><use href="#i-arrow"/></svg>Book the hotel</span>
+      <span class="sub">only a line that says where it went</span>
+    </span>
+    <span class="mid"><svg class="ic"><use href="#i-arrow"/></svg>every task</span>
+    <span class="box side"><span class="cap">Remindly</span>
+      <span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the hotel</span>
+      <span class="ln"><svg class="ic"><use href="#i-link"/></svg>Open link</span>
+    </span>
+  </span><span class="warnline"><svg class="ic"><use href="#i-warn"/></svg>No place for a private note.</span></span></span>
+  <span class="ob">
+    <span>One place to tick; nothing doubled.</span>
+    <span>Remindly has no note, and what it holds goes to its cloud.</span>
+    <span>Comes with A as the switch "Send every new task to Remindly".</span>
+  </span>
+</button>
+
+</div>
+</section>
+
+<!-- ───────── Question 2 ───────── -->
+<section aria-labelledby="h-q2">
+<h3 id="h-q2">Question 2 — Remindly has no way in today. How does a task get there?</h3>
+<p class="qhint">Remindly is another repository. A change there needs its own design and PR; this page only says what Magpie would need from it.</p>
+<div class="opts">
+
+<button type="button" class="opt" data-q="2" data-o="A" aria-pressed="true">
+  <span class="ohead"><span class="letter">A</span><span class="rec">Recommended</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Remindly gets an inbox folder first</span>
+  <span class="mk"><span class="mk-b">
+    <span class="path"><svg class="ic"><use href="#i-folder"/></svg>Remindly\inbox</span>
+    <span class="step"><i>1</i><span>Magpie drops one small file for the task.</span></span>
+    <span class="step"><i>2</i><span>Remindly takes it, adds the task itself, deletes the file.</span></span>
+    <span class="step"><i>3</i><span>Remindly's own sync brings it to the phone.</span></span>
+    <span class="row"><span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the Jaipur hotel <span class="r"><span class="tg"><svg class="ic"><use href="#i-link"/></svg>Open link</span></span></span></span>
+  </span></span>
+  <span class="ob">
+    <span>Remindly alone touches its data. Works whether it is open or closed.</span>
+    <span>Small in Remindly: watch one folder, check it at start, one page of documentation.</span>
+    <span>Needs a Remindly release first. Magpie's own tasks and notes do not wait for it.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="2" data-o="B" aria-pressed="false">
+  <span class="ohead"><span class="letter">B</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Nothing changes in Remindly: import by hand</span>
+  <span class="mk"><span class="mk-b">
+    <span class="step"><i>1</i><span>Magpie saves a file shaped like a Remindly backup.</span></span>
+    <span class="step"><i>2</i><span>Open Remindly.</span></span>
+    <span class="step"><i>3</i><span>Settings, then Backup and your phone.</span></span>
+    <span class="step"><i>4</i><span><b>Import a backup…</b></span></span>
+    <span class="step"><i>5</i><span>Pick the file.</span></span>
+    <span class="warnline"><svg class="ic"><use href="#i-warn"/></svg>The import also takes over sharing settings from the file.</span>
+  </span></span>
+  <span class="ob">
+    <span>Works with today's Remindly.</span>
+    <span>Five steps for every hand-over.</span>
+    <span>Leans on a file shape Remindly has not promised to other programs.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="2" data-o="C" aria-pressed="false">
+  <span class="ohead"><span class="letter">C</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">No hand-over for now: Copy task as text</span>
+  <span class="mk"><span class="mk-b">
+    <span class="menu"><span>Edit…</span><span class="hi">Copy task as text</span><span>Delete task</span></span>
+    <span class="clip">Book the Jaipur hotel<br>Due Mon 28 Dec 2026<br>Email from Anita Rao, 24 Dec 2026: Trip to Jaipur — final itinerary</span>
+  </span></span>
+  <span class="ob">
+    <span>Nothing to break; no Remindly work.</span>
+    <span>Not really shared, and no link back to click.</span>
+    <span>Copy task as text is there with A and B too.</span>
+  </span>
+</button>
+
+</div>
+</section>
+
+<!-- ───────── Question 3 ───────── -->
+<section aria-labelledby="h-q3">
+<h3 id="h-q3">Question 3 — What happens when you press Task?</h3>
+<p class="qhint">Task is a new toolbar button (key T). Note is its neighbour (key N) and always opens a card, because a note has to be typed.</p>
+<div class="opts">
+
+<button type="button" class="opt" data-q="3" data-o="A" aria-pressed="true">
+  <span class="ohead"><span class="letter">A</span><span class="rec">Recommended</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">A small card first</span>
+  <span class="mk"><span class="mk-b"><span class="dlg">
+    <b>Make a task</b>
+    <span class="lbl">Task</span>
+    <span class="inp"><span class="selt">Trip to Jaipur — final itinerary</span></span>
+    <span class="lbl">Due</span>
+    <span class="chips"><span class="ch on">No date</span><span class="ch">Today</span><span class="ch">Tomorrow</span><span class="ch">Next week</span><span class="ch">Pick date &amp; time…</span></span>
+    <span class="lbl">Note</span>
+    <span class="inp ph">Add a note (optional)</span>
+    <span class="ln" style="margin-top:6px"><svg class="ic"><use href="#i-box"/></svg>Also send to Remindly</span>
+    <span class="sub">From Anita Rao · 24 Dec 2026. Kept on this PC. The email's text is not copied.</span>
+    <span class="btns"><span class="bt pri">Make task</span><span class="bt">Cancel</span></span>
+  </span></span></span>
+  <span class="ob">
+    <span>The subject is selected, ready to type over.</span>
+    <span>Date, note and the Remindly tick in one place.</span>
+    <span>Enter makes the task.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="3" data-o="B" aria-pressed="false">
+  <span class="ohead"><span class="letter">B</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Made at once, edit after</span>
+  <span class="mk">
+    <span class="tb"><span class="bt">Archive</span><span class="bt">Delete</span><span class="bt cur"><svg class="ic"><use href="#i-boxed"/></svg>Task</span><span class="bt">⋯</span></span>
+    <span class="mk-b">
+      <span class="subj">Re: Trip to Jaipur — final itinerary</span>
+      <span class="strip"><span class="ln"><svg class="ic"><use href="#i-box"/></svg>Trip to Jaipur — final itinerary</span></span>
+      <span class="toast">Task made <u>Edit</u> <u>Undo</u></span>
+    </span>
+  </span>
+  <span class="ob">
+    <span>Fastest: one key.</span>
+    <span>The title is the subject until you tidy it.</span>
+    <span>A setting if A is picked.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="3" data-o="C" aria-pressed="false">
+  <span class="ohead"><span class="letter">C</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">A menu of dates first</span>
+  <span class="mk">
+    <span class="tb"><span class="bt">Archive</span><span class="bt">Delete</span><span class="bt cur"><svg class="ic"><use href="#i-boxed"/></svg>Task</span><span class="bt">⋯</span></span>
+    <span class="mk-b">
+      <span class="menu"><span>No date</span><span class="hi">Today</span><span>Tomorrow</span><span>Next week</span><span>Pick date &amp; time…</span></span>
+    </span>
+  </span>
+  <span class="ob">
+    <span>Looks like Snooze.</span>
+    <span>The title cannot be changed on the way.</span>
+    <span>A third way to do one thing; not offered as a setting.</span>
+  </span>
+</button>
+
+</div>
+</section>
+
+<!-- ───────── Question 4 ───────── -->
+<section aria-labelledby="h-q4">
+<h3 id="h-q4">Question 4 — Where do an email's tasks and note show in the reader?</h3>
+<p class="qhint">The reading pane and the email window share one head, so whatever is picked shows in both.</p>
+<div class="opts">
+
+<button type="button" class="opt" data-q="4" data-o="A" aria-pressed="true">
+  <span class="ohead"><span class="letter">A</span><span class="rec">Recommended</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">A strip under the subject</span>
+  <span class="mk"><span class="mk-b">
+    <span class="subj">Trip to Jaipur — final itinerary</span>
+    <span class="sub">Anita Rao · Northwind Travel · 24 Dec</span>
+    <span class="strip">
+      <span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the Jaipur hotel <span class="r">Due Mon 28 Dec</span></span>
+      <span class="ln"><svg class="ic"><use href="#i-arrow"/></svg>Send passport copies <span class="r"><span class="tg">In Remindly</span></span></span>
+      <span class="note"><b>Note · 26 Dec 2026</b><br>Ask Anita about the airport pick-up before paying.</span>
+    </span>
+    <span class="bars"><i></i><i></i><i></i></span>
+  </span></span>
+  <span class="ob">
+    <span>Seen at once. Tick without opening anything.</span>
+    <span>One line for each task; more than three fold into "2 more".</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="4" data-o="B" aria-pressed="false">
+  <span class="ohead"><span class="letter">B</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">A chip beside the subject</span>
+  <span class="mk"><span class="mk-b">
+    <span class="subj">Trip to Jaipur — final itinerary <span class="tg"><svg class="ic"><use href="#i-boxed"/></svg>2 tasks · Note</span></span>
+    <span class="sub">Anita Rao · Northwind Travel · 24 Dec</span>
+    <span class="dlg" style="margin-top:6px">
+      <span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the Jaipur hotel <span class="r">Due Mon 28 Dec</span></span>
+      <span class="ln"><svg class="ic"><use href="#i-arrow"/></svg>Send passport copies <span class="r"><span class="tg">In Remindly</span></span></span>
+      <span class="note"><b>Note · 26 Dec 2026</b><br>Ask Anita about the airport pick-up before paying.</span>
+    </span>
+  </span></span>
+  <span class="ob">
+    <span>Uses no height until you open it.</span>
+    <span>One click before you see or tick anything.</span>
+    <span>A setting if A is picked.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="4" data-o="C" aria-pressed="false">
+  <span class="ohead"><span class="letter">C</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">A panel at the side of the reader</span>
+  <span class="mk"><span class="mk-b"><span class="cols">
+    <span class="box" style="flex:1.3 1 0">
+      <span class="subj">Trip to Jaipur…</span>
+      <span class="sub">Anita Rao · 24 Dec</span>
+      <span class="bars"><i></i><i></i><i></i></span>
+    </span>
+    <span class="box side"><span class="cap">Tasks &amp; notes</span>
+      <span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the Jaipur hotel</span>
+      <span class="note"><b>Note</b><br>Ask Anita about the pick-up.</span>
+    </span>
+  </span></span></span>
+  <span class="ob">
+    <span>Room for long notes.</span>
+    <span>Takes width from every email, in every reader.</span>
+    <span>The most to build; not offered as a setting.</span>
+  </span>
+</button>
+
+</div>
+</section>
+
+<!-- ───────── Question 5 ───────── -->
+<section aria-labelledby="h-q5">
+<h3 id="h-q5">Question 5 — What happens to them when their email is deleted for good?</h3>
+<p class="qhint">Moving an email to Trash changes nothing: the task still opens it there. This is about Delete forever, Empty Trash, Trash emptying by itself, and a deletion in another mail app.</p>
+<div class="opts">
+
+<button type="button" class="opt" data-q="5" data-o="A" aria-pressed="true">
+  <span class="ohead"><span class="letter">A</span><span class="rec">Recommended</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">They stay and say Email deleted</span>
+  <span class="mk"><span class="mk-t"><svg class="ic"><use href="#i-boxed"/></svg>Tasks &amp; notes</span><span class="mk-b">
+    <span class="filters"><span class="ch on">To do</span><span class="ch">In Remindly</span><span class="ch">Done</span><span class="ch">Notes</span></span>
+    <span class="row"><span class="ln"><svg class="ic"><use href="#i-box"/></svg>Book the Jaipur hotel <span class="r">Due Mon 28 Dec</span></span>
+      <span class="sub">Anita Rao · Trip to Jaipur — final itinerary <span class="tg gone">Email deleted</span></span></span>
+    <span class="row"><span class="ln"><svg class="ic"><use href="#i-box"/></svg>Renew the visa</span>
+      <span class="sub">Consular Desk · Your application</span></span>
+  </span></span>
+  <span class="ob">
+    <span>A task is still to do when its email is gone.</span>
+    <span>Magpie never deletes what you wrote without being told.</span>
+    <span>The line keeps the subject, sender and date it copied.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="5" data-o="B" aria-pressed="false">
+  <span class="ohead"><span class="letter">B</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Magpie asks when you delete for good</span>
+  <span class="mk"><span class="mk-b"><span class="dlg">
+    <b>Delete 1 email for good?</b>
+    <span class="sub">It will not go to Trash: every copy is removed from this PC and from the server.</span>
+    <span class="ln" style="margin-top:6px"><svg class="ic"><use href="#i-boxed"/></svg>Keep its 1 task and its note</span>
+    <span class="btns"><span class="bt pri">Delete forever</span><span class="bt">Cancel</span></span>
+  </span></span></span>
+  <span class="ob">
+    <span>One tick in the question Magpie already asks.</span>
+    <span>Cannot ask when Trash empties by itself; then they stay.</span>
+    <span>A setting if A is picked.</span>
+  </span>
+</button>
+
+<button type="button" class="opt" data-q="5" data-o="C" aria-pressed="false">
+  <span class="ohead"><span class="letter">C</span><span class="pick"><span class="off">Pick this</span><span class="on"><svg class="ic"><use href="#i-check"/></svg>Picked</span></span></span>
+  <span class="otitle">Deleted with the email</span>
+  <span class="mk"><span class="mk-t"><svg class="ic"><use href="#i-boxed"/></svg>Tasks &amp; notes</span><span class="mk-b">
+    <span class="filters"><span class="ch on">To do</span><span class="ch">In Remindly</span><span class="ch">Done</span><span class="ch">Notes</span></span>
+    <span class="row"><span class="ln"><svg class="ic"><use href="#i-box"/></svg>Renew the visa</span>
+      <span class="sub">Consular Desk · Your application</span></span>
+    <span class="warnline"><svg class="ic"><use href="#i-warn"/></svg>"Book the Jaipur hotel" went with its email.</span>
+  </span></span>
+  <span class="ob">
+    <span>Nothing left behind.</span>
+    <span>Your writing goes without a question, also when Trash empties itself.</span>
+    <span>A setting, never the default.</span>
+  </span>
+</button>
+
+</div>
+</section>
+
+<section aria-labelledby="h-behave">
+<h2 id="h-behave">How it behaves</h2>
+<p class="qhint">For the recommended picks. The written design has every row with the place in the code.</p>
+<div class="tscroll" tabindex="0" role="region" aria-label="How it behaves">
+<table>
+<thead><tr><th class="sr">SrNo.</th><th>Behaviour</th><th>Exact words on screen</th></tr></thead>
+<tbody>
+<tr><td class="sr">1</td><td>Two new toolbar buttons above a conversation, in the reading pane and in the email window. Task is shown; Note waits under More ⋯ until you show it. Keys T and N.</td><td><b>Task</b> — "Make a task from this email" · <b>Note</b> — "Write a private note on this email"</td></tr>
+<tr><td class="sr">2</td><td>Task opens a card. The title is the subject without "Re:" / "Fwd:", selected. Enter makes the task.</td><td><b>Make a task</b> · Task · Due: No date · Today · Tomorrow · Next week · Pick date &amp; time… · Note · <b>Make task</b> · Cancel</td></tr>
+<tr><td class="sr">3</td><td>A task copies the subject, the sender's name and address, the email's date and the email's ID. Never the email's text, never an attachment.</td><td>"Kept on this PC. The email's text is not copied."</td></tr>
+<tr><td class="sr">4</td><td>A task hangs on the email's ID, so it follows the email into any folder and is the same for every copy Gmail keeps.</td><td>—</td></tr>
+<tr><td class="sr">5</td><td>Note opens the note card. One note for each conversation.</td><td><b>Note</b> · "Only on this PC. It is never sent with a reply or a forward." · <b>Save note</b> · Delete note · Cancel</td></tr>
+<tr><td class="sr">6</td><td>The strip under the subject: one line per task with a tick box, then the note. Each line has a ⋯ menu.</td><td>"Due Mon 28 Dec" · "Overdue · due Mon 21 Dec" · "Done 25 Dec" · Edit… · Send to Remindly · Copy task as text · Delete task</td></tr>
+<tr><td class="sr">7</td><td>A conversation with a task or a note has a small mark on its row in the list.</td><td>"1 task to do" · "2 tasks, 1 done" · "Note"</td></tr>
+<tr><td class="sr">8</td><td>A new list in the sidebar, after Follow up, with the number of tasks to do.</td><td><b>Tasks &amp; notes</b> · To do · In Remindly · Done · Notes · "No tasks yet. Press T on an email to make one."</td></tr>
+<tr><td class="sr">9</td><td>Send to Remindly hands the task over. From then on Remindly owns it: the line in Magpie loses its tick box and is not counted as to do.</td><td>"Sent to Remindly" · <b>In Remindly</b> — "Handed to Remindly on 26 Dec 2026. Tick it off there." · <b>Waiting for Remindly</b></td></tr>
+<tr><td class="sr">10</td><td>Send to Remindly shows only when Remindly's inbox folder is on this PC. Remindly makes that folder; Magpie never does.</td><td>"Remindly on this PC cannot take tasks from Magpie yet. Update Remindly."</td></tr>
+<tr><td class="sr">11</td><td>The link back: a magpie: link with the email's ID. Remindly's Open link starts or wakes Magpie and shows that email. A link can only open an email.</td><td>"This email is no longer in Magpie."</td></tr>
+<tr><td class="sr">12</td><td>The email is gone for good: tasks and notes stay.</td><td><b>Email deleted</b> — "The email this was made from is no longer in Magpie."</td></tr>
+<tr><td class="sr">13</td><td>A removed account: its tasks and notes stay, and find their emails again if the account comes back.</td><td><b>Account removed</b></td></tr>
+<tr><td class="sr">14</td><td>Not offered on drafts, and not in Trash and Spam. Works offline, and for an email whose text is not on this PC yet.</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>What leaves this PC</h3>
+<div class="tscroll" tabindex="0" role="region" aria-label="What leaves this PC">
+<table>
+<thead><tr><th class="sr">SrNo.</th><th>What</th><th>Kept by Magpie on this PC</th><th>Goes to Remindly, only when you press Send to Remindly</th></tr></thead>
+<tbody>
+<tr><td class="sr">1</td><td>Task title, your note on the task, due date</td><td>Yes</td><td>Yes</td></tr>
+<tr><td class="sr">2</td><td>One line: sender's name, the email's date and subject</td><td>Yes</td><td>Yes</td></tr>
+<tr><td class="sr">3</td><td>The link back (it holds the email's ID)</td><td>Yes</td><td>Yes</td></tr>
+<tr><td class="sr">4</td><td>The sender's email address</td><td>Yes</td><td>No</td></tr>
+<tr><td class="sr">5</td><td>The private note on an email</td><td>Yes</td><td>Never</td></tr>
+<tr><td class="sr">6</td><td>The email's text and attachments</td><td>Not copied anywhere</td><td>Never</td></tr>
+</tbody>
+</table>
+</div>
+<p class="muted" style="margin-top:8px">Magpie itself sends nothing to any server for this. What is in Remindly sits in Remindly's own plain file and, when its cloud sync is on, in Google Firestore under your Google account and on your phone.</p>
+</section>
+
+<section aria-labelledby="h-conn">
+<h2 id="h-conn">Connections</h2>
+<div class="tscroll" tabindex="0" role="region" aria-label="Connections">
+<table>
+<thead><tr><th class="sr">SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+<tbody>
+<tr><td class="sr">1</td><td>New message</td><td><span class="no">No</span></td><td>A task or a note is made from an email that exists. Once sent, the sent email can get a task.</td></tr>
+<tr><td class="sr">2</td><td>Reply</td><td><span class="no">No</span></td><td>The compose window shows no tasks. The private note is never put into a reply.</td></tr>
+<tr><td class="sr">3</td><td>Reply all</td><td><span class="no">No</span></td><td>As Reply.</td></tr>
+<tr><td class="sr">4</td><td>Forward</td><td><span class="no">No</span></td><td>As Reply. A note never travels with a forward.</td></tr>
+<tr><td class="sr">5</td><td>Drafts</td><td><span class="no">No</span></td><td>A draft can still change and has no ID others share.</td></tr>
+<tr><td class="sr">6</td><td>The email window</td><td><span class="yes">Yes</span></td><td>The same Task and Note buttons, the same strip, keys T and N.</td></tr>
+<tr><td class="sr">7</td><td>Right-click on an email</td><td><span class="yes">Yes</span></td><td>Make a task… and Write a note… / Edit note…. Not in Trash and Spam.</td></tr>
+<tr><td class="sr">8</td><td>The bar of ticked emails</td><td><span class="yes">Yes</span>, tasks only</td><td>Task: one task for each ticked conversation, at most 25. No note there.</td></tr>
+<tr><td class="sr">9</td><td>Ctrl+K</td><td><span class="yes">Yes</span></td><td>Make a task · Write a note · Tasks &amp; notes · Send task to Remindly · Tasks and notes settings.</td></tr>
+<tr><td class="sr">10</td><td>Settings</td><td><span class="yes">Yes</span></td><td>General → Tasks and notes. The two buttons join Appearance → Toolbar buttons.</td></tr>
+<tr><td class="sr">11</td><td>Mac</td><td><span class="no">No</span></td><td>The Mac app has no reminders, snooze or set aside yet, and Remindly has no Mac app. The shared part is ready for it.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="h-left">
+<h2 id="h-left">Left out of the first build</h2>
+<div class="tscroll" tabindex="0" role="region" aria-label="Left out of the first build">
+<table>
+<thead><tr><th class="sr">SrNo.</th><th>Left out</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td class="sr">1</td><td>Two-way: a task ticked, renamed or deleted in Remindly changing in Magpie</td><td>Needs a second change in Remindly. First see the one-way build in use.</td></tr>
+<tr><td class="sr">2</td><td>Copying the email's text, or the selected text, into a task or a note</td><td>Keeps email text out of Remindly's cloud. You can paste what you need.</td></tr>
+<tr><td class="sr">3</td><td>The Mac</td><td>See Connections.</td></tr>
+<tr><td class="sr">4</td><td>A reminder or a sound in Magpie when a task is due</td><td>Remindly does alarms. Magpie shows the date, Overdue, and the count.</td></tr>
+<tr><td class="sr">5</td><td>Repeating tasks, priorities, lists; tasks without an email</td><td>Remindly's job. Magpie is not a to-do program.</td></tr>
+<tr><td class="sr">6</td><td>The Today view (piece 4 of #77)</td><td>Its own design; it can be built on this.</td></tr>
+<tr><td class="sr">7</td><td>Remindly profiles other than the first; choosing a Remindly list</td><td>The first build uses the one inbox folder.</td></tr>
+<tr><td class="sr">8</td><td>Tasks and notes in the settings backup and the accounts copy</td><td>They live with the mail on this PC.</td></tr>
+<tr><td class="sr">9</td><td>"Mark the task done?" after you reply; a task for one chosen email in a long conversation; searching notes from the main search box</td><td>Small, later.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="h-doubt">
+<h2 id="h-doubt">Doubts</h2>
+<p class="qhint">The ones that bear on your answer. The written design lists all sixteen.</p>
+<div class="tscroll" tabindex="0" role="region" aria-label="Doubts">
+<table>
+<thead><tr><th class="sr">SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td class="sr">1</td><td>Nothing was run. Nobody could run the Windows app, the Mac app or Remindly here.</td><td>Everything was read in code: Magpie at release 27.1.0 on 26 Dec 2026, and the files that changed up to 28.0.0 again on 31 Dec 2026. 28.0.0 changed Magpie's colours and nothing else that this design rests on. The pictures on this page are drawings, not screenshots. They were made before the new colours of 28.0.0, so they still show the teal and cream of 27.1.0, not the indigo and grey Magpie has now.</td></tr>
+<tr><td class="sr">2</td><td>Send to Remindly needs a change in Remindly first, in another repository.</td><td>Until that Remindly is installed, tasks and notes work in Magpie and Send to Remindly is not shown.</td></tr>
+<tr><td class="sr">3</td><td>The issue says "two-way". The recommended first build is one-way.</td><td>Said plainly so it is your choice.</td></tr>
+<tr><td class="sr">4</td><td>Remindly was read at version 2.46.0 from a copy.</td><td>If the real repository already has a way in, questions 1 and 2 change.</td></tr>
+<tr><td class="sr">5</td><td>Remindly's Open link with a magpie: link, and registering that link for the Windows user, were read in code, not tried.</td><td>Windows may ask once "Open Magpie?". The link can only open an email.</td></tr>
+<tr><td class="sr">6</td><td>Privacy</td><td>The table above. The email's ID in the link usually shows the sender's mail server name. Remindly's file is plain text.</td></tr>
+<tr><td class="sr">7</td><td>Tasks and notes sit with the mail on this PC.</td><td>A reinstall that starts with fresh mail loses them. Say if they should go into the settings backup.</td></tr>
+<tr><td class="sr">8</td><td>A removed account keeps its tasks and notes, unlike its reminders.</td><td>Chosen because they are your own writing. Say if you want them deleted with the account.</td></tr>
+<tr><td class="sr">9</td><td>Costs, licences, permissions</td><td>None found: no new service, no new library, no new Google or Microsoft permission.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="h-picks">
+<h2 id="h-picks">Your picks</h2>
+<div class="picks">
+  <pre id="picksOut" aria-live="polite">TN1 approved: 1-A, 2-A, 3-A, 4-A, 5-A</pre>
+  <div class="acts">
+    <button type="button" class="act" id="copyBtn">Copy my picks</button>
+    <button type="button" class="act second" id="resetBtn">Back to the recommended picks</button>
+    <span id="copyStatus" role="status"></span>
+  </div>
+  <p id="picksNote"></p>
+</div>
+</section>
+
+<footer>TN1 · Magpie Mail · design page, written 26 Dec 2026, shown 31 Dec 2026 · written design: docs/designs/TN1-tasks-notes-remindly.md</footer>
+</div>
+
+<script>
+(function () {
+  var KEY = 'magpie-tn1-picks';
+  var cards = Array.prototype.slice.call(document.querySelectorAll('button.opt'));
+  var out = document.getElementById('picksOut');
+  var status = document.getElementById('copyStatus');
+  var note = document.getElementById('picksNote');
+  var recommended = {};
+  cards.forEach(function (c) { if (c.querySelector('.rec')) recommended[c.dataset.q] = c.dataset.o; });
+
+  function picks() {
+    var p = {};
+    cards.forEach(function (c) { if (c.getAttribute('aria-pressed') === 'true') p[c.dataset.q] = c.dataset.o; });
+    return p;
+  }
+  function render() {
+    var p = picks();
+    out.textContent = 'TN1 approved: ' + Object.keys(p).sort().map(function (q) { return q + '-' + p[q]; }).join(', ');
+    var text;
+    if (p['1'] === 'B') text = '1-B cannot be built safely until Remindly itself is changed. Nothing in Magpie can make it safe alone.';
+    else if (p['2'] === 'A') text = '2-A: a small Remindly release comes first for Send to Remindly. Tasks and notes in Magpie do not wait for it.';
+    else if (p['2'] === 'B') text = '2-B works with the Remindly of today, by hand, five steps for each task.';
+    else text = '2-C: the first build has no link to Remindly, only Copy task as text.';
+    note.textContent = text;
+  }
+  function choose(q, o) {
+    cards.forEach(function (c) { if (c.dataset.q === q) c.setAttribute('aria-pressed', c.dataset.o === o ? 'true' : 'false'); });
+  }
+  function remember() {
+    try { localStorage.setItem(KEY, JSON.stringify(picks())); } catch (e) { /* private mode: nothing is kept */ }
+  }
+  cards.forEach(function (c) {
+    c.addEventListener('click', function () { choose(c.dataset.q, c.dataset.o); status.textContent = ''; render(); remember(); });
+  });
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved) Object.keys(recommended).forEach(function (q) {
+      if (cards.some(function (c) { return c.dataset.q === q && c.dataset.o === saved[q]; })) choose(q, saved[q]);
+    });
+  } catch (e) { /* nothing kept, or not readable: the recommended picks stay */ }
+  render();
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    Object.keys(recommended).forEach(function (q) { choose(q, recommended[q]); });
+    status.textContent = '';
+    render(); remember();
+  });
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var text = out.textContent;
+    function selectIt() {
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(out);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) { /* the line can still be selected by hand */ }
+      status.textContent = 'Selected. Press Ctrl+C to copy.';
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function () { status.textContent = 'Copied.'; }, selectIt);
+    } catch (e) { selectIt(); }
+  });
+})();
+</script>
+</body>
+</html>
