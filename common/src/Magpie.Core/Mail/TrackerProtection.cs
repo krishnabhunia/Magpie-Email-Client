@@ -76,7 +76,8 @@ public static class TrackerList
 /// <param name="Width">The picture's <c>width</c> attribute, or null.</param>
 /// <param name="Height">The picture's <c>height</c> attribute, or null.</param>
 /// <param name="Style">The picture's own <c>style</c> attribute, or null.</param>
-/// <param name="AncestorStyles">The <c>style</c> attributes of everything the picture sits inside, in any order.</param>
+/// <param name="AncestorStyles">The <c>style</c> attributes of everything the picture sits inside, the nearest first
+/// (the order matters for <c>visibility</c>, which something nearer can take back).</param>
 /// <param name="IsBackground">A CSS background (or a <c>background</c> attribute): it has no size to read, so it is
 /// never "invisible" — only the list and the address are checked (row 6).</param>
 public sealed record PictureFacts(string? Width = null, string? Height = null, string? Style = null,
@@ -327,12 +328,17 @@ public static class TrackerProtection
     /// the attributes or, where its own style names a size, from the style — or it, or anything it sits inside, is
     /// hidden by a style (display:none, visibility:hidden, opacity:0). A size that is not in pixels ("100%", "auto")
     /// is not known, so it is never small. Rules in the email's stylesheet are not read (left out of the first build).
+    /// <para>The three styles are read the way a browser reads them. display:none and opacity:0 hide everything
+    /// inside them, whatever the picture says. visibility is handed down and can be taken back: the nearest element
+    /// that names it decides, the picture itself first — a picture that says "visible" inside something hidden is
+    /// seen, so it is not a tracker for that. <paramref name="ancestorStyles"/> must be the nearest first.</para>
     /// </summary>
     public static bool IsInvisible(string? width, string? height, string? style = null, IEnumerable<string?>? ancestorStyles = null)
     {
         var own = Declarations(style);
-        if (Hides(own)) return true;
-        if (ancestorStyles != null && ancestorStyles.Any(s => Hides(Declarations(s)))) return true;
+        var above = (ancestorStyles ?? Array.Empty<string?>()).Select(Declarations).ToList();
+        if (Removes(own) || above.Any(Removes)) return true;
+        if (HiddenByVisibility(above.Prepend(own))) return true;
         var w = own.TryGetValue("width", out var styleWidth) ? Pixels(styleWidth, attribute: false) : Pixels(width, attribute: true);
         var h = own.TryGetValue("height", out var styleHeight) ? Pixels(styleHeight, attribute: false) : Pixels(height, attribute: true);
         return w == 0 || h == 0 || (w <= 2 && h <= 2);
@@ -528,10 +534,30 @@ public static class TrackerProtection
         return found;
     }
 
-    private static bool Hides(Dictionary<string, string> style) =>
+    /// <summary>display:none or opacity:0: nothing inside such an element is seen, and nothing inside can change that.</summary>
+    private static bool Removes(Dictionary<string, string> style) =>
         (style.TryGetValue("display", out var display) && display.Equals("none", StringComparison.OrdinalIgnoreCase))
-        || (style.TryGetValue("visibility", out var visibility) && visibility.Equals("hidden", StringComparison.OrdinalIgnoreCase))
         || (style.TryGetValue("opacity", out var opacity) && Number(opacity, out _) == 0);
+
+    /// <summary>
+    /// visibility for a picture, from its own style and the styles above it, the nearest first. The first that names
+    /// a value decides: "hidden" (and "collapse", which is "hidden" for everything but table rows and columns) hides,
+    /// "visible" and "initial" show. "inherit", "unset", "revert" and a word CSS does not know name nothing, so what
+    /// is further out decides; with nothing named the picture is seen.
+    /// </summary>
+    private static bool HiddenByVisibility(IEnumerable<Dictionary<string, string>> nearestFirst)
+    {
+        foreach (var style in nearestFirst)
+        {
+            if (!style.TryGetValue("visibility", out var value)) continue;
+            switch (value.Trim().ToLowerInvariant())
+            {
+                case "hidden" or "collapse": return true;
+                case "visible" or "initial": return false;
+            }
+        }
+        return false;
+    }
 
     /// <summary>A size in pixels, or null when it is not known. 0 is 0 in any unit; a number with no unit or "px" is
     /// pixels; an attribute is read the way HTML reads it ("2x" is 2), except a percentage.</summary>

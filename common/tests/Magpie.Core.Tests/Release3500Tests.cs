@@ -152,6 +152,60 @@ public class Release3500Tests
         Assert.Equal(invisible ? TrackerKind.Invisible : null, hit?.Kind);
     }
 
+    [Theory]
+    // visibility is handed down and can be taken back: the nearest element that names it decides, the picture first.
+    [InlineData("visibility:visible", new[] { "visibility:hidden" }, false)]                    // the picture takes it back
+    [InlineData("border:0", new[] { "visibility:visible", "visibility:hidden" }, false)]         // something nearer takes it back
+    [InlineData("border:0", new[] { "padding:0", "visibility:visible", "color:red", "visibility:hidden" }, false)]
+    [InlineData("border:0", new[] { "visibility:hidden", "visibility:visible" }, true)]          // hidden is the nearer one
+    [InlineData("visibility:hidden", new[] { "visibility:visible" }, true)]
+    [InlineData("border:0", new[] { "visibility:hidden" }, true)]
+    [InlineData("visibility:inherit", new[] { "visibility:hidden" }, true)]                      // "inherit" names nothing
+    [InlineData("visibility:unset", new[] { "color:red", "visibility:hidden" }, true)]
+    [InlineData("visibility:nonsense", new[] { "visibility:hidden" }, true)]                     // a word CSS does not know
+    [InlineData("visibility:inherit", new[] { "visibility:visible", "visibility:hidden" }, false)]
+    [InlineData("visibility:initial", new[] { "visibility:hidden" }, false)]
+    [InlineData("VISIBILITY: Visible !important", new[] { "margin:0", "Visibility:HIDDEN" }, false)]
+    [InlineData("visibility:collapse", new string[0], true)]                                     // "collapse" hides a picture
+    [InlineData("border:0", new[] { "visibility:collapse" }, true)]
+    [InlineData("visibility:visible", new string[0], false)]
+    // display:none and opacity:0 cannot be taken back by what is inside them.
+    [InlineData("visibility:visible", new[] { "display:none" }, true)]
+    [InlineData("visibility:visible;display:block;opacity:1", new[] { "visibility:visible", "opacity:0" }, true)]
+    [InlineData("display:block", new[] { "visibility:visible", "display:none", "visibility:visible" }, true)]
+    public void Hidden_visibility_can_be_taken_back_by_what_is_inside_but_display_and_opacity_cannot(string own, string[] above, bool invisible)
+    {
+        Assert.Equal(invisible, TrackerProtection.IsInvisible("600", "80", own, above));
+        Assert.Equal(invisible, TrackerProtection.IsInvisible(new PictureFacts("600", "80", own, above)));
+        var hit = TrackerProtection.Classify("https://img.northwind.example/p.gif", new PictureFacts("600", "80", own, above), Mine);
+        Assert.Equal(invisible ? TrackerKind.Invisible : null, hit?.Kind);
+    }
+
+    [Fact]
+    public void A_visible_picture_inside_something_hidden_is_shown_and_stays_in_a_saved_page()
+    {
+        // The pattern of a template that hides a block and shows one part of it again.
+        const string shown = "https://img.northwind.example/banner.png";
+        const string hidden = "https://img.northwind.example/spacer.png";
+        var html = "<div style=\"visibility:hidden\"><p>Preheader</p>"
+            + $"<table><tr><td style=\"visibility:visible\"><img src=\"{shown}\" width=\"600\" height=\"120\" alt=\"Lisbon\"></td></tr></table>"
+            + $"<img src=\"{hidden}\" width=\"600\" height=\"20\"></div>";
+        var doc = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var facts = PictureFacts.Of(doc.QuerySelector("td img")!);
+        Assert.Equal(new[] { "visibility:visible", "visibility:hidden" }, facts.AncestorStyles);   // the nearest first
+        Assert.False(TrackerProtection.IsInvisible(facts));
+
+        var body = HtmlRenderer.SanitizeBody(html, NoInline, Policy(pictures: true));
+        Assert.Contains($" src=\"{shown}\"", body.Html);
+        Assert.DoesNotContain(hidden, body.Html);                                                   // still hidden: a tracker
+        Assert.Equal(new[] { TrackerKind.Invisible }, body.Trackers.Select(t => t.Kind));
+        Assert.Contains($" src=\"{shown}\"", EmailSaver.HtmlOf(Mail(7), Letter(html), Policy(pictures: true)));
+        // While pictures wait it is one ordinary picture that waits, not a tracker.
+        var waiting = HtmlRenderer.SanitizeBody(html, NoInline, Policy(pictures: false));
+        Assert.Equal(1, waiting.BlockedImages);
+        Assert.Single(waiting.Trackers);
+    }
+
     [Fact]
     public void The_facts_of_a_picture_are_read_from_the_parsed_HTML()
     {
