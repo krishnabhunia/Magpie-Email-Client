@@ -48,11 +48,13 @@ public static class WindowsVersionRecovery
             File.Copy(snapshot.ApplicationPath, staged, false);
             if (!VersionBackup.MatchesApplication(snapshot, staged))
                 throw new InvalidDataException("The recovery application did not match its saved checksum.");
-            if (File.Exists(exe)) File.Move(exe, failed);
-            try { File.Move(staged, exe); }
+            // A Magpie.exe that has just been started can be held for a moment by a program outside Magpie. Each
+            // rename waits a few seconds for that; a file that stays held is still reported as it was before.
+            if (File.Exists(exe)) SelfUpdate.MoveWhenFree(exe, failed);
+            try { SelfUpdate.MoveWhenFree(staged, exe); }
             catch
             {
-                if (!File.Exists(exe) && File.Exists(failed)) File.Move(failed, exe);
+                if (!File.Exists(exe) && File.Exists(failed)) SelfUpdate.MoveWhenFree(failed, exe);
                 throw;
             }
             return VersionBackup.MatchesApplication(snapshot, exe);

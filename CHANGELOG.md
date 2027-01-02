@@ -7,6 +7,11 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 34.0.1 (2 Jan 2027)
+<!-- closes: #224 -->
+### Fixed
+- **Going back to the previous version no longer fails when Windows is still busy with the file.** When a new version could not start and Magpie went back to the one before, it renamed its own program file once. If another program had that file open at that moment, the recovery stopped, in the worst case with "Recovery needs attention". Magpie now waits for the file, up to about four and a half seconds, and carries on. A file that stays in use is still reported, as before.
+
 ## 34.0.0 (1 Jan 2027)
 <!-- closes: #68 -->
 ### New
