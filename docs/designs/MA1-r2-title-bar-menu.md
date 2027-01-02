@@ -314,7 +314,7 @@ Option A with keys K1. Nothing in this section was seen on a screen: it was buil
 | 5 | The New tag | A green tag on the Update line while the green title bar button shows (the same rule, `UpdateService.IsUpdateVisible`). |
 | 6 | Ctrl+K | Four new commands: Rules, Templates, Signatures and replies, Update or downgrade, each showing "Alt+M, R" and so on. The Settings command now shows Ctrl+, . |
 | 7 | Settings → Keyboard shortcuts | Three new rows: Alt+M, Alt+M then R / T / S / U, Ctrl+, . |
-| 8 | What each line opens | Rules → Settings on Rules (the Filters tab, 7.5 row 4) · Templates → Settings on Templates · Signatures & replies → Settings on that page · Update or downgrade… → the version window itself · Settings → Settings on General (7.5 row 5). Settings already open comes to the front on the page asked for. |
+| 8 | What each line opens | Rules → Settings on Rules (on Filters when Settings was closed, 7.5 row 4; a Settings window that is already open keeps the Rules tab it is on — corrected 2 Jan 2027, section 9) · Templates → Settings on Templates · Signatures & replies → Settings on that page · Update or downgrade… → the version window itself · Settings → Settings on General (7.5 row 5). Settings already open comes to the front on the page asked for. |
 
 ### 8.2 Readings made where revision 2 is silent
 
@@ -353,3 +353,68 @@ The table of section 5 holds as shown: the list is reached from the right-click 
 | 2 | Alt+M in Magpie's own title bar: no beep, no window menu | A try on Windows (7.6). The key is marked as used before Windows sees it, which is the usual way to stop the beep. |
 | 3 | Alt+M and Ctrl+, while the cursor is inside the text of an email | A try on Windows (7.6). The same holds for Ctrl+K today. |
 | 4 | The list's place under the button at the right edge of a screen | A look on a PC. If it does not fit it falls back to Windows' own place for a menu. |
+
+---
+
+## 9. Fixes after a review of 30.0.0 (2 Jan 2027, 34.0.1, issue 225)
+
+A review of the build found nine faults and one gap in the on-screen test. Nothing in the approved design changes: each
+fix makes the build do what sections 3, 4 and 8 already say.
+
+### 9.1 What was wrong and what it does now
+
+| SrNo. | Fault in 30.0.0 | Now | How |
+|---|---|---|---|
+| 1 | A second click on the Menu button closed the list and opened it again | The second click closes the list | A press outside an open list closes it (Windows' own menu code). The list notes that press; when the Menu button then gets the same press (same time stamp), it leaves it alone, so no click follows (`QuickMenuActions.ClosedByPress`, `MainWindow.OnMenuButtonPress`) |
+| 2 | Alt let go and pressed again, then M: the list closed on the Alt and the M opened a new one | Alt+M closes the list however it is pressed. Alt pressed and let go with no other key closes it too | The list marks a bare Alt as used, so Windows' menu code does not close it on that key; the list closes on Alt+M, or when Alt is let go with nothing in between |
+| 3 | Ctrl+K: "new message" found only **Templates** | **Compose email** is found, and listed first | "message" is one of Compose email's other words |
+| 4 | Ctrl+K: "update" + Enter ran **Check feeds now** | It runs **Update or downgrade** | Commands whose own name has every typed word are listed first (`WorkspaceCommandSearch.Rank`); the rest keep their order. This holds for every Ctrl+K search |
+| 5 | Settings → Keyboard shortcuts cut the end off "Alt+M,  then  R  /  T  /  S  /  U" | Every key is whole | The key column is as wide as its longest key, and never narrower than before |
+| 6 | A minimised Settings window stayed on the taskbar | It comes back, on the page asked for | `SettingsWindow.Open` restores it before bringing it to the front |
+| 7 | Section 8.1 row 8 said the Rules line opens "the Filters tab" | The wording is corrected; nothing changes in Magpie | The Rules page starts on Filters when Settings opens. A Settings window that is already open keeps the tab it is on: the design (4.1, 4.2 row 3) asks for the page, not for a tab, and pulling someone off the Auto-delete tab they are working on would be a change nobody asked for |
+| 8 | The Update line was on when the list opened, Magpie's own check for updates started, and picking the line did nothing | Magpie says "Magpie is busy with a version right now. Try again in a moment." — on the strip under the list of emails, with a **Try again** link; in Calendar and Contacts, where that list and its strip are hidden, in a small box with OK | `QuickMenuActions.RunLine` → `Notice` → `Say` (the strip, or `Box`) |
+| 9 | After a click inside the text of an email, a list opened by a right-click on the gear or by Alt+M got no letter, no arrow and no Esc | The list has the keyboard while it is open; the email has it back when the list is gone | The keyboard was inside the web part, which is another program's window: Windows sends it every key. The list's button takes the keyboard first (`BorrowKeyboard`), and the web part gets it back when the list closes (`GiveKeyboardBack`) — unless you moved the keyboard somewhere else in between, or the click that closed the list is on the list's own button (the button is held down then and keeps the keyboard, so a left click on the gear still opens Settings) |
+
+One more, found while fixing fault 2: a list that one of its own keys has closed can still have the keyboard for a
+moment (read from the code of Windows' own menu: until Magpie is next idle, not for the whole fade). It takes no key
+then, so an R typed right after the Alt+M that closed the list does not open Rules.
+
+Fault 5 has a second half: with the key column wider, the words beside a key have less room, and in a Settings window
+dragged narrower than it opens a long line was cut off at the edge of the card. The words now wrap.
+
+### 9.2 The on-screen test
+
+In 30.0.0 the test built the list and ran its letters by calling the code directly: the hook-up of the Menu button, the
+gear's right-click, Alt+M and Ctrl+, could be taken out and every check still passed. `QuickMenuSmoke.cs` now also:
+
+| SrNo. | Check | How |
+|---|---|---|
+| 1 | A click on the Menu button opens the list under it | The button's own click event is raised |
+| 2 | A right-click on the gear opens the same list under the gear | The gear's own mouse event is raised |
+| 3 | Alt+M and Ctrl+, in the main window | Real key events are raised on the main window |
+| 4 | R, Alt+M, Alt by itself, Alt then a letter, in the open list | Real key events are raised on the open list |
+| 5 | A second click does not open the list again | The press that closed the list is raised on the Menu button, then a later one |
+| 6 | The Update line says why | The line is run while the update service is busy; then the line is said for real: on the strip of the test's main list, and through a stand-in for the box |
+| 7 | Every key of Settings → Keyboard shortcuts fits its column | The real page is laid out and measured |
+| 8 | A minimised Settings window comes back | Settings is opened, minimised and asked for again |
+| 9 | The keyboard after a click in a web part | A small native text box stands in for the web view: the list takes the keyboard, and the text box has it back after Esc, after a letter, and not after the keyboard was moved elsewhere or while the list's button is held down. Where the session gives a test window no keyboard, or a list no mouse, the check prints "QUICK_MENU_KEYBOARD not checked" with the reason and is left out; otherwise it prints "QUICK_MENU_KEYBOARD checked." |
+| 10 | Ctrl+K: "update", "new message", "rules" | The main window's own list of commands is put into the real Ctrl+K window and the words are typed |
+
+Four stand-ins make this possible (`QuickMenuActions.Held`, `Shower`, `Notice`, `Box`): a test can raise a key but
+cannot hold Alt down, Windows opens no list under a button of a window that is not on a screen, the test's main window
+is not the program's main window, and a box would wait for a click.
+
+### 9.3 Not verified
+
+This was built in a Linux session, which cannot run Magpie. Nobody has pressed a key or clicked a button.
+
+| SrNo. | Point | What it needs |
+|---|---|---|
+| 1 | Faults 1, 2 and 9 on a real PC | A try on Windows: click the Menu button twice; Alt+M, let go, Alt+M; click in an email, right-click the gear, press T. The fixes follow from reading the code of Windows' own menu (WPF 8.0). The on-screen test checks them with events it raises itself when the build server runs it — look for "QUICK_MENU_KEYBOARD checked." in that run; if it says "not checked", fault 9 rests on reading alone |
+| 2 | Fault 9 with the real web view | The on-screen test uses a native text box of Magpie's own. The web view's keyboard is in another program (Edge); that it hands the keyboard over and takes it back the same way is read from its code, not seen |
+| 3 | Alt+M while the cursor is inside the text of an email reaches Magpie at all | Still 8.5 row 3 |
+| 4 | Fault 9: click in an email, Alt+M, then click back inside the email to close the list, then click the Menu button | A try on Windows. Whether that click reaches the list or the web view first cannot be read from the code; both ways are handled, neither was seen |
+| 5 | Fault 9: Alt+M held down from inside an email | A try on Windows. By reading, the list may close and open once before it stays (in 30.0.0 it did so for as long as the keys were held) |
+| 6 | Fault 8: the line itself | The strip part is checked on the test's own list; the box in Calendar and Contacts is replaced by a stand-in. Nobody has seen either appear |
+| 7 | Fault 6: the Settings window comes to the front | The test checks that it is no longer minimised and shows the page asked for, not that it is in front of the main window |
+| 8 | Fault 5: how wide the key column now is, and how the words wrap in a narrow Settings window | A look on a PC. The test proves no key is cut off, not that it looks right |

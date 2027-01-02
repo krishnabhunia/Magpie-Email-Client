@@ -134,6 +134,7 @@ internal static partial class Program
             await CheckNotificationsAsync(owner, vm, engine, inbox);
             await CheckPrintAsync(owner, vm, engine, inbox);
             CheckFilterChips(owner, vm, engine);
+            CheckQuickMenuWindows(owner, vm);
             owner.Close();
             Console.WriteLine("PRODUCTIVITY_SMOKE_PASSED assertions=" + _assertions);
             return 0;

@@ -71,7 +71,9 @@ public sealed class CommandPaletteWindow : Window
     private void Refresh()
     {
         _list.Items.Clear();
-        foreach (var command in _commands.Where(c => WorkspaceCommandSearch.Matches(_query.Text, c.Title, c.Details, c.Aliases)))
+        // A command whose own name has the words comes before one that only mentions them (OrderBy keeps the rest in order).
+        foreach (var command in _commands.Where(c => WorkspaceCommandSearch.Matches(_query.Text, c.Title, c.Details, c.Aliases))
+            .OrderBy(c => WorkspaceCommandSearch.Rank(_query.Text, c.Title)))
         {
             var content = new StackPanel { Margin = new Thickness(4, 6, 4, 6) };
             content.Children.Add(new TextBlock { Text = command.Title + (command.Shortcut.Length == 0 ? "" : "    " + command.Shortcut),

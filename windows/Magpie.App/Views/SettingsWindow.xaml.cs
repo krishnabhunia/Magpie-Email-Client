@@ -18,6 +18,8 @@ public partial class SettingsWindow : Window
         if (_open != null)
         {
             if (page != null) _open._vm.GoTo(page);
+            // "Comes to the front" also for a window that was minimised: Activate alone leaves it on the taskbar.
+            if (_open.WindowState == WindowState.Minimized) _open.WindowState = WindowState.Normal;
             _open.Activate();
             return;
         }
@@ -273,8 +275,10 @@ public partial class SettingsWindow : Window
         for (int i = 0; i < keys.Count; i++)
         {
             KeysGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var k = new TextBlock { Text = keys[i].key, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) };
-            var w = new TextBlock { Text = keys[i].what, Margin = new Thickness(0, 4, 0, 4) };
+            // The key column is as wide as its longest key; the 16 at the right keeps that key off the words beside it.
+            var k = new TextBlock { Text = keys[i].key, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 16, 4) };
+            // The words wrap: in a narrow Settings window a long line was cut off at the edge of the card.
+            var w = new TextBlock { Text = keys[i].what, Margin = new Thickness(0, 4, 0, 4), TextWrapping = TextWrapping.Wrap };
             Grid.SetRow(k, i);
             Grid.SetRow(w, i);
             Grid.SetColumn(w, 1);

@@ -7,6 +7,18 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
+## 34.0.1 (2 Jan 2027)
+<!-- closes: #225 -->
+### Fixed
+- **A second click on the Menu button closes its list.** The list in the title bar went away and came straight back, so it could only be closed with Esc or a click somewhere else.
+- **Alt+M closes the list however you press it.** Letting go of Alt and pressing Alt+M again opened the list anew instead of closing it. Alt pressed and let go by itself closes the list too, as a menu does elsewhere in Windows.
+- **The list takes your keys after a click inside an email.** When you had clicked in the text of an email and then opened the list (a right-click on the Settings gear, or Alt+M), R, T, S, U, the arrow keys and Esc did nothing. The list now has the keyboard while it is open, and the email gets it back when the list goes.
+- **Ctrl+K: "new message" finds Compose email.** It found only Templates.
+- **Ctrl+K: a command whose name has your words comes first.** Typing "update" and pressing Enter ran **Check feeds now**; it now runs **Update or downgrade**. This holds for every search in Ctrl+K: commands that only mention the word in their help text follow the ones named after it.
+- **Update or downgrade… says why it cannot open.** If Magpie began checking for updates just after the list opened, picking the line did nothing. Magpie now says it is busy with a version — under the list of emails, with **Try again** beside it; in Calendar and Contacts, in a small box.
+- **A minimised Settings window comes back.** Rules, Templates, Signatures & replies and Settings from the Menu, Ctrl+, and the gear left a minimised Settings window on the taskbar.
+- **Settings → Keyboard shortcuts shows every key whole.** The end of "Alt+M,  then  R  /  T  /  S  /  U" was cut off. In a narrow Settings window the words beside a key now wrap instead of being cut off.
+
 ## 34.0.0 (1 Jan 2027)
 <!-- closes: #68 -->
 ### New
