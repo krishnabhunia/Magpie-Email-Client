@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AB1 — Attachments page: every file in your mail, with a preview</title>
+<meta name="claude:search" content="Design canvas AB1 for Magpie Mail: an Attachments page that lists every file in your mail, with search, sort and a preview beside the list. The reader compares option cards for four questions (where the page lives, list or grid, where the preview shows, what happens with files that are not downloaded yet), picks one card for each and copies a one-line answer. One page with small mock-ups of the mail window, short tables, and light and dark colours.">
+<style>
+:root{
+  --bg:#F7F6F2; --card:#FFFFFF; --border:#DCD8CF; --ctl-border:#C9C4B9; --divider:#ECE9E2;
+  --text:#14181C; --body:#23282E; --muted:#5A6068;
+  --accent:#14606E; --accent-ink:#14606E; --accent-subtle:#DFE9E9; --accent-border:#9FC3C8; --on-accent:#FFFFFF;
+  --titlebar:#14181C; --titlebar-text:#F1EFE9; --titlebar-muted:#B9B6AE;
+  --sidebar:#EDEBE5; --sidebar-border:#DCD8CF; --nav-text:#2B3036; --nav-selected:#FFFFFF;
+  --row-selected:#E1ECEC; --header:#F2F0EB; --badge:#E3E0D8;
+  --ok:#1B6B2E; --ok-subtle:#E3F1E6; --warn:#8A5300; --warn-subtle:#FDF1DC;
+  --paper:#FFFFFF; --paper-line:#C9C4B9;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --card:#1E2328; --border:#2C3238; --ctl-border:#3A4148; --divider:#22272C;
+    --text:#E8E6E1; --body:#D9D6D0; --muted:#9AA1A8;
+    --accent:#1F7F8C; --accent-ink:#6CC3CF; --accent-subtle:#1B2A2E; --accent-border:#2F5A61; --on-accent:#FFFFFF;
+    --titlebar:#0B0D0F; --titlebar-text:#E8E6E1; --titlebar-muted:#9AA1A8;
+    --sidebar:#15191D; --sidebar-border:#22272C; --nav-text:#D9D6D0; --nav-selected:#22282E;
+    --row-selected:#1B2A2E; --header:#181C20; --badge:#2C3238;
+    --ok:#5CC27A; --ok-subtle:#1C3324; --warn:#E0A04A; --warn-subtle:#3A2E1A;
+    --paper:#E8E6E1; --paper-line:#9AA1A8;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font:15px/1.5 'Segoe UI',system-ui,-apple-system,sans-serif;overflow-wrap:break-word}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 72px}
+h1{font-size:27px;line-height:1.2;margin:12px 0 8px;color:var(--text);font-weight:600;letter-spacing:-.01em}
+h2{font-size:19px;margin:44px 0 6px;color:var(--text);font-weight:600}
+h3{font-size:15px;margin:22px 0 8px;color:var(--text);font-weight:600}
+p{margin:6px 0 12px}
+.lead{font-size:16px;max-width:760px}
+.sub{color:var(--muted);margin:0 0 14px;max-width:760px}
+code{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:.92em;background:var(--header);border:1px solid var(--divider);border-radius:4px;padding:0 4px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--card);color:var(--body);border-radius:999px;padding:2px 11px;font-size:13px}
+.pill.id{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.status{display:inline-block;background:var(--warn-subtle);color:var(--warn);border-radius:8px;padding:8px 12px;font-weight:600;margin-top:6px}
+
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+.tscroll table{min-width:620px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--divider)}
+th{background:var(--header);color:var(--text);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{width:1%;white-space:nowrap;text-align:right;color:var(--muted)}
+td b{color:var(--text)}
+.yes,.no{display:inline-block;border-radius:999px;padding:0 9px;font-size:13px;font-weight:600}
+.yes{background:var(--ok-subtle);color:var(--ok)}
+.no{background:var(--badge);color:var(--body)}
+.says{color:var(--text);font-weight:600}
+
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.opt{appearance:none;-webkit-appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-width:0;
+  background:var(--card);border:2px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:11px}
+.opt:hover{border-color:var(--accent-border)}
+.opt:focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent-subtle)}
+.opt span{display:block}
+.opt .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opt .letter{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ctl-border);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--text);background:var(--card)}
+.opt[aria-pressed="true"] .letter{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.opt .ttl{font-weight:600;color:var(--text);font-size:15.5px;flex:1 1 150px;min-width:0}
+.opt .rec{background:var(--accent-subtle);color:var(--accent-ink);border:1px solid var(--accent-border);border-radius:999px;padding:0 9px;font-size:12px;font-weight:600}
+.opt .sel{display:none;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--accent-ink)}
+.opt[aria-pressed="true"] .sel{display:flex}
+.opt .sel svg{width:13px;height:13px}
+.opt .bl{position:relative;padding-left:15px;font-size:14px;margin-top:4px}
+.opt .bl::before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+
+/* mock-ups: small pictures of the affected part of Magpie */
+.mock{border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--bg);font-size:10.5px;line-height:1.3;color:var(--body);position:relative}
+.mock span,.mock div{display:block}
+.mock .fx{display:flex}
+.mock .in{display:inline}
+.m-tb{background:var(--titlebar);color:var(--titlebar-text);padding:3px 8px;font-size:10px;gap:6px;align-items:center}
+.m-tb .dim{color:var(--titlebar-muted);margin-left:auto}
+.m-body{height:156px}
+.m-sb{flex:none;width:90px;background:var(--sidebar);border-right:1px solid var(--sidebar-border);padding:5px 4px}
+.m-nav{padding:2px 5px;border-radius:4px;color:var(--nav-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-nav.on{background:var(--nav-selected);color:var(--text);font-weight:600;box-shadow:inset 2px 0 0 var(--accent-ink)}
+.m-gap{height:6px}
+.m-main{flex:1;min-width:0}
+.m-col{flex:1;min-width:0;background:var(--card)}
+.m-col.left{border-right:1px solid var(--border)}
+.m-bar{padding:3px 6px;border-bottom:1px solid var(--divider);gap:4px;align-items:center;background:var(--card);color:var(--muted);white-space:nowrap;overflow:hidden}
+.m-bar b{color:var(--text);font-weight:600}
+.m-seg{border:1px solid var(--ctl-border);border-radius:4px;overflow:hidden;flex:none}
+.m-seg span{padding:0 5px;color:var(--body)}
+.m-seg .on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.m-row{gap:5px;align-items:center;padding:3px 6px;border-bottom:1px solid var(--divider);white-space:nowrap;overflow:hidden}
+.m-row.on{background:var(--row-selected)}
+.m-bdg{flex:none;min-width:24px;text-align:center;font-size:8px;font-weight:700;background:var(--badge);color:var(--body);border-radius:3px;padding:1px 3px}
+.m-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.m-sz{flex:none;color:var(--muted)}
+.m-dl{flex:none;width:9px;height:9px;color:var(--accent-ink)}
+.m-prev{flex:1;min-width:0;background:var(--bg);padding:7px;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center}
+.m-page{background:var(--paper);border:1px solid var(--border);border-radius:2px;width:58%;max-width:90px;flex:1;min-height:0;padding:7px 6px}
+.m-page i{display:block;height:3px;border-radius:2px;background:var(--paper-line);margin-bottom:5px}
+.m-page i.s{width:60%}
+.m-note{color:var(--text);font-weight:600}
+.m-hint{color:var(--muted)}
+.m-btn{border:1px solid var(--ctl-border);background:var(--card);color:var(--text);border-radius:4px;padding:1px 7px;font-weight:600}
+.m-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.m-prog{width:70%;height:4px;border-radius:3px;background:var(--badge);overflow:hidden}
+.m-prog i{display:block;height:100%;width:45%;background:var(--accent-ink)}
+.m-float{position:absolute;right:8px;bottom:8px;width:56%;border:1px solid var(--ctl-border);border-radius:6px;overflow:hidden;background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.m-float .m-body{height:82px}
+.mock .m-tiles{flex:1;min-width:0;background:var(--card);padding:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:start}
+.m-tile{border:1px solid var(--divider);border-radius:4px;overflow:hidden;background:var(--card)}
+.mock .m-th{height:34px;display:flex;align-items:center;justify-content:center;background:var(--header)}
+.mock .m-th.p1{background:linear-gradient(135deg,var(--accent-subtle),var(--accent-border))}
+.mock .m-th.p2{background:linear-gradient(135deg,var(--warn-subtle),var(--accent-subtle))}
+.mock .m-th.p3{background:linear-gradient(135deg,var(--ok-subtle),var(--accent-border))}
+.m-cap{padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.m-stack{flex-direction:column}
+.m-stack .m-col.top{border-bottom:1px solid var(--border);flex:none}
+
+/* the bigger picture in "How it behaves" */
+.big{font-size:12.5px;line-height:1.35;border-radius:8px}
+.big .m-tb{font-size:12px;padding:6px 12px}
+.big .m-body{height:auto;min-height:330px}
+.big .m-sb{width:150px;padding:8px 6px}
+.big .m-nav{padding:4px 8px;display:flex;align-items:center;gap:6px}
+.big .m-nav svg{width:13px;height:13px;flex:none}
+.big .m-bar{padding:7px 10px;gap:8px;flex-wrap:wrap;white-space:normal}
+.big .m-title{font-size:15px;font-weight:600;color:var(--text)}
+.big .m-search{flex:1 1 180px;border:1px solid var(--ctl-border);border-radius:5px;padding:3px 8px;color:var(--muted);background:var(--card);min-width:0}
+.big .m-chip{border:1px solid var(--ctl-border);border-radius:5px;padding:2px 8px;color:var(--body);background:var(--card);white-space:nowrap}
+.big .m-row{padding:6px 10px;gap:9px;align-items:flex-start}
+.big .m-bdg{font-size:10px;width:42px;padding:3px 4px;margin-top:1px}
+.big .m-two{flex:1;min-width:0}
+.big .m-two span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.big .m-two .a{color:var(--text);font-weight:600}
+.big .m-two .b{color:var(--muted)}
+.big .m-right{flex:none;text-align:right;color:var(--muted)}
+.big .m-right .a{color:var(--body)}
+.big .m-dl{width:12px;height:12px;margin-top:3px}
+.big .m-two .m-tag{display:inline;border:1px solid var(--ctl-border);border-radius:3px;padding:0 4px;font-size:10.5px;font-weight:400;color:var(--body);margin-left:6px}
+.big .m-prev{align-items:stretch;justify-content:flex-start;text-align:left;padding:12px;gap:8px}
+.big .m-prev .nm{font-size:14.5px;font-weight:600;color:var(--text)}
+.big .m-prev .ln{color:var(--muted)}
+.big .m-prev .lk{color:var(--accent-ink);font-weight:600;text-decoration:underline}
+.big .m-acts{gap:6px;flex-wrap:wrap}
+.big .m-btn{padding:3px 10px;font-weight:600}
+.big .m-page{width:auto;max-width:none;align-self:center;flex:none;height:190px;aspect-ratio:210/297;padding:16px 14px}
+.big .m-page i{height:5px;margin-bottom:8px}
+.big .m-foot{padding:6px 10px;color:var(--muted);border-top:1px solid var(--divider);background:var(--card)}
+.big .m-foot .lk{color:var(--accent-ink);font-weight:600;text-decoration:underline}
+
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+.state{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:12px;font-size:14px}
+.state .when{color:var(--muted);font-size:13px;margin-bottom:6px}
+.state .box{border:1px dashed var(--ctl-border);border-radius:6px;padding:12px 10px;text-align:center;background:var(--bg)}
+.state .box b{display:block;color:var(--text);font-weight:600}
+.state .box .btn{display:inline-block;margin-top:8px;border-radius:5px;padding:3px 12px;font-weight:600;font-size:13px;background:var(--accent);color:var(--on-accent)}
+.state .box .btn.plain{background:var(--card);color:var(--text);border:1px solid var(--ctl-border)}
+.state .box .prog{height:5px;border-radius:3px;background:var(--badge);margin:10px auto 0;width:70%;overflow:hidden}
+.state .box .prog i{display:block;height:100%;width:45%;background:var(--accent-ink)}
+
+ul.plain{margin:8px 0 0;padding-left:20px;max-width:820px}
+ul.plain li{margin:4px 0}
+
+.picks{border:2px solid var(--accent-ink);border-radius:10px;background:var(--card);padding:16px;margin-top:12px}
+#picksOut{margin:0 0 10px;font:600 17px/1.4 Consolas,'Cascadia Mono',ui-monospace,monospace;color:var(--text);white-space:pre-wrap;word-break:break-word;background:var(--header);border:1px solid var(--divider);border-radius:6px;padding:10px 12px}
+#picksMeaning{margin:0 0 12px;padding-left:20px;font-size:14px}
+.copyrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#copyBtn{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:6px;padding:8px 16px;background:var(--accent);color:var(--on-accent)}
+#copyBtn:focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
+#copyNote{color:var(--ok);font-weight:600;min-height:1.5em}
+footer{margin-top:36px;color:var(--muted);font-size:13px}
+
+@media (max-width:860px){
+  .opts,.states{grid-template-columns:minmax(0,1fr)}
+  .big .m-sb{display:none}
+  .big .m-split{flex-direction:column}
+  .big .m-col.left{border-right:0;border-bottom:1px solid var(--border)}
+}
+@media (max-width:480px){
+  .wrap{padding:18px 14px 56px}
+  h1{font-size:23px}
+  .big .m-right .a{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="pills">
+    <span class="pill id">Design AB1</span>
+    <span class="pill">Written 26 Dec 2026</span>
+    <span class="pill">Shown 31 Dec 2026</span>
+    <span class="pill">Queue Q56</span>
+    <span class="pill">Issue #65</span>
+  </div>
+  <h1>Attachments page: every file in your mail, with a preview</h1>
+  <p class="lead">One place in Magpie that lists the files themselves — name, kind, size, from whom — across all your accounts. You search, sort and filter them, and see a picture, a PDF or a text file without opening the email.</p>
+  <div class="status">Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for your answer. Nothing is built.</div>
+</header>
+
+<h2>What you decide</h2>
+<p class="sub">Four questions. Tap one card under each. The line at the bottom of the page follows your choices.</p>
+<div class="tscroll">
+<table>
+<thead><tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Where does it live?</td><td>A its own page from the sidebar · B a Files view of the mail list · C its own window</td><td><b>A</b></td></tr>
+<tr><td>2</td><td>How are the files shown?</td><td>A a list · B a grid of tiles · C a list, with a grid for pictures</td><td><b>A</b></td></tr>
+<tr><td>3</td><td>Where does the preview show?</td><td>A beside the list · B in the preview window Magpie has · C under the list</td><td><b>A</b> — B stays as a setting</td></tr>
+<tr><td>4</td><td>A file whose email is not on this PC yet</td><td>A comes when you select it, up to 5 MB · B always waits for your click · C not listed until it is here</td><td><b>A</b> — B and C stay as settings</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- ───────────── Question 1 ───────────── -->
+<h2>1. Where does it live?</h2>
+<p class="sub">The issue asks for a "sidebar entry". Calendar and Contacts are already pages of this kind.</p>
+<div class="opts" data-q="1">
+
+  <button type="button" class="opt" data-opt="A" data-title="its own page from the sidebar (Ctrl+4)" aria-pressed="true">
+    <span class="head"><span class="letter">A</span><span class="ttl">Its own page from the sidebar</span><span class="rec">Recommended</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-tb fx">Magpie</span>
+      <span class="m-body fx">
+        <span class="m-sb"><span class="m-nav">Inbox</span><span class="m-nav">Sent</span><span class="m-nav">Archive</span><span class="m-gap"></span><span class="m-nav">Calendar</span><span class="m-nav">Contacts</span><span class="m-nav on">Attachments</span></span>
+        <span class="m-main fx">
+          <span class="m-col left">
+            <span class="m-bar fx"><b>Attachments</b></span>
+            <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span></span>
+            <span class="m-row fx"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span></span>
+            <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+            <span class="m-row fx"><span class="m-bdg">DOCX</span><span class="m-nm">Travel policy.docx</span></span>
+          </span>
+          <span class="m-prev fx"><span class="m-page"><i></i><i></i><i class="s"></i><i></i><i class="s"></i></span></span>
+        </span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">A line <b>Attachments</b> under Contacts. Ctrl+4 opens it.</span>
+      <span class="bl">Takes the place of the list and the reading pane, as Calendar and Contacts do.</span>
+      <span class="bl">Leaves the mail list as it is.</span>
+      <span class="bl">Costs one more line in the sidebar.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="B" data-title="a Files view of the mail list" aria-pressed="false">
+    <span class="head"><span class="letter">B</span><span class="ttl">A Files view of the mail list</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-tb fx">Magpie</span>
+      <span class="m-body fx">
+        <span class="m-sb"><span class="m-nav on">Inbox</span><span class="m-nav">Sent</span><span class="m-nav">Archive</span><span class="m-gap"></span><span class="m-nav">Calendar</span><span class="m-nav">Contacts</span></span>
+        <span class="m-main fx">
+          <span class="m-col left">
+            <span class="m-bar fx"><span class="m-seg fx"><span>Emails</span><span class="on">Files</span></span></span>
+            <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span></span>
+            <span class="m-row fx"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span></span>
+            <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+            <span class="m-row fx"><span class="m-bdg">DOCX</span><span class="m-nm">Travel policy.docx</span></span>
+          </span>
+          <span class="m-prev fx"><span class="m-page"><i></i><i></i><i class="s"></i><i></i><i class="s"></i></span></span>
+        </span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">A switch <b>Emails / Files</b> above the list. The reading pane shows the file.</span>
+      <span class="bl">No new place to learn.</span>
+      <span class="bl">The list is built for conversations: tick boxes, the bar of ticked emails and the row buttons would each need a rule for files.</span>
+      <span class="bl">Most risk, in the biggest part of the app.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="C" data-title="its own window" aria-pressed="false">
+    <span class="head"><span class="letter">C</span><span class="ttl">Its own window</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-back">
+        <span class="m-tb fx">Magpie</span>
+        <span class="m-body fx">
+          <span class="m-sb"><span class="m-nav on">Inbox</span><span class="m-nav">Sent</span><span class="m-nav">Archive</span></span>
+          <span class="m-main fx"><span class="m-col left"><span class="m-row fx"><span class="m-nm">Anita Rao</span></span><span class="m-row fx"><span class="m-nm">Northwind Travel</span></span></span><span class="m-col"></span></span>
+        </span>
+      </span>
+      <span class="m-float">
+        <span class="m-tb fx">Attachments — Magpie</span>
+        <span class="m-body fx">
+          <span class="m-col left">
+            <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span></span>
+            <span class="m-row fx"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span></span>
+            <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+          </span>
+          <span class="m-prev fx"><span class="m-page"><i></i><i></i><i class="s"></i></span></span>
+        </span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">Opens from Ctrl+K and the title bar.</span>
+      <span class="bl">Can sit on a second screen beside your mail.</span>
+      <span class="bl">Not a sidebar entry, so harder to find.</span>
+      <span class="bl">One more window to place and remember.</span>
+    </span>
+  </button>
+</div>
+
+<!-- ───────────── Question 2 ───────────── -->
+<h2>2. How are the files shown?</h2>
+<p class="sub">With the choice every account starts with, most files are not on this PC, so Magpie has no picture of them to show.</p>
+<div class="opts" data-q="2">
+
+  <button type="button" class="opt" data-opt="A" data-title="a list, one line per file" aria-pressed="true">
+    <span class="head"><span class="letter">A</span><span class="ttl">A list</span><span class="rec">Recommended</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx">
+        <span class="m-col">
+          <span class="m-bar fx"><b>Attachments</b><span class="in">· 1,284 files</span></span>
+          <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span><span class="m-sz">12 Dec · 2.4 MB</span></span>
+          <span class="m-row fx"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span><span class="m-sz">11 Dec · 3.1 MB</span></span>
+          <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span><span class="m-sz">9 Dec · 184 KB</span></span>
+          <span class="m-row fx"><span class="m-bdg">DOCX</span><span class="m-nm">Travel policy.docx</span><span class="m-sz">5 Dec · 96 KB</span></span>
+          <span class="m-row fx"><span class="m-bdg">ZIP</span><span class="m-nm">Brochures.zip</span><span class="m-sz">2 Dec · 18 MB</span></span>
+          <span class="m-row fx"><span class="m-bdg">TXT</span><span class="m-nm">notes.txt</span><span class="m-sz">28 Nov · 4 KB</span></span>
+        </span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">One line per file: kind, name, sender and subject, date, size.</span>
+      <span class="bl">Works for every kind of file, also one that is not on this PC.</span>
+      <span class="bl">Pictures are seen one at a time, in the preview.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="B" data-title="a grid of tiles" aria-pressed="false">
+    <span class="head"><span class="letter">B</span><span class="ttl">A grid of tiles</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx">
+        <span class="m-tiles">
+          <span class="m-tile"><span class="m-th p1"></span><span class="m-cap">Site visit 14.jpg</span></span>
+          <span class="m-tile"><span class="m-th"><span class="m-bdg">PDF</span></span><span class="m-cap">Q3 vendor invoices.pdf</span></span>
+          <span class="m-tile"><span class="m-th"><span class="m-bdg">JPG</span></span><span class="m-cap">Site visit 15.jpg</span></span>
+          <span class="m-tile"><span class="m-th"><span class="m-bdg">XLSX</span></span><span class="m-cap">Budget 2027 draft.xlsx</span></span>
+          <span class="m-tile"><span class="m-th p2"></span><span class="m-cap">Hotel front.png</span></span>
+          <span class="m-tile"><span class="m-th"><span class="m-bdg">ZIP</span></span><span class="m-cap">Brochures.zip</span></span>
+        </span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">A small picture of each file. Good for photos.</span>
+      <span class="bl">A small picture needs the file on this PC. Most are not, so most tiles would be plain badges.</span>
+      <span class="bl">Needs a store of small pictures with a size limit.</span>
+      <span class="bl">Poor for names, dates and sizes.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="C" data-title="a list, with a grid for pictures as a switch" aria-pressed="false">
+    <span class="head"><span class="letter">C</span><span class="ttl">A list, with a grid for pictures</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-bar fx"><b>Attachments</b><span class="m-seg fx" style="margin-left:auto"><span>List</span><span class="on">Pictures</span></span></span>
+      <span class="m-body fx" style="height:135px">
+        <span class="m-tiles">
+          <span class="m-tile"><span class="m-th p1"></span><span class="m-cap">Site visit 14.jpg</span></span>
+          <span class="m-tile"><span class="m-th p3"></span><span class="m-cap">Site visit 12.jpg</span></span>
+          <span class="m-tile"><span class="m-th p2"></span><span class="m-cap">Hotel front.png</span></span>
+          <span class="m-tile"><span class="m-th p3"></span><span class="m-cap">Team photo.jpg</span></span>
+          <span class="m-tile"><span class="m-th p2"></span><span class="m-cap">Map.png</span></span>
+          <span class="m-tile"><span class="m-th p1"></span><span class="m-cap">Stall.jpg</span></span>
+        </span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">The list of A, plus a switch <b>List / Pictures</b> that shows the pictures on this PC as tiles.</span>
+      <span class="bl">The best of both for people with many photos.</span>
+      <span class="bl">Two layouts to build and test, and the same store of small pictures as B.</span>
+      <span class="bl">A good second step after A.</span>
+    </span>
+  </button>
+</div>
+
+<!-- ───────────── Question 3 ───────────── -->
+<h2>3. Where does the preview show?</h2>
+<p class="sub">The issue says "inline preview". Magpie already has a preview window for pictures and PDFs, opened from the file card in an email.</p>
+<div class="opts" data-q="3">
+
+  <button type="button" class="opt" data-opt="A" data-title="beside the list" aria-pressed="true">
+    <span class="head"><span class="letter">A</span><span class="ttl">Beside the list</span><span class="rec">Recommended</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx">
+        <span class="m-col left">
+          <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span></span>
+          <span class="m-row fx"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span></span>
+          <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+          <span class="m-row fx"><span class="m-bdg">DOCX</span><span class="m-nm">Travel policy.docx</span></span>
+          <span class="m-row fx"><span class="m-bdg">ZIP</span><span class="m-nm">Brochures.zip</span></span>
+        </span>
+        <span class="m-prev fx"><span class="m-hint">PDF document · 2.4 MB</span><span class="m-page"><i></i><i></i><i class="s"></i><i></i><i class="s"></i></span></span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">The right part of the page shows the selected file, with its buttons.</span>
+      <span class="bl">Arrow down the list and look.</span>
+      <span class="bl">Drag the divider; its place is remembered.</span>
+      <span class="bl">Takes width from the list on a small screen.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="B" data-title="in the preview window Magpie already has" aria-pressed="false">
+    <span class="head"><span class="letter">B</span><span class="ttl">In the preview window</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx">
+        <span class="m-col">
+          <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span><span class="m-sz">Anita Rao · 2.4 MB</span></span>
+          <span class="m-row fx"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span></span>
+          <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+          <span class="m-row fx"><span class="m-bdg">DOCX</span><span class="m-nm">Travel policy.docx</span></span>
+          <span class="m-row fx"><span class="m-bdg">ZIP</span><span class="m-nm">Brochures.zip</span></span>
+        </span>
+      </span>
+      <span class="m-float">
+        <span class="m-tb fx">Q3 vendor invoices.pdf</span>
+        <span class="m-body fx"><span class="m-prev fx"><span class="m-page"><i></i><i></i><i class="s"></i><i></i></span></span></span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">The list takes the whole page. Space or <b>Preview</b> opens the window Magpie has today.</span>
+      <span class="bl">Least to build.</span>
+      <span class="bl">Not inline: one window for each look.</span>
+      <span class="bl">Stays as a setting: <b>Preview beside the list</b>, off.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="C" data-title="under the list" aria-pressed="false">
+    <span class="head"><span class="letter">C</span><span class="ttl">Under the list</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx m-stack">
+        <span class="m-col top">
+          <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span><span class="m-sz">2.4 MB</span></span>
+          <span class="m-row fx"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span><span class="m-sz">3.1 MB</span></span>
+          <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span><span class="m-sz">184 KB</span></span>
+        </span>
+        <span class="m-prev fx"><span class="m-page" style="max-width:150px;width:70%"><i></i><i class="s"></i><i></i></span></span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">The list keeps its full width.</span>
+      <span class="bl">A PDF page or a photo is tall. Half the height is a poor place for it.</span>
+      <span class="bl">Not offered as a setting.</span>
+    </span>
+  </button>
+</div>
+
+<!-- ───────────── Question 4 ───────────── -->
+<h2>4. A file whose email is not on this PC yet</h2>
+<p class="sub">Every account starts with <b>Only when I open the email</b>: Magpie keeps an email's text, not its files. So for most lines of the list, looking at a file means getting it first. Getting a file gets its whole email.</p>
+<div class="opts" data-q="4">
+
+  <button type="button" class="opt" data-opt="A" data-title="listed; it comes when you select it, up to 5 MB" aria-pressed="true">
+    <span class="head"><span class="letter">A</span><span class="ttl">It comes when you select it, up to 5 MB</span><span class="rec">Recommended</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx">
+        <span class="m-col left">
+          <span class="m-row fx"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span></span>
+          <span class="m-row fx on"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span><svg class="m-dl" viewBox="0 0 12 12"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+          <span class="m-row fx"><span class="m-bdg">ZIP</span><span class="m-nm">Brochures.zip</span><svg class="m-dl" viewBox="0 0 12 12"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="m-prev fx"><span class="m-hint">JPG picture · 3.1 MB</span><span class="m-note">Getting the file…</span><span class="m-prog"><i></i></span></span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">Every file is listed by name and size.</span>
+      <span class="bl">Select a file and it comes, when its email is 5 MB or less. Like the mail list, where selecting an email gets its text.</span>
+      <span class="bl">A bigger one waits for <b>Get the file (18 MB)</b>.</span>
+      <span class="bl">Uses the connection while you browse.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="B" data-title="listed; it always waits for your click" aria-pressed="false">
+    <span class="head"><span class="letter">B</span><span class="ttl">It always waits for your click</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx">
+        <span class="m-col left">
+          <span class="m-row fx"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span></span>
+          <span class="m-row fx on"><span class="m-bdg">JPG</span><span class="m-nm">Site visit 14.jpg</span><svg class="m-dl" viewBox="0 0 12 12"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+          <span class="m-row fx"><span class="m-bdg">ZIP</span><span class="m-nm">Brochures.zip</span><svg class="m-dl" viewBox="0 0 12 12"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="m-prev fx"><span class="m-note">This file is not on this PC yet.</span><span class="m-btn pri">Get the file (3.1 MB)</span></span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">Every file is listed.</span>
+      <span class="bl">Nothing comes down unless you say so.</span>
+      <span class="bl">One click more for most files.</span>
+      <span class="bl">Stays as a setting: <b>Wait for my click</b>.</span>
+    </span>
+  </button>
+
+  <button type="button" class="opt" data-opt="C" data-title="not listed until its email is on this PC" aria-pressed="false">
+    <span class="head"><span class="letter">C</span><span class="ttl">Not listed until it is here</span><span class="sel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Selected</span></span>
+    <span class="mock" aria-hidden="true">
+      <span class="m-body fx">
+        <span class="m-col left">
+          <span class="m-bar fx"><b>Attachments</b><span class="in">· 2 files</span></span>
+          <span class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-nm">Q3 vendor invoices.pdf</span></span>
+          <span class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-nm">Budget 2027 draft.xlsx</span></span>
+        </span>
+        <span class="m-prev fx"><span class="m-page"><i></i><i></i><i class="s"></i><i></i><i class="s"></i></span></span>
+      </span>
+    </span>
+    <span class="bls">
+      <span class="bl">Only files whose email is whole on this PC are listed.</span>
+      <span class="bl">No waiting; the same offline.</span>
+      <span class="bl">By default the list would be nearly empty. It would not be "every attachment".</span>
+      <span class="bl">Stays as a setting: <b>Do not list them</b>.</span>
+    </span>
+  </button>
+</div>
+
+<!-- ───────────── How it behaves ───────────── -->
+<h2>How it behaves</h2>
+<p class="sub">For the recommended cards: 1-A, 2-A, 3-A, 4-A. The written design (<code>AB1-attachments-browser.md</code>) has every line, with where each would live in the code.</p>
+
+<div class="mock big" role="img" aria-label="Mock-up of the Attachments page: the sidebar with Attachments selected, a list of six files with search and filters, and a preview of a PDF beside the list.">
+  <div class="m-tb fx">Magpie <span class="dim">27.1.0</span></div>
+  <div class="m-body fx">
+    <div class="m-sb">
+      <div class="m-nav">Inbox</div><div class="m-nav">Sent</div><div class="m-nav">Drafts</div><div class="m-nav">Archive</div><div class="m-nav">Trash</div>
+      <div class="m-gap"></div>
+      <div class="m-nav">Calendar</div><div class="m-nav">Contacts</div>
+      <div class="m-nav on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 4.5v6.2a3.5 3.5 0 01-7 0V4.2a2.3 2.3 0 014.6 0v6.3a1.1 1.1 0 01-2.2 0V5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Attachments</div>
+    </div>
+    <div class="m-main fx m-split">
+      <div class="m-col left" style="flex:1.25">
+        <div class="m-bar fx"><span class="m-title">Attachments</span><span class="in">1,284 files</span><span class="m-search">Search files  (name, sender, subject)</span></div>
+        <div class="m-bar fx"><span class="m-chip">All types ▾</span><span class="m-chip">All accounts ▾</span><span class="m-chip">Received and sent ▾</span><span class="m-chip">Newest first ▾</span><span class="m-chip">More ▾</span></div>
+        <div class="m-row fx on"><span class="m-bdg">PDF</span><span class="m-two"><span class="a">Q3 vendor invoices.pdf</span><span class="b">Anita Rao · Q3 vendor invoices</span></span><span class="m-right"><span class="a">12 Dec</span><span>2.4 MB</span></span></div>
+        <div class="m-row fx"><span class="m-bdg">JPG</span><span class="m-two"><span class="a">Site visit 14.jpg</span><span class="b">Northwind Travel · Photos from the site visit</span></span><svg class="m-dl" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-right"><span class="a">11 Dec</span><span>3.1 MB</span></span></div>
+        <div class="m-row fx"><span class="m-bdg">XLSX</span><span class="m-two"><span class="a">Budget 2027 draft.xlsx<span class="m-tag">Sent</span></span><span class="b">To Anita Rao · Budget for next year</span></span><span class="m-right"><span class="a">9 Dec</span><span>184 KB</span></span></div>
+        <div class="m-row fx"><span class="m-bdg">DOCX</span><span class="m-two"><span class="a">Travel policy.docx</span><span class="b">Northwind Travel · Updated travel policy</span></span><svg class="m-dl" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-right"><span class="a">5 Dec</span><span>96 KB</span></span></div>
+        <div class="m-row fx"><span class="m-bdg">ZIP</span><span class="m-two"><span class="a">Brochures.zip</span><span class="b">Northwind Travel · Brochures for the fair</span></span><svg class="m-dl" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6M3.5 5.5L6 8l2.5-2.5M2 10.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-right"><span class="a">2 Dec</span><span>18 MB</span></span></div>
+        <div class="m-row fx"><span class="m-bdg">TXT</span><span class="m-two"><span class="a">notes.txt</span><span class="b">Meera Iyer · Notes from the call</span></span><span class="m-right"><span class="a">28 Nov</span><span>4 KB</span></span></div>
+        <div class="m-foot">214 small pictures and automatic files are left out · <span class="lk in">Show</span></div>
+      </div>
+      <div class="m-prev fx">
+        <span class="nm">Q3 vendor invoices.pdf</span>
+        <span class="ln">PDF document · 2.4 MB · on this PC</span>
+        <span class="ln">From Anita Rao · 12 Dec 2026 · Q3 vendor invoices · <span class="lk in">Open the email</span></span>
+        <span class="m-acts fx"><span class="m-btn pri">Open</span><span class="m-btn">Save as…</span><span class="m-btn">Copy file</span><span class="m-btn">Forward</span><span class="m-btn">⋯</span></span>
+        <span class="m-page"><i></i><i></i><i class="s"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h3>What the preview says</h3>
+<div class="states">
+  <div class="state"><div class="when">On this PC: a picture, a PDF or a text file</div><div class="box"><b>It shows at once.</b>A long text file stops after 200,000 characters.</div></div>
+  <div class="state"><div class="when">Not on this PC, email 5 MB or less</div><div class="box"><b>Getting the file…</b><div class="prog"><i></i></div></div></div>
+  <div class="state"><div class="when">Not on this PC, email over 5 MB</div><div class="box"><b>This file is not on this PC yet.</b><span class="btn">Get the file (18 MB)</span></div></div>
+  <div class="state"><div class="when">No connection</div><div class="box"><b>You are offline. This file is not on this PC yet.</b>The list itself still works.</div></div>
+  <div class="state"><div class="when">A kind Magpie does not show: web pages, programs, archives, old Office files</div><div class="box"><b>Magpie can't show this kind of file here.</b><span class="btn plain">Open</span> <span class="btn plain">Save as…</span></div></div>
+  <div class="state"><div class="when">A file from Spam</div><div class="box"><b>This file is from Spam.</b><span class="btn plain">Preview anyway</span></div></div>
+</div>
+
+<h3>The rules, in short</h3>
+<div class="tscroll">
+<table>
+<thead><tr><th>SrNo.</th><th>What happens</th><th>Exact words on screen</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>A line in the sidebar under Contacts opens the page. Ctrl+4 too; Ctrl+1 goes back to mail.</td><td><span class="says">Attachments</span> · tooltip <span class="says">Attachments (Ctrl+4)</span></td></tr>
+<tr><td>2</td><td>One line per file. An email kept in several folders (Inbox, All Mail, a label) gives one line, not one per copy.</td><td><span class="says">1,284 files</span> · with a filter <span class="says">38 of 1,284 files</span></td></tr>
+<tr><td>3</td><td>Search looks in the file name, the sender and the subject. <code>from:</code> <code>to:</code> <code>before:</code> <code>after:</code> work as in the mail search.</td><td><span class="says">Search files  (name, sender, subject)</span></td></tr>
+<tr><td>4</td><td>Filters: type, account (with two or more accounts), who.</td><td><span class="says">All types</span> · Documents · PDFs · Pictures · Spreadsheets · Presentations · Archives · Sound and video · Emails · Other<br><span class="says">All accounts</span> · each address<br><span class="says">Received and sent</span> · Received · Sent by me</td></tr>
+<tr><td>5</td><td>Sort.</td><td><span class="says">Newest first</span> · Oldest first · Largest first · Smallest first · Name A–Z · Sender A–Z</td></tr>
+<tr><td>6</td><td>Left out until you ask: logos under 10 KB, signature and encryption files, calendar invitations. Pictures inside an email's text are never listed.</td><td><span class="says">214 small pictures and automatic files are left out · Show</span></td></tr>
+<tr><td>7</td><td>Trash and Spam are left out unless ticked. Drafts are never listed. A sent file shows from Sent.</td><td>More ▾ → <span class="says">Trash and Spam too</span> · tags <span class="says">Sent</span> <span class="says">Trash</span> <span class="says">Spam</span></td></tr>
+<tr><td>8</td><td>A file that is not on this PC has a small arrow. Selecting it gets it when its email is 5 MB or less, after the selection has rested for 0.6 seconds.</td><td>Arrow's tooltip <span class="says">Downloads when opened</span> · <span class="says">Getting the file…</span></td></tr>
+<tr><td>9</td><td>Shown beside the list: pictures and PDFs in a web part that may load only that one file; text as plain text. Word, Excel and PowerPoint open the text preview Magpie already has.</td><td><span class="says">Word document — Magpie can show its text.</span> · <span class="says">Preview the text</span></td></tr>
+<tr><td>10</td><td>Never shown: web pages, SVG, programs and scripts. Too big to show: a picture over 12 MB, text over 2 MB, a PDF over 25 MB.</td><td><span class="says">This file is 48 MB — too big to show here. Open it in its app.</span></td></tr>
+<tr><td>11</td><td>Enter or a double-click opens the file, with the question Magpie asks today. Space shows it in its own window.</td><td><span class="says">Open "Q3 vendor invoices.pdf"?</span></td></tr>
+<tr><td>12</td><td>Buttons and right-click.</td><td><span class="says">Open</span> · Preview in its own window · <span class="says">Save as…</span> · <span class="says">Copy file</span> · Forward just this file · Show in folder · Files from Anita · Emails with this file name · <span class="says">Open the email</span></td></tr>
+<tr><td>13</td><td>The list is read from this PC only: showing, searching and sorting need no connection. After a restart the page is as you left it.</td><td>—</td></tr>
+<tr><td>14</td><td>Memory stays bounded: 200 lines at a time, more as you scroll, 2,000 at most. One preview at a time.</td><td><span class="says">Showing 2,000 of 14,320 files. Search or filter to see the rest.</span></td></tr>
+<tr><td>15</td><td>Older emails: Magpie asks the server what files they carry, 500 emails a check. Nothing is downloaded, nothing is marked read.</td><td><span class="says">Listing the files of older emails · 1,240 emails to go</span></td></tr>
+<tr><td>16</td><td>An account that is removed takes its lines with it. Files inside an encrypted email are not listed.</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Settings it adds</h3>
+<div class="tscroll">
+<table>
+<thead><tr><th>SrNo.</th><th>Name as shown</th><th>Where</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Preview beside the list</b> — "Off: a file opens in its own preview window"</td><td>Settings → General → Attachments</td><td>On</td></tr>
+<tr><td>2</td><td><b>Files that are not on this PC yet</b> — Get a file when I select it, up to 5 MB · Wait for my click · Do not list them</td><td>Settings → General → Attachments</td><td>Get a file when I select it, up to 5 MB</td></tr>
+<tr><td>3</td><td><b>Leave out small pictures and automatic files</b> — "Logos under 10 KB, signature files and calendar invitations"</td><td>Settings → General → Attachments</td><td>On</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- ───────────── Connections ───────────── -->
+<h2>Connections</h2>
+<p class="sub">How the page meets the rest of Magpie. A place it does not reach is listed too, with the reason.</p>
+<div class="tscroll">
+<table>
+<thead><tr><th>SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>New message</td><td><span class="no">No</span></td><td>A new message gets no "pick from Attachments" button in the first build. The page is for finding and looking. To send a found file, use <b>Forward</b> on the page.</td></tr>
+<tr><td>2</td><td>Reply</td><td><span class="no">No</span></td><td>A reply carries no files of the email it answers, today and after this. Nothing to connect.</td></tr>
+<tr><td>3</td><td>Reply all</td><td><span class="no">No</span></td><td>The same as Reply.</td></tr>
+<tr><td>4</td><td>Forward</td><td><span class="yes">Yes</span></td><td><b>Forward</b> on the page and <b>Forward just this file</b> in its right-click menu start a forward with only that file. Groups, signature and AI note behave as in any forward.</td></tr>
+<tr><td>5</td><td>Drafts</td><td><span class="no">No</span></td><td>Files in drafts are not listed: the Drafts folder, drafts kept on this PC, emails waiting to be sent. A draft's file is still yours to change. It is listed once the email is sent.</td></tr>
+<tr><td>6</td><td>The email window</td><td><span class="yes">Yes</span></td><td><b>Open the email</b> opens it at that email. The file card inside the email window gets <b>Show in Attachments</b>, which brings the main window forward on the page.</td></tr>
+<tr><td>7</td><td>Right-click on an email</td><td><span class="yes">Yes</span></td><td><b>Files in this conversation</b>, shown only when the conversation has a file.</td></tr>
+<tr><td>8</td><td>The bar of ticked emails</td><td><span class="no">No</span></td><td>The bar acts on emails. Its <b>Save</b> already saves the ticked emails, with their attachments beside them if you chose that. A files button there would mean two different "Save".</td></tr>
+<tr><td>9</td><td>Ctrl+K</td><td><span class="yes">Yes</span></td><td><b>Open attachments</b> (Ctrl+4). <b>Find attachments</b> stays: it lists emails.</td></tr>
+<tr><td>10</td><td>Settings</td><td><span class="yes">Yes</span></td><td>Three rows in Settings → General → <b>Attachments</b>, found by the Settings search.</td></tr>
+<tr><td>11</td><td>Mac</td><td><span class="no">No</span></td><td>The Mac has no pages beside mail, no hover cards and no preview window. The shared part is built for both, so the Mac's <code>file:</code> search gets better and a Mac page can follow. Not run on a Mac.</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- ───────────── Left out ───────────── -->
+<h2>Left out of the first build</h2>
+<ul class="plain">
+  <li>A grid of small pictures (2-B, 2-C): it needs a store of small pictures, and most files are not on this PC.</li>
+  <li>Selecting several files to save or copy together. The first build acts on one file.</li>
+  <li>Dragging a file out, and picking a file from the page while writing.</li>
+  <li>Getting only the one file from a big email. Today the whole email comes.</li>
+  <li>Showing a file once when it was sent in several emails.</li>
+  <li>Searching inside files (the text of a PDF or a Word file).</li>
+  <li>Showing an attached email, playing sound or video.</li>
+  <li>Files in drafts, and files inside encrypted emails.</li>
+  <li>Saving a file search as a line in the sidebar.</li>
+  <li>The page in its own window, the Files view of the mail list, the preview under the list.</li>
+  <li>The Mac page.</li>
+</ul>
+
+<!-- ───────────── Doubts ───────────── -->
+<h2>Doubts</h2>
+<ul class="plain">
+  <li><b>Nothing was run.</b> Nobody ran the Windows or the Mac app for this design. What Magpie has today is read from its code at 27.1.0, on 26 Dec 2026. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: nothing in them changes the options or how the page behaves.</li>
+  <li><b>The pictures are drawings,</b> made before the new colours of 28.0.0 (indigo, a light title bar). The big one still says 27.1.0.</li>
+  <li><b>Getting a file gets its whole email.</b> A 300 KB PDF in a 24 MB email costs 24 MB. The "5 MB" of question 4 is the size of the email.</li>
+  <li><b>Sizes before download are not exact.</b> The server gives the size as sent, often about a third bigger than the file. "Largest first" can be slightly off until a file is here.</li>
+  <li><b>PDF and scripts.</b> Today's preview window lets its web part run scripts and load only the one file. Whether the PDF viewer works with scripts off was not tried. To be tried on Windows before the build.</li>
+  <li><b>Speed with a very large mailbox</b> was not measured. Catching up on older emails asks the server, 500 emails a check; a server that refuses gives those files only as their emails are opened.</li>
+  <li><b>Temporary copies.</b> A file you open today is copied to a temporary folder, and I found no code that removes it. The page must remove its own copies.</li>
+  <li><b>Ctrl+4 is asked for more than once.</b> Today only Ctrl+1, Ctrl+2 and Ctrl+3 are taken (mail, Calendar, Contacts); Ctrl+4, Ctrl+5 and Ctrl+6 are not used. The chat pane (#76) asks for Ctrl+4 in the option it recommends. Feeds (#75) asks for it only in one option, which is not the one it recommends. Only one design can have it. You say which keeps Ctrl+4.</li>
+  <li><b>Other designs that wait for your answer</b> were not compared with this one, apart from the keys they ask for: the seven designs in draft pull requests for issues #63, #64, #66, #68, #75, #76 and #79. Several may add lines to the sidebar or change the search box.</li>
+  <li><b>The new look.</b> Its colours are in Magpie since 28.0.0. Its later steps (floating panes, one search box in the title bar) are not started and may change where this page's panes and its search box sit.</li>
+  <li><b>What mail servers and Windows do</b> is taken from the mail standard and Microsoft's pages, read 26 Dec 2026, and was not tried. The written design names the pages.</li>
+  <li><b>Privacy.</b> Nothing leaves this PC that does not leave it today. No file, name or small picture goes to AI or to anyone. No new permission, cost or licence.</li>
+</ul>
+
+<!-- ───────────── Picks ───────────── -->
+<h2>Your picks</h2>
+<p class="sub">This line follows the selected cards. Copy it and send it as your answer.</p>
+<div class="picks">
+  <pre id="picksOut" tabindex="0">AB1 approved: 1-A, 2-A, 3-A, 4-A</pre>
+  <ul id="picksMeaning"></ul>
+  <div class="copyrow">
+    <button type="button" id="copyBtn">Copy my picks</button>
+    <span id="copyNote" role="status" aria-live="polite"></span>
+  </div>
+</div>
+
+<footer>Design AB1 · queue Q56 · issue #65 · written 26 Dec 2026, shown 31 Dec 2026 · names and emails in the mock-ups are invented.</footer>
+</div>
+
+<script>
+(function () {
+  var KEY = 'magpie-design-AB1';
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.opts'));
+  var out = document.getElementById('picksOut');
+  var meaning = document.getElementById('picksMeaning');
+  var note = document.getElementById('copyNote');
+
+  function chosen(g) { return g.querySelector('.opt[aria-pressed="true"]'); }
+  function line() {
+    return 'AB1 approved: ' + groups.map(function (g) {
+      var b = chosen(g);
+      return g.getAttribute('data-q') + '-' + (b ? b.getAttribute('data-opt') : '?');
+    }).join(', ');
+  }
+  function show() {
+    out.textContent = line();
+    meaning.textContent = '';
+    groups.forEach(function (g) {
+      var b = chosen(g);
+      if (!b) return;
+      var li = document.createElement('li');
+      li.textContent = g.getAttribute('data-q') + '-' + b.getAttribute('data-opt') + ': ' + b.getAttribute('data-title');
+      meaning.appendChild(li);
+    });
+  }
+  function save() {
+    try {
+      var o = {};
+      groups.forEach(function (g) { var b = chosen(g); if (b) o[g.getAttribute('data-q')] = b.getAttribute('data-opt'); });
+      localStorage.setItem(KEY, JSON.stringify(o));
+    } catch (e) { /* the choice is simply not remembered */ }
+  }
+  function pick(g, b) {
+    Array.prototype.forEach.call(g.querySelectorAll('.opt'), function (o) {
+      o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+    });
+  }
+  groups.forEach(function (g) {
+    g.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.opt') : null;
+      if (!b || !g.contains(b)) return;
+      pick(g, b); show(); save(); note.textContent = '';
+    });
+  });
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved) groups.forEach(function (g) {
+      var want = saved[g.getAttribute('data-q')];
+      var b = want ? g.querySelector('.opt[data-opt="' + String(want).replace(/[^A-Z]/g, '') + '"]') : null;
+      if (b) pick(g, b);
+    });
+  } catch (e) { /* start from the recommended cards */ }
+  show();
+
+  function selectLine() {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(out);
+      var s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    } catch (e) { /* nothing more to try */ }
+    note.textContent = 'Selected. Press Ctrl+C to copy.';
+  }
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var text = line();
+    try {
+      navigator.clipboard.writeText(text).then(function () { note.textContent = 'Copied.'; }, selectLine);
+    } catch (e) { selectLine(); }
+  });
+})();
+</script>
+</body>
+</html>
