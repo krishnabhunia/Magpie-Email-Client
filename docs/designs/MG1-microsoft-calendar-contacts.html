@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MG1 — Microsoft calendar and contacts (Magpie, queue Q61, issue #70)</title>
+<meta name="claude:search" content="Design MG1 for Magpie Mail, written 26 Dec 2026, shown 31 Dec 2026 and waiting for an answer; nothing is built. It proposes showing the calendar and contacts of Outlook.com and Microsoft 365 accounts on Magpie's Calendar and Contacts pages through Microsoft Graph, after one Connect for each account. The page offers four choices with a recommended option each, and lists the behaviour, the connections, what is left out and the open doubts.">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#F7F6F2; --title:#14181C; --title-fg:#F1EFE9; --title-muted:#B9B6AE;
+  --side:#EDEBE5; --card:#FFFFFF; --border:#DCD8CF;
+  --fg:#14181C; --body:#23282E; --fg2:#5A6068;
+  --accent:#14606E; --accent-sub:#DFE9E9; --accent-border:#9FC3C8; --accent-tint:#F9FDF9; --accent-text:#14606E; --on-accent:#FFFFFF;
+  --ok:#1B6B2E; --ok-sub:#E3F1E6; --warn:#8A5300; --warn-sub:#FDF1DC; --info-sub:#E6F0F2;
+  --ctl-border:#C9C4B9; --divider:#ECE9E2; --head:#F2F0EB; --badge:#E3E0D8; --code:#F2F0EB;
+  --shadow:0 4px 16px rgba(20,24,28,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --title:#0B0D0F; --title-fg:#E8E6E1; --title-muted:#9AA1A8;
+    --side:#15191D; --card:#1E2328; --border:#2C3238;
+    --fg:#E8E6E1; --body:#D9D6D0; --fg2:#9AA1A8;
+    --accent:#1F7F8C; --accent-sub:#1B2A2E; --accent-border:#2F5A61; --accent-tint:#172226; --accent-text:#6CC3CF; --on-accent:#FFFFFF;
+    --ok:#5CC27A; --ok-sub:#1C3324; --warn:#E0A04A; --warn-sub:#3A2E1A; --info-sub:#1B2A2E;
+    --ctl-border:#3A4148; --divider:#22272C; --head:#181C20; --badge:#2C3238; --code:#181C20;
+    --shadow:0 4px 16px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 56px}
+header.top{background:var(--title);color:var(--title-fg)}
+header.top .wrap{padding-top:22px;padding-bottom:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 10px;padding:0;list-style:none}
+.chips li{padding:1px 10px;border-radius:11px;border:1px solid var(--title-muted);color:var(--title-fg);font-size:12.5px;font-weight:600;white-space:nowrap}
+.chips li.id{background:var(--title-fg);color:var(--title);border-color:var(--title-fg)}
+h1{margin:0 0 6px;font-size:26px;line-height:1.2;font-weight:600;color:var(--title-fg)}
+header.top p{margin:0;max-width:820px;color:var(--title-fg);font-size:15px}
+header.top p.state{margin-top:8px;color:var(--title-muted);font-size:13.5px}
+h2{margin:38px 0 6px;font-size:19px;line-height:1.25;font-weight:600;color:var(--fg)}
+h2 .qn{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;margin-right:8px;border-radius:13px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;vertical-align:2px}
+p.lead{margin:0 0 14px;max-width:860px;color:var(--body)}
+p.note{margin:10px 0 0;font-size:13.5px;color:var(--fg2);max-width:860px}
+code{font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:.92em;background:var(--code);border-radius:4px;padding:0 4px}
+.tscroll{position:relative;overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--divider);overflow-wrap:break-word}
+th{background:var(--head);color:var(--fg);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{width:1%;white-space:nowrap;color:var(--fg2);text-align:right}
+td b{color:var(--fg)}
+td.pick{font-weight:700;color:var(--accent-text);white-space:nowrap}
+table.fit{min-width:0}
+table.fit th:nth-child(n+3),table.fit td:nth-child(n+3){width:1%;text-align:center}
+.os{display:block;margin-top:2px;font-size:13px;color:var(--fg2)}
+.yes{color:var(--ok);font-weight:600;white-space:nowrap}
+.no{color:var(--fg2);font-weight:600;white-space:nowrap}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;align-items:stretch}
+.opt{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;margin:0;padding:14px;text-align:left;font:inherit;color:var(--body);background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer;box-shadow:var(--shadow)}
+.opt:hover{border-color:var(--accent-border)}
+.opt:focus-visible{outline:3px solid var(--accent-border);outline-offset:2px}
+.opt[aria-pressed="true"]{background:var(--accent-tint);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow)}
+.opt span{box-sizing:border-box}
+.oh{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.ol{display:inline-flex;flex:none;width:26px;height:26px;border-radius:13px;align-items:center;justify-content:center;background:var(--badge);color:var(--fg);font-weight:700;font-size:14px}
+.opt[aria-pressed="true"] .ol{background:var(--accent);color:var(--on-accent)}
+.ot{flex:1 1 150px;min-width:0;font-weight:600;font-size:15.5px;line-height:1.3;color:var(--fg)}
+.rec{display:inline-flex;align-items:center;padding:1px 9px;border-radius:10px;background:var(--accent-sub);color:var(--accent-text);border:1px solid var(--accent-border);font-size:12px;font-weight:700;white-space:nowrap}
+.foot{display:flex;margin-top:auto;padding-top:12px;font-size:12.5px;font-weight:700}
+.foot .on{display:none;align-items:center;gap:4px;color:var(--accent-text)}
+.foot .off{color:var(--fg2);font-weight:600}
+.opt[aria-pressed="true"] .foot .on{display:inline-flex}
+.opt[aria-pressed="true"] .foot .off{display:none}
+.bl{display:block;position:relative;padding-left:15px;margin-top:5px;font-size:13.5px;line-height:1.45;color:var(--body)}
+.bl::before{content:"";position:absolute;left:3px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--fg2)}
+
+/* small pictures of Magpie inside the cards */
+.mock{display:block;margin:12px 0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden;font-size:12px;line-height:1.4;color:var(--body)}
+.tb{display:flex;align-items:center;gap:6px;min-height:22px;padding:2px 8px;background:var(--title);color:var(--title-fg);font-size:11.5px;font-weight:600}
+.tb .m{color:var(--title-muted);font-weight:400}
+.mb{display:block;padding:8px}
+.cols{display:flex;gap:8px;flex-wrap:wrap}
+.pane{display:block;flex:1 1 112px;min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:7px}
+.pane.off{border-style:dashed;background:transparent}
+.ph{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:600;color:var(--fg);margin-bottom:5px}
+.tag{display:inline-flex;align-items:center;padding:0 7px;border-radius:8px;font-size:11px;font-weight:700;background:var(--ok-sub);color:var(--ok);white-space:nowrap}
+.tag.later{background:var(--badge);color:var(--fg2)}
+.cap{display:block;font-size:11px;color:var(--fg2);margin:2px 0 3px}
+.row{display:flex;align-items:center;gap:6px;margin-top:3px;min-width:0}
+.row .t{min-width:0}
+.chk{display:inline-flex;flex:none;width:12px;height:12px;border-radius:3px;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent)}
+.chk.c2{background:var(--warn)}
+.av{display:inline-flex;flex:none;width:20px;height:20px;border-radius:10px;align-items:center;justify-content:center;background:var(--accent-sub);color:var(--accent-text);font-size:10.5px;font-weight:700}
+.sub{display:block;font-size:11px;color:var(--fg2)}
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 8px;border-radius:6px;background:var(--info-sub);color:var(--body)}
+.strip.warn{background:var(--warn-sub);color:var(--warn)}
+.strip .t{flex:1 1 150px;min-width:0}
+.strip b{color:var(--fg)}
+.strip.warn b{color:var(--warn)}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:5px;background:var(--accent);color:var(--on-accent);font-size:11.5px;font-weight:600;white-space:nowrap}
+.btn.sec{background:var(--card);color:var(--fg);border:1px solid var(--ctl-border)}
+.lnk{color:var(--accent-text);font-weight:600;white-space:nowrap}
+.ev{display:block;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;background:var(--card);padding:7px 8px}
+.ev .tt{display:block;font-weight:600;color:var(--fg)}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.setrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-top:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card)}
+.combo{display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border:1px solid var(--ctl-border);border-radius:5px;background:var(--card);color:var(--fg);white-space:nowrap}
+.lockline{display:flex;align-items:flex-start;gap:6px;margin-top:6px;color:var(--fg2)}
+.lockline svg{flex:none;margin-top:2px}
+.grid{display:block;margin-top:8px;height:38px;border-radius:5px;border:1px solid var(--border);background:repeating-linear-gradient(to right,transparent 0,transparent calc(20% - 1px),var(--border) calc(20% - 1px),var(--border) 20%),var(--card)}
+.bar{display:block;height:7px;border-radius:4px;background:var(--badge);margin-top:6px}
+.bar.w1{width:82%}.bar.w2{width:64%}.bar.w3{width:74%}
+.toast{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;padding:7px 8px;border-radius:6px;background:var(--title);color:var(--title-fg)}
+.toast .t{flex:1 1 150px;min-width:0}
+.toast .lnk{color:var(--title-fg);text-decoration:underline}
+.acct{display:block;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:7px 8px;margin-top:6px}
+.acct:first-child{margin-top:0}
+.acct .em{display:block;font-weight:600;color:var(--fg)}
+.okline{display:flex;align-items:center;gap:5px;color:var(--ok);font-weight:600;margin-top:2px}
+.warnline{display:block;margin-top:4px;padding:5px 7px;border-radius:5px;background:var(--warn-sub);color:var(--warn)}
+.plain{display:block;margin-top:3px;color:var(--fg2)}
+.ms{display:block;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:8px}
+.ms .hd{display:block;font-weight:600;color:var(--fg)}
+.ms .app{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:3px 0 5px;color:var(--fg)}
+.ver{display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:8px;background:var(--accent-sub);color:var(--accent-text);font-size:11px;font-weight:700;white-space:nowrap}
+.perm{display:flex;align-items:flex-start;gap:6px;margin-top:2px}
+.perm svg{flex:none;margin-top:2px;color:var(--fg2)}
+svg.i{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.chk svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+.needs{margin-top:14px;padding:12px 14px;border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px;background:var(--card)}
+.needs h3{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--fg)}
+.needs ol{margin:0;padding-left:20px}
+.needs li{margin-top:3px}
+
+.picks{margin-top:14px;padding:16px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-tint)}
+#picksOut{margin:0 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--fg);font-family:Consolas,'Cascadia Mono',ui-monospace,monospace;font-size:16px;font-weight:600}
+.copyrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+#copyBtn{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+#copyBtn:focus-visible{outline:3px solid var(--accent-border);outline-offset:2px}
+#copyMsg{color:var(--fg);font-size:14px;min-height:1.5em}
+footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:var(--fg2)}
+@media (max-width:600px){
+  .wrap{padding:18px 16px 44px}
+  h1{font-size:22px}
+  h2{font-size:17.5px;margin-top:30px}
+  #picksOut{font-size:14px;padding:9px 10px}
+  /* on a phone each table row becomes a small block: the number, then each cell under its heading */
+  table{min-width:0}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;padding:10px 12px;border-bottom:1px solid var(--divider)}
+  tbody tr:last-child{border-bottom:0}
+  td,table.fit td:nth-child(n+3){display:block;width:auto;padding:0;border:0;text-align:left}
+  td:first-child{grid-row:1 / span 6;width:auto;min-width:1.3em;text-align:right;font-weight:600}
+  td:not(:first-child){grid-column:2}
+  td:nth-child(2){color:var(--fg);font-weight:600}
+  td:nth-child(2) .os{font-weight:400}
+  td:nth-child(n+3){margin-top:6px}
+  td:nth-child(n+3)[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--fg2)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <ul class="chips" aria-label="About this design">
+      <li class="id">MG1</li>
+      <li>Written 26 Dec 2026</li>
+      <li>Shown 31 Dec 2026</li>
+      <li>Queue Q61</li>
+      <li>Issue #70</li>
+    </ul>
+    <h1>Microsoft calendar and contacts</h1>
+    <p>An Outlook.com or Microsoft 365 account shows its calendar and its contacts on Magpie's Calendar and Contacts pages, the way a Google account does today, after one <b>Connect</b> for each account.</p>
+    <p class="state">Design written 26 Dec 2026, shown 31 Dec 2026 — waiting for your answer. Nothing is built. Nothing here was run or tried against Microsoft.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <p class="lead">Four questions. Click one card under each; the recommended card is already picked. Your line to send back is at the end of the page.</p>
+  <div class="tscroll">
+    <table class="fit">
+      <thead><tr><th>SrNo.</th><th>Question</th><th>Recommended</th><th>Your pick</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>What comes in the first release?<span class="os">A together · B calendar first · C contacts first</span></td><td><b>A</b></td><td class="pick" data-pick="1">A</td></tr>
+        <tr><td>2</td><td>May Magpie change things at Microsoft, or only show them?<span class="os">A show and change, with a setting · B show only first</span></td><td><b>A</b></td><td class="pick" data-pick="2">A</td></tr>
+        <tr><td>3</td><td>How is a Microsoft account asked for the new permission?<span class="os">A a separate Connect on the pages · B the same, and tell me once · C one sign-in for everything</span></td><td><b>A</b></td><td class="pick" data-pick="3">A</td></tr>
+        <tr><td>4</td><td>Work and school accounts, and Magpie's unverified sign-in app<span class="os">A ship as it is · B personal accounts only · C verify the publisher first</span></td><td><b>A</b></td><td class="pick" data-pick="4">A</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="needs">
+    <h3>Needed from you, whatever you pick</h3>
+    <ol>
+      <li>In the Entra app registration behind <code>MAGPIE_MICROSOFT_CLIENT_ID</code>: add the Microsoft Graph delegated permissions <b>Calendars.ReadWrite</b>, <b>Contacts.ReadWrite</b> and <b>User.Read</b>, and check that it allows work accounts and personal accounts. I could not see the registration.</li>
+      <li>Try a test build with a real Outlook.com account and, if you have one, a work account.</li>
+      <li>Try the Google calendar and contacts on Windows first, or in the same sitting. The roadmap still says "not yet tried on Windows" for both, and MG1 changes the same two service classes.</li>
+    </ol>
+  </div>
+</section>
+
+<section aria-labelledby="h-q1">
+  <h2 id="h-q1"><span class="qn">1</span>What comes in the first release?</h2>
+  <p class="lead">The sign-in, the second token and the "which provider" seam are shared by the calendar and the contacts, and are a large part of the work.</p>
+  <div class="opts" role="group" aria-labelledby="h-q1">
+    <button type="button" class="opt" data-q="1" data-o="A" aria-pressed="true">
+      <span class="oh"><span class="ol">A</span><span class="ot">Calendar and contacts together</span><span class="rec">Recommended</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">one release</span></span>
+        <span class="mb"><span class="cols">
+          <span class="pane"><span class="ph"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>Calendar <span class="tag">This release</span></span>
+            <span class="cap">anita.rao@outlook.example</span>
+            <span class="row"><span class="chk"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3"/></svg></span><span class="t">Calendar</span></span>
+            <span class="row"><span class="chk c2"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3"/></svg></span><span class="t">Birthdays</span></span>
+          </span>
+          <span class="pane"><span class="ph"><svg class="i" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c.4-2.6 2.2-4 4.5-4s4.1 1.4 4.5 4M11 3.2a2.4 2.4 0 010 4.6M12.2 10.3c1.3.5 2.1 1.7 2.3 3.7"/></svg>Contacts <span class="tag">This release</span></span>
+            <span class="row"><span class="av">LF</span><span class="t">Lena Fischer<span class="sub">Northwind Travel</span></span></span>
+            <span class="row"><span class="av">OH</span><span class="t">Omar Haddad<span class="sub">Harbour Books</span></span></span>
+          </span>
+        </span></span>
+      </span>
+      <span class="bl">One Connect asks for both.</span>
+      <span class="bl">One sitting for you with a real account.</span>
+      <span class="bl">The biggest change of the three; a fault in contacts holds the calendar back.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+    <button type="button" class="opt" data-q="1" data-o="B" aria-pressed="false">
+      <span class="oh"><span class="ol">B</span><span class="ot">Calendar first</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">two releases</span></span>
+        <span class="mb"><span class="cols">
+          <span class="pane"><span class="ph"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>Calendar <span class="tag">This release</span></span>
+            <span class="cap">anita.rao@outlook.example</span>
+            <span class="row"><span class="chk"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3"/></svg></span><span class="t">Calendar</span></span>
+            <span class="row"><span class="chk c2"><svg viewBox="0 0 10 10"><path d="M2 5.2l2 2L8 3"/></svg></span><span class="t">Birthdays</span></span>
+          </span>
+          <span class="pane off"><span class="ph"><svg class="i" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c.4-2.6 2.2-4 4.5-4s4.1 1.4 4.5 4M11 3.2a2.4 2.4 0 010 4.6M12.2 10.3c1.3.5 2.1 1.7 2.3 3.7"/></svg>Contacts <span class="tag later">Next release</span></span>
+            <span class="plain">People you wrote to only. Connect again when it comes.</span>
+          </span>
+        </span></span>
+      </span>
+      <span class="bl">Smallest first build; the calendar is missed most.</span>
+      <span class="bl">Every user connects twice.</span>
+      <span class="bl">Two rounds of trying with real accounts.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+    <button type="button" class="opt" data-q="1" data-o="C" aria-pressed="false">
+      <span class="oh"><span class="ol">C</span><span class="ot">Contacts first</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">two releases</span></span>
+        <span class="mb"><span class="cols">
+          <span class="pane off"><span class="ph"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>Calendar <span class="tag later">Next release</span></span>
+            <span class="plain">Google calendars only. Connect again when it comes.</span>
+          </span>
+          <span class="pane"><span class="ph"><svg class="i" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c.4-2.6 2.2-4 4.5-4s4.1 1.4 4.5 4M11 3.2a2.4 2.4 0 010 4.6M12.2 10.3c1.3.5 2.1 1.7 2.3 3.7"/></svg>Contacts <span class="tag">This release</span></span>
+            <span class="row"><span class="av">LF</span><span class="t">Lena Fischer<span class="sub">Northwind Travel</span></span></span>
+            <span class="row"><span class="av">OH</span><span class="t">Omar Haddad<span class="sub">Harbour Books</span></span></span>
+          </span>
+        </span></span>
+      </span>
+      <span class="bl">Better To and Cc suggestions soon.</span>
+      <span class="bl">The same two Connects as B, for the smaller gain.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-q2">
+  <h2 id="h-q2"><span class="qn">2</span>May Magpie change things at Microsoft, or only show them?</h2>
+  <p class="lead">For Google, Magpie already saves a change on this PC first and sends it on. The question is which permission Magpie asks Microsoft for.</p>
+  <div class="opts" role="group" aria-labelledby="h-q2">
+    <button type="button" class="opt" data-q="2" data-o="A" aria-pressed="true">
+      <span class="oh"><span class="ol">A</span><span class="ot">Show and change, with a setting</span><span class="rec">Recommended</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">Calendar</span></span>
+        <span class="mb">
+          <span class="ev"><span class="tt">Route planning</span>Thu 7 Jan · 10:00 – 10:30 · Lena Fischer
+            <span class="btns"><span class="btn">Accept</span><span class="btn sec">Maybe</span><span class="btn sec">Decline</span></span>
+          </span>
+          <span class="btns"><span class="btn">+ New event</span></span>
+          <span class="setrow"><span>Magpie may</span><span class="combo">Show and change <svg class="i" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></span></span>
+        </span>
+      </span>
+      <span class="bl">New, changed and deleted events and contacts, and Accept / Maybe / Decline, as for Google.</span>
+      <span class="bl">The setting <b>Magpie may: Show only</b> asks Microsoft for the read permissions instead.</span>
+      <span class="bl">Microsoft names the permissions "Have full access to user calendars" and "…user contacts".</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+    <button type="button" class="opt" data-q="2" data-o="B" aria-pressed="false">
+      <span class="oh"><span class="ol">B</span><span class="ot">Show only first</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">Calendar</span></span>
+        <span class="mb">
+          <span class="ev"><span class="tt">Route planning</span>Thu 7 Jan · 10:00 – 10:30 · Lena Fischer
+            <span class="lockline"><svg class="i" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg><span>Magpie only shows this calendar.</span></span>
+          </span>
+          <span class="plain">No New event, no Save contact for Microsoft accounts. Changes come in a later release.</span>
+        </span>
+      </span>
+      <span class="bl">Smallest risk; a milder permission page.</span>
+      <span class="bl">No answer to an invitation from the Calendar page.</span>
+      <span class="bl">The later release needs Connect again.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-q3">
+  <h2 id="h-q3"><span class="qn">3</span>How is a Microsoft account asked for the new permission?</h2>
+  <p class="lead">Today the Microsoft sign-in asks for email only. Google accounts were asked with <b>Sign in again</b> on the pages (3.0.0 and 9.0.0).</p>
+  <div class="opts" role="group" aria-labelledby="h-q3">
+    <button type="button" class="opt" data-q="3" data-o="A" aria-pressed="true">
+      <span class="oh"><span class="ol">A</span><span class="ot">A separate Connect, on the pages</span><span class="rec">Recommended</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">Calendar</span></span>
+        <span class="mb">
+          <span class="strip"><span class="t"><b>anita.rao@outlook.example</b> — Connect this Microsoft account to show its calendar and contacts here.</span><span class="btn">Connect</span><span class="lnk">Not now</span></span>
+          <span class="grid"></span>
+        </span>
+      </span>
+      <span class="bl">The mail sign-in is not touched, so email can never stop working because of the calendar.</span>
+      <span class="bl">Microsoft's page asks for the calendar and contacts only.</span>
+      <span class="bl">A setting can ask right after an account is added.</span>
+      <span class="bl">A new account needs a second trip to the browser.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+    <button type="button" class="opt" data-q="3" data-o="B" aria-pressed="false">
+      <span class="oh"><span class="ol">B</span><span class="ot">Connect, and tell me once</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">Inbox</span></span>
+        <span class="mb">
+          <span class="bar w1"></span><span class="bar w2"></span><span class="bar w3"></span>
+          <span class="toast"><span class="t">Your Microsoft calendar and contacts can show in Magpie now.</span><span class="btn">Connect</span><span class="lnk">Not now</span></span>
+        </span>
+      </span>
+      <span class="bl">Everything of A, plus one line in the main window after the update.</span>
+      <span class="bl">Nobody misses the feature.</span>
+      <span class="bl">Something appears without being asked for.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+    <button type="button" class="opt" data-q="3" data-o="C" aria-pressed="false">
+      <span class="oh"><span class="ol">C</span><span class="ot">One sign-in for everything</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">Calendar</span></span>
+        <span class="mb">
+          <span class="strip warn"><span class="t"><b>anita.rao@outlook.example:</b> Sign in to this Microsoft account again to show its calendar here.</span><span class="btn sec">Sign in again</span></span>
+          <span class="plain">The mail sign-in then asks for mail, calendar and contacts in one go.</span>
+        </span>
+      </span>
+      <span class="bl">One trip to the browser for a new account; the same as Google.</span>
+      <span class="bl">If an organisation refuses the new permissions, the mail sign-in is refused with them.</span>
+      <span class="bl">Whether one token of a personal account covers both could not be checked here.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-q4">
+  <h2 id="h-q4"><span class="qn">4</span>Work and school accounts, and Magpie's unverified sign-in app</h2>
+  <p class="lead">By default since November 2020, Microsoft stops users in an organisation from agreeing to an app of another organisation that has no verified publisher and asks for more than sign-in and profile. An administrator can still allow it for everyone.</p>
+  <div class="opts" role="group" aria-labelledby="h-q4">
+    <button type="button" class="opt" data-q="4" data-o="A" aria-pressed="true">
+      <span class="oh"><span class="ol">A</span><span class="ot">Ship as it is</span><span class="rec">Recommended</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">Settings › Accounts</span></span>
+        <span class="mb">
+          <span class="acct"><span class="em">anita.rao@outlook.example</span><span class="okline"><svg class="i" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Calendar and contacts · Connected</span></span>
+          <span class="acct"><span class="em">lena@northwindtravel.example</span><span class="warnline">Your organisation does not let Magpie use this account's calendar and contacts. Its administrator can allow it. Your email is not affected.</span><span class="btns"><span class="lnk">Try again</span></span></span>
+        </span>
+      </span>
+      <span class="bl">Personal accounts work.</span>
+      <span class="bl">A work account works where its organisation allows it, or after its administrator approves Magpie.</span>
+      <span class="bl">Some work users will press Connect and be refused; the message says what to do.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+    <button type="button" class="opt" data-q="4" data-o="B" aria-pressed="false">
+      <span class="oh"><span class="ol">B</span><span class="ot">Personal accounts only</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Magpie <span class="m">Settings › Accounts</span></span>
+        <span class="mb">
+          <span class="acct"><span class="em">anita.rao@outlook.example</span><span class="btns"><span class="btn">Connect</span></span></span>
+          <span class="acct"><span class="em">lena@northwindtravel.example</span><span class="plain">Calendar and contacts are for personal Microsoft accounts for now.</span></span>
+        </span>
+      </span>
+      <span class="bl">Nobody is refused by an administrator.</span>
+      <span class="bl">Work accounts that would have worked get nothing.</span>
+      <span class="bl">Telling the two apart by address is a guess.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+    <button type="button" class="opt" data-q="4" data-o="C" aria-pressed="false">
+      <span class="oh"><span class="ol">C</span><span class="ot">Verify the publisher first</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="tb">Microsoft <span class="m">its own page; the words can differ</span></span>
+        <span class="mb">
+          <span class="ms"><span class="hd">Permissions requested</span>
+            <span class="app">Magpie Mail <span class="ver"><svg class="i" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 5"/></svg>verified</span></span>
+            <span class="perm"><svg class="i" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg><span>Have full access to user calendars</span></span>
+            <span class="perm"><svg class="i" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg><span>Have full access to user contacts</span></span>
+          </span>
+        </span>
+      </span>
+      <span class="bl">The default block goes away; the page shows a badge.</span>
+      <span class="bl">Paperwork only you can do: a partner account at Microsoft, a domain, an app registered with a work account.</span>
+      <span class="bl">The feature waits. It can also follow later without changing the build.</span>
+      <span class="foot"><span class="on"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Selected</span><span class="off">Click to pick</span></span>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-behave">
+  <h2 id="h-behave">How it behaves</h2>
+  <p class="lead">For the recommended picks 1-A, 2-A, 3-A, 4-A. The people are invented. All 35 rows, with the place of each in the code, are in the written design beside this page (<code>MG1-microsoft-calendar-contacts.md</code>).</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Behaviour</th><th>Exact words on screen</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>A Microsoft account that is not connected shows one line at the top of the Calendar page and of the Contacts page. Nothing is asked of Microsoft before Connect.</td><td>"<b>anita.rao@outlook.example</b> — Connect this Microsoft account to show its calendar and contacts here." · <b>Connect</b> · <b>Not now</b></td></tr>
+        <tr><td>2</td><td>Connect opens the browser with the address filled in, and the small waiting window with the link (as the OneDrive sign-in has).</td><td>"Sign in to Microsoft to connect the calendar and contacts of anita.rao@outlook.example."</td></tr>
+        <tr><td>3</td><td>Signed in as somebody else: nothing is saved.</td><td>"You signed in as lena@northwindtravel.example. Sign in as anita.rao@outlook.example to connect this account."</td></tr>
+        <tr><td>4</td><td>The organisation refuses: the line changes; email is not touched.</td><td>"Your organisation does not let Magpie use this account's calendar and contacts. Its administrator can allow it. Your email is not affected." · <b>Try again</b></td></tr>
+        <tr><td>5</td><td>Connected: the first check starts at once.</td><td>"Connected. Getting the calendar and contacts of anita.rao@outlook.example…"</td></tr>
+        <tr><td>6</td><td>The account's calendars appear in the rail under its address. Events from 60 days back to 400 days ahead, checked every 5 minutes, as for Google.</td><td>"Check now" (today: "Check Google now")</td></tr>
+        <tr><td>7</td><td>New, changed and deleted events: saved on this PC first, then sent. With guests, Microsoft sends the invitations. The Google Meet box is hidden for a Microsoft calendar.</td><td>The event window as today</td></tr>
+        <tr><td>8</td><td>Answering on the Calendar page: Microsoft marks the event and tells the organiser.</td><td>"Accept" · "Maybe" · "Decline"</td></tr>
+        <tr><td>9</td><td>The Contacts page lists the contacts of the account's main Contacts folder. The Groups tab shows their Outlook categories.</td><td>"Saved in anita.rao@outlook.example"</td></tr>
+        <tr><td>10</td><td>While a change waits to reach Microsoft.</td><td>"anita.rao@outlook.example · saving to Microsoft…"</td></tr>
+        <tr><td>11</td><td>Offline: the pages show what is on this PC; changes wait and go out later. Nothing is shown about it.</td><td>—</td></tr>
+        <tr><td>12</td><td>The connection ends (password changed, permission taken away at Microsoft).</td><td>"Connect this Microsoft account again to show its calendar and contacts here." · <b>Connect again</b></td></tr>
+        <tr><td>13</td><td>Disconnect, in Settings → Accounts on the account's card.</td><td>"Disconnect the calendar and contacts of anita.rao@outlook.example?" — "They leave Magpie on this PC. Nothing is deleted at Microsoft. Your email is not affected."</td></tr>
+        <tr><td>14</td><td>The account is removed: its token, calendars, events and contacts leave this PC. Nothing is deleted at Microsoft.</td><td>—</td></tr>
+        <tr><td>15</td><td>What leaves this PC: requests to Microsoft's sign-in and to Microsoft Graph, for the user's own account. Nothing goes anywhere else.</td><td>—</td></tr>
+        <tr><td>16</td><td>Google accounts: nothing changes but a few words that said "Google".</td><td>For example "Add a Google or Microsoft account (Settings → Accounts) to see its calendar here."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Two settings come with the recommended picks, both in Settings → Accounts: <b>Magpie may</b> (Show and change · Show only) and <b>Ask to connect</b> (When I open Calendar or Contacts · As soon as I add the account). The first choice of each is the default.</p>
+</section>
+
+<section aria-labelledby="h-conn">
+  <h2 id="h-conn">Connections</h2>
+  <p class="lead">Every place of the standing table (CN1), reached or not.</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>New message</td><td class="yes">Yes, a little</td><td>To / Cc / Bcc suggestions already come from saved contacts; the contacts of a connected Microsoft account join them. Nothing new in the window.</td></tr>
+        <tr><td>2</td><td>Reply</td><td class="yes">Yes, a little</td><td>The same suggestions when you add somebody. Nothing else.</td></tr>
+        <tr><td>3</td><td>Reply all</td><td class="yes">Yes, a little</td><td>The same.</td></tr>
+        <tr><td>4</td><td>Forward</td><td class="yes">Yes, a little</td><td>The same.</td></tr>
+        <tr><td>5</td><td>Drafts</td><td class="no">No</td><td>A draft keeps the addresses as typed. Nothing about a calendar or a contact is stored in a draft.</td></tr>
+        <tr><td>6</td><td>The email window</td><td class="yes">Yes, a little</td><td>The address card's "Add to contacts" / "Show in Contacts" shows when a Microsoft account is connected, not only with a Google account. With a connected Microsoft calendar that Magpie may change, "New event with …" on the address card and "Make an event from this email" on the subject card show too. The invite card is unchanged: it already works for Microsoft accounts and answers by email.</td></tr>
+        <tr><td>7</td><td>Right-click on an email</td><td class="no">No</td><td>The menu has nothing for calendars or contacts today, and MG1 adds nothing to it.</td></tr>
+        <tr><td>8</td><td>The bar of ticked emails</td><td class="no">No</td><td>The same reason: it acts on emails.</td></tr>
+        <tr><td>9</td><td>Ctrl+K</td><td class="yes">Yes</td><td>New: "Connect Microsoft calendar and contacts", listed while a Microsoft account is not connected. "Open calendar" stays.</td></tr>
+        <tr><td>10</td><td>Settings</td><td class="yes">Yes</td><td>Settings → Accounts: a line "Calendar and contacts" on each Microsoft account's card (Connect / Disconnect) and the row "Microsoft calendar and contacts" with the two choices.</td></tr>
+        <tr><td>11</td><td>Mac</td><td class="no">No</td><td>The Mac has no Calendar page and no Contacts page yet. The shared parts are ready for when those pages come.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-left">
+  <h2 id="h-left">Left out of the first build</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Left out</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Calendar and Contacts pages on the Mac</td><td>The Mac has neither page yet.</td></tr>
+        <tr><td>2</td><td>Calendars other people shared with you, and group calendars</td><td>Working in them needs wider permissions. Microsoft's list can hold a calendar shared with you, so the first build leaves out every calendar whose owner is another address. Not tried.</td></tr>
+        <tr><td>3</td><td>Making a Teams link from Magpie</td><td>Works only where the calendar allows Teams. Links on existing events are shown.</td></tr>
+        <tr><td>4</td><td>Contacts in other folders, contact pictures, Outlook contact lists</td><td>Smaller first build.</td></tr>
+        <tr><td>5</td><td>Reading only what changed</td><td>The first build reads the window again each round, as for Google: about 32 requests in 10 minutes against Microsoft's limit of 10,000.</td></tr>
+        <tr><td>6</td><td>Answering from the invite card through Microsoft; the card's clash line reading the calendar</td><td>The card answers by email for every account today. Its own design; it would help Google too.</td></tr>
+        <tr><td>7</td><td>Free / busy, finding a time, rooms; repeat patterns beyond Daily, Weekly, Monthly</td><td>Not in Magpie for Google either.</td></tr>
+        <tr><td>8</td><td>The connection in the accounts copy</td><td>Another PC connects once itself. A settings backup does carry it.</td></tr>
+        <tr><td>9</td><td>Your organisation's address book, To Do tasks, calendar only or contacts only for one account</td><td>Not asked; each needs more permissions or more settings.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-doubt">
+  <h2 id="h-doubt">Doubts</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Nothing was run, and no request was made to Microsoft.</td><td>Every behaviour above is a plan. The facts about Microsoft are from its documentation pages, read on 26 Dec 2026; the links are in the written design.</td></tr>
+        <tr><td>2</td><td>I could not see your Entra app registration.</td><td>Which account types it allows decides whether Connect works at all. Question 4 takes it that its publisher is not verified: nothing in the repository says it is. If it is verified already, 4-C is done and the default block does not apply.</td></tr>
+        <tr><td>3</td><td>Work accounts and the unverified publisher.</td><td>Many organisations will refuse (Microsoft's error AADSTS90094). Question 4.</td></tr>
+        <tr><td>4</td><td>Personal accounts with an unverified app were not tried.</td><td>Nothing I read blocks them. If Microsoft does, the feature waits for the verified publisher.</td></tr>
+        <tr><td>5</td><td>The Google calendar and contacts are "not yet tried on Windows" (roadmap rows 7 and 9).</td><td>MG1 changes the same two service classes; a fault there would show for Google too.</td></tr>
+        <tr><td>6</td><td>All-day events, time zones and page sizes.</td><td>Settled while building, with a real account.</td></tr>
+        <tr><td>7</td><td>The invite card answers by email.</td><td>Most likely the event in your own Outlook calendar stays unanswered until you answer on the Calendar page. True for Google today as well.</td></tr>
+        <tr><td>8</td><td>There is no row for item 61 in the roadmap on this branch.</td><td>I did not edit the roadmap. The row and this design go in when you approve.</td></tr>
+        <tr><td>9</td><td>Costs and Microsoft's terms for its APIs.</td><td>I found no charge on the pages I read, and did not read the terms. Magpie already uses Graph for OneDrive.</td></tr>
+        <tr><td>10</td><td>The pictures on this page are drawings, made before the new colours of 28.0.0.</td><td>They have the teal, the cream and the dark title bar of 27.1.0. Read them for the words and for where things sit, not for the colours.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-picks">
+  <h2 id="h-picks">Your picks</h2>
+  <div class="picks">
+    <p id="picksOut">MG1 approved: 1-A, 2-A, 3-A, 4-A</p>
+    <div class="copyrow">
+      <button type="button" id="copyBtn">Copy my picks</button>
+      <span id="copyMsg" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+  <p class="note">Send the line back as it is, or change a card first. Anything else you want different can follow in your own words.</p>
+</section>
+
+<footer>MG1 · Magpie Mail · design for queue Q61, issue #70 · written 26 Dec 2026 and checked against release 27.1.0 · shown 31 Dec 2026 · the files that changed up to 28.0.0 were looked at again on 31 Dec 2026: only colours changed in the program files this design leans on, and the roadmap and feature rows it cites are as they were, so nothing in the design changes · documents only, no program file is changed.</footer>
+</main>
+
+<script>
+(function () {
+  var questions = [1, 2, 3, 4];
+  var out = document.getElementById('picksOut');
+  var msg = document.getElementById('copyMsg');
+
+  function picked(q) {
+    var b = document.querySelector('.opt[data-q="' + q + '"][aria-pressed="true"]');
+    return b ? b.getAttribute('data-o') : '?';
+  }
+  function line() {
+    return 'MG1 approved: ' + questions.map(function (q) { return q + '-' + picked(q); }).join(', ');
+  }
+  function show() {
+    out.textContent = line();
+    questions.forEach(function (q) {
+      var cell = document.querySelector('[data-pick="' + q + '"]');
+      if (cell) cell.textContent = picked(q);
+    });
+    msg.textContent = '';
+  }
+  function selectText() {
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(out);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) { /* nothing more to try */ }
+    msg.textContent = 'Selected. Press Ctrl+C to copy.';
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (card) {
+    card.addEventListener('click', function () {
+      var q = card.getAttribute('data-q');
+      Array.prototype.forEach.call(document.querySelectorAll('.opt[data-q="' + q + '"]'), function (other) {
+        other.setAttribute('aria-pressed', other === card ? 'true' : 'false');
+      });
+      show();
+    });
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var text = line();
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        msg.textContent = 'Copied.';
+      }, selectText);
+    } catch (e) {
+      selectText();
+    }
+  });
+
+  // headings for the phone layout, where a row's cells stand under each other
+  Array.prototype.forEach.call(document.querySelectorAll('table'), function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent; });
+    Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) { if (heads[i]) td.setAttribute('data-l', heads[i]); });
+    });
+  });
+
+  show();
+})();
+</script>
+</body>
+</html>
