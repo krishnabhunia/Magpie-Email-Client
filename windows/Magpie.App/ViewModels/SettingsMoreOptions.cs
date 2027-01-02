@@ -33,6 +33,9 @@ public partial class SettingsViewModel
         LoadSaveEmails(c);
         LoadAddAccount(c);   // design OP4
         LoadFeeds(c);   // design RS1
+        LoadDragDrop(c);   // design DF1
+        LoadPrinting(c);   // design PT1
+        LoadFilterChips(c);   // design FC1
         LoadTrackers(c);   // design TP1
     }
 
@@ -42,6 +45,9 @@ public partial class SettingsViewModel
         SaveEmailsTo(c);
         AddAccountTo(c);   // design OP4
         FeedsTo(c);   // design RS1
+        DragDropTo(c);   // design DF1
+        PrintingTo(c);   // design PT1
+        FilterChipsTo(c);   // design FC1
         TrackersTo(c);   // design TP1
     }
 
@@ -52,6 +58,12 @@ public partial class SettingsViewModel
     partial void LoadFeeds(AppSettings c);
     partial void FeedsTo(AppSettings c);
     partial void DetachFeeds();
+    partial void LoadDragDrop(AppSettings c);
+    partial void DragDropTo(AppSettings c);
+    partial void LoadPrinting(AppSettings c);
+    partial void PrintingTo(AppSettings c);
+    partial void LoadFilterChips(AppSettings c);
+    partial void FilterChipsTo(AppSettings c);
     partial void LoadTrackers(AppSettings c);
     partial void TrackersTo(AppSettings c);
 }

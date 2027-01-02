@@ -11,20 +11,18 @@ using Magpie.Core.Chat;
 using Magpie.Core.Mail;
 using Magpie.Core.Models;
 using Magpie.Core.Settings;
+using Magpie.Core.Storage;
 
 namespace Magpie.App;
 
 public partial class MainWindow
 {
-    private void OnSearchFilter(object sender, RoutedEventArgs e)
+    /// <summary>Design FC1: Save view… keeps everything that is lit — the open view's words, the box, Unread, the account.</summary>
+    private void OnSaveSearch(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Button { Tag: string filter }) return;
-        var parsed = Magpie.Core.Storage.SearchQuery.Parse(_vm.SearchText);
-        if (filter == "has:attachment" && parsed.HasAttachment || filter == "is:pinned" && parsed.Pinned) return;
-        _vm.SearchText = (_vm.SearchText.Trim() + " " + filter).Trim();
+        var keep = _vm.ChipWordsToSave();
+        EditWorkspaceView(null, keep.Words, keep.AccountId, keep.InboxOnly);
     }
-
-    private void OnSaveSearch(object sender, RoutedEventArgs e) => EditWorkspaceView(null, _vm.SearchText);
 
     private void OnCommands(object sender, RoutedEventArgs e) => OpenCommands();
 
@@ -70,6 +68,9 @@ public partial class MainWindow
         Add("Save email", "The open email, or the ticked ones, as a file in your save folder.", "Ctrl+S", "save export file eml pdf download keep copy folder", () => SaveEmail(ask: false), () => CanSaveEmail, "Open an email first.");
         Add("Save email as…", "Choose the folder, the name and the type: email file, PDF, web page or text.", "Ctrl+Shift+S", "save as export file eml pdf html text choose folder", () => SaveEmail(ask: true), () => CanSaveEmail, "Open an email first.");
         Add("Saving emails settings", "Settings › General: the save folder, file type, names, sub-folders and favourite places.", "", "save folder place favourite eml pdf settings", () => SettingsWindow.OpenAt("General", "RowSaveEmails"));
+        // Design PT1: print.
+        Add(EmailPrint.Command, EmailPrint.CommandDetail, EmailPrint.Key, "print printer paper hard copy page pages", PrintEmail, () => CanSaveEmail, EmailPrint.CommandOff);
+        Add(EmailPrint.SettingsCommand, EmailPrint.SettingsCommandDetail, "", "print printing printer paper preview window conversation settings", () => SettingsWindow.OpenAt("General", "RowPrinting"));
         // Design TP1: tracker protection.
         Add(TrackerText.PaletteSettings, "Settings › General: " + TrackerText.BlockName + ", " + TrackerText.NoticeName + ", " + TrackerText.CleanLinksName + ", " + TrackerText.HoldSpamName + ".", "",
             TrackerText.BlockKeywords + " " + TrackerText.NoticeKeywords + " settings", () => SettingsWindow.OpenAt("General", "RowTrackers"));
@@ -94,6 +95,15 @@ public partial class MainWindow
         Add("Find pinned mail", "Search pinned mail on this PC.", "", "search important filter chip", () => _vm.SearchEverywhere("is:pinned"));
         Add("Find this sender", "Search locally across mail folders for the sender of the open message.", "", "from search",
             () => _vm.SearchEverywhere("from:\"" + (_vm.Reader.SenderAddress ?? "").Replace("\"", "") + "\""), MailSelected, selectedReason);
+        // Design FC1: the chips that open something, and the way into the row.
+        bool ChipsShown() => !_vm.IsCalendarView && _vm.ChipsApply;
+        const string chipsReason = "Open a list of emails first.";
+        Add("Filter by sender…", SearchChips.FromTip + ".", "", "from chip search person who sent", () => OpenChip(ChipKind.From), ChipsShown, chipsReason);
+        Add("Filter by recipient…", SearchChips.ToTip + ".", "", "to cc bcc chip search person sent to", () => OpenChip(ChipKind.To), ChipsShown, chipsReason);
+        Add("Filter by date…", SearchChips.DateTip + ".", "", "date today week month year range between chip search when", () => OpenChip(ChipKind.Date), ChipsShown, chipsReason);
+        Add("Filter by account…", SearchChips.AccountTip + ".", "", "account mailbox chip search which", () => OpenChip(ChipKind.Account),
+            () => ChipsShown() && _vm.SearchAccounts.Count >= 2, "This needs two or more accounts.");
+        Add(SearchChips.GoToChips, "From, To, Has attachment, Date, Account, Pinned.", SearchChips.GoToChipsKey, "filter chips row keyboard focus", FocusChips, ChipsShown, chipsReason);
         Add("Clear search", "Remove the current query.", "Esc in search", "reset filter", () => _vm.SearchText = "");
         Add("New inbox view", "Save a sender, domain, recipient, subject or label query on this PC.", "", "split inbox custom organize",
             () => EditWorkspaceView(null, ""));
@@ -134,7 +144,23 @@ public partial class MainWindow
         Add("Open calendar", "Switch to the calendar workspace.", "Ctrl+2", "navigate", () => _vm.IsCalendarView = true);
         Add("Return to mail", "Switch to the mail workspace.", "Ctrl+1", "navigate", () => _vm.IsCalendarView = false);
         Add("Check for new mail", "Sync accounts; opening cached mail stays local.", "F5", "refresh update sync", () => _vm.SyncAllCommand.Execute(null));
-        Add("Settings", "Open Magpie settings.", "", "preferences", () => SettingsWindow.Open(null));
+        Add("Settings", "Open Magpie settings.", QuickMenu.SettingsKey, "preferences", () => SettingsWindow.Open(null));
+        // Design DF1 (queue 54): the keyboard's way to what a drag does, and the setting.
+        Add(DropRules.MoveCommand, DropRules.MoveCommandDetail, "", "move folder label drag drop file away",
+            MoveFromPalette, () => !_vm.IsCalendarView && (_vm.SelectedCount > 0 || _vm.Reader.HasThread), DropRules.MoveCommandNeeds);
+        Add(DropRules.SettingsCommand, DropRules.SettingsCommandDetail, "", "drag drop folder files settings mouse", () => SettingsWindow.OpenAt("General", "RowDragDrop"));
+        // Design NB1 (queue 55): the buttons of a new-mail notification.
+        Add(Magpie.Core.Notify.NoticeText.Command, Magpie.Core.Notify.NoticeText.CommandDetail, "", "notification buttons archive delete reply mark read alert toast",
+            () => SettingsWindow.OpenAt("Notifications", "RowNotifyButtons"));
+        // Design MA1 revision 2 (queue 68): the pages of the title bar's Menu are commands too.
+        foreach (var c in QuickMenu.Commands)
+        {
+            var id = c.Id;
+            var updates = UpdateHost.DataContext as UpdateService ?? AppServices.Updates;
+            if (id == QuickMenu.Update)
+                Add(c.Title, c.Detail, c.Key, c.Aliases, () => QuickMenuActions.Runner(id, updates), () => updates is { CanOpenVersionWindow: true }, QuickMenu.UpdateBusy);
+            else Add(c.Title, c.Detail, c.Key, c.Aliases, () => QuickMenuActions.Runner(id, updates));
+        }
         // Design CH1 (queue 67): the try-out that comes before the chat pane.
         Add(ChatTryout.PaletteTitle, ChatTryout.PaletteDetail, "", ChatTryout.PaletteAliases, () => ChatTryoutWindow.Open());
 
@@ -146,9 +172,9 @@ public partial class MainWindow
         }
     }
 
-    private void EditWorkspaceView(InboxView? view, string query = "")
+    private void EditWorkspaceView(InboxView? view, string query = "", string? accountId = null, bool? inboxOnly = null)
     {
-        var dialog = new InboxViewDialog(this, query, view)
+        var dialog = new InboxViewDialog(this, query, view, accountId, inboxOnly)
         {
             Save = (name, text, account, inbox) => _vm.SaveWorkspaceView(name, text, account, inbox, view?.Id)
         };
@@ -159,4 +185,11 @@ public partial class MainWindow
     private bool IsMailEditing()
         => Keyboard.FocusedElement is TextBoxBase or PasswordBox || Web.IsKeyboardFocusWithin
             || Keyboard.FocusedElement is System.Windows.Controls.ComboBox { IsEditable: true };
+
+    /// <summary>Design DF1: Ctrl+K → Move to folder… — the Move menu of the ticked conversations, else of the open one.</summary>
+    private void MoveFromPalette()
+    {
+        if (_vm.SelectedCount > 0) _ = RunOnItemsAsync(_vm.CheckedItems, "move", ThreadList);
+        else if (_vm.Reader.HasThread) ShowMenu(ThreadList, ReaderActions.MoveMenu(_vm.Reader));
+    }
 }

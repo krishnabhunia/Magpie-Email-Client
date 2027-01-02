@@ -54,6 +54,11 @@ public partial class MainWindow : Window, IReaderHost
         Web.DefaultBackgroundColor = ThemeManager.WebBackground;
         ThemeManager.Changed += () => Web.DefaultBackgroundColor = ThemeManager.WebBackground;
         Loaded += async (_, _) => await InitWebAsync();
+        // Design DF1 (queue 54): emails dropped on the sidebar, files dropped on the window.
+        FolderDrop.Attach(SidebarScroll, _vm);
+        FileDrops.Attach(this, FilesDropStrip, text => _vm.ShowNote(text, 6));
+        InitChips();   // design FC1
+        AppServices.Engine.Settings.Changed += () => Ui.Post(TellPageAboutFiles);
         Closing += OnClosing;
         Deactivated += (_, _) => { _hoverTimer?.Stop(); _vm.HideHoverCard(); _deleteCard.Close(); ReaderHead.CloseCards(); };
         LocationChanged += (_, _) => { _deleteCard.Close(); ReaderHead.CloseCards(); };
@@ -98,6 +103,7 @@ public partial class MainWindow : Window, IReaderHost
 
     private void OnNavEnter(object sender, MouseEventArgs e)
     {
+        if (EmailDrag.Running) return;   // design DF1: no folder card while an email is dragged over the sidebar
         if (sender is not FrameworkElement { DataContext: NavItem item } el) return;
         if (!_vm.HoverCardsOn || item.IsFold) return;
         _hoverTarget = el;
@@ -235,6 +241,7 @@ public partial class MainWindow : Window, IReaderHost
             else SaveEmail(ask: false);
             return;
         }
+        if (id == "print") { PrintEmail(); return; }   // design PT1
         _ = RunOnItemsAsync(items, id, anchor);
     }
 
@@ -301,6 +308,8 @@ public partial class MainWindow : Window, IReaderHost
                     mi.Icon = new IconChip { Icon = Icons.ForRole(f.Role), Size = 18 };
                     menu.Items.Add(mi);
                 }
+                // Design DF1 (F): Gmail — the label only; it waits with Undo like the move.
+                ReaderActions.AddLabelOnly(menu, accountId, label => _ = _vm.RunOnAsync(items, "label", label));
                 ShowMenu(anchor, menu);
                 return;
             }
@@ -335,6 +344,8 @@ public partial class MainWindow : Window, IReaderHost
                 _vm.Reader.OnLink(e.Uri);
             };
             core.WebMessageReceived += OnWebMessage;
+            // Design DF1: a file dropped on an email is never opened as a link; the page hands it to the window.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(DropRules.ReaderScript + DropRules.ReaderSwitch(FileDrops.On));
             core.ContextMenuRequested += (_, e) =>
             {
                 // Keep copy/select-all; drop navigation items that make no sense in a mail view.
@@ -361,9 +372,28 @@ public partial class MainWindow : Window, IReaderHost
         try
         {
             using var doc = JsonDocument.Parse(e.TryGetWebMessageAsString());
+            if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("t", out var t) && t.GetString() == "dropFiles")
+            {
+                OnFilesDroppedOnEmail(e.AdditionalObjects?.OfType<CoreWebView2File>().Select(f => f.Path).ToList() ?? new List<string>());
+                return;
+            }
             _hover.OnMessage(doc.RootElement);
         }
         catch (Exception ex) { Log.Warn("web message: " + ex.Message); }
+    }
+
+    /// <summary>Design DF1 (D + E): files dropped on the open email start a new message — never a reply. Emails that
+    /// Magpie itself was dragging a moment ago are not "files from outside".</summary>
+    private void OnFilesDroppedOnEmail(IReadOnlyList<string> paths)
+    {
+        if (EmailDrag.Running || (DateTime.UtcNow - EmailDrag.EndedAt).TotalSeconds < 2) return;
+        FileDrops.Start(paths, text => _vm.ShowNote(text, 6));
+    }
+
+    private void TellPageAboutFiles()
+    {
+        try { if (_webReady) _ = Web.CoreWebView2.ExecuteScriptAsync(DropRules.ReaderSwitch(FileDrops.On)); }
+        catch (Exception ex) { Log.Warn("reader page: " + ex.Message); }
     }
 
     private void OnGetWebView2(object sender, RoutedEventArgs e) =>
@@ -513,6 +543,7 @@ public partial class MainWindow : Window, IReaderHost
             var anyUnread = items.Any(i => i.IsUnread);
             menu.Items.Add(Item(anyUnread ? "Mark read" : "Mark unread", () => _ = _vm.RunOnAsync(items, anyUnread ? "markread" : "unread")));
             menu.Items.Add(SaveLine());   // design SE1
+            menu.Items.Add(PrintLine());   // design PT1
             menu.Items.Add(new Separator());
             menu.Items.Add(IconItem("Delete forever", "delete", () => _ = _vm.RunOnAsync(items, "deleteforever")));
             return;
@@ -522,9 +553,10 @@ public partial class MainWindow : Window, IReaderHost
         menu.Items.Add(IconItem(EmailWindow.OpenWords, "window", () => OpenInWindow(), AppServices.Engine.Config.OpenInWindowOnDoubleClick ? EmailWindow.OpenKey : null));
         menu.Items.Add(new Separator());
         var ids = a.MenuFollowsToolbar ? a.Toolbar.Where(b => b.Visible).Select(b => b.Id).ToList() : Core.Settings.Appearance.ToolbarIds.Take(Core.Settings.Appearance.DefaultVisible).ToList();
-        foreach (var id in ids.Where(id => id is not ("replyall" or "forward" or "window" or "samepeople" or "save")))
+        foreach (var id in ids.Where(id => id is not ("replyall" or "forward" or "window" or "samepeople" or "save" or "print")))
             menu.Items.Add(ActionItem(ToolbarButtonVm.For(id, a.ButtonStyle), ThreadList));
         menu.Items.Add(SaveLine());   // design SE1: always in the menu, wherever the toolbar has the button
+        menu.Items.Add(PrintLine());   // design PT1: under Save, in every folder
         // Design DX1: the same delete choices as Delete ▾.
         menu.Items.Add(IconItem("Delete forever…", "delete", DeleteForever, "Shift+Del"));
         var from = new MenuItem { Header = "Delete emails from…", Icon = new IconChip { Icon = "clock", Size = 18 } };
@@ -570,6 +602,21 @@ public partial class MainWindow : Window, IReaderHost
         _ = ask ? EmailSaveActions.SaveAsAsync(this, _vm, EmailsToSave()) : EmailSaveActions.RunAsync(this, _vm, EmailsToSave());
     }
 
+    // ───────────────────────── print (design PT1) ─────────────────────────
+
+    private MenuItem PrintLine() => EmailPrintActions.Line(this, _vm, EmailsToSave, _vm.Reader, many: _vm.SelectedCount > 1);
+
+    /// <summary>Ctrl+P, the bar of ticked emails, Ctrl+K: the ticked emails when any are ticked, else the open email — the rule Ctrl+S has.</summary>
+    public void PrintEmail()
+    {
+        if (!CanSaveEmail) return;
+        _ = EmailPrintActions.RunAsync(this, _vm, EmailsToSave(), _vm.Reader);
+    }
+
+    /// <summary>Ctrl+P works with the cursor in the email's text, but not while you type in a box (search, a quick reply).</summary>
+    private static bool IsTypingInBox() =>
+        Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox or System.Windows.Controls.ComboBox { IsEditable: true };
+
     // Design SE1 D: an email dragged from the list onto a folder outside Magpie becomes an .eml file there.
     private Point? _dragFrom;
     private ThreadItem? _dragItem;
@@ -578,7 +625,8 @@ public partial class MainWindow : Window, IReaderHost
     {
         _dragFrom = null;
         _dragItem = null;
-        if (!EmailSaveActions.S.DragOut || e.ClickCount > 1 || Keyboard.Modifiers != ModifierKeys.None) return;
+        // Design DF1: Ctrl may be down already (a drop on a Gmail label then adds the label only).
+        if (!EmailDrag.CanStart(_vm.DragDrop, EmailSaveActions.S.DragOut) || e.ClickCount > 1 || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Control)) return;
         if (e.OriginalSource is not DependencyObject src || ItemsControl.ContainerFromElement(ThreadList, src) is not ListBoxItem row) return;   // the scroll bar, the empty part
         if (row.DataContext is not ThreadItem { LocalDraftId: null } item || IsRowControl(src, row)) return;   // not from the tick box, the avatar or a row button
         _dragFrom = e.GetPosition(ThreadList);
@@ -594,13 +642,19 @@ public partial class MainWindow : Window, IReaderHost
         _dragFrom = null;
         _dragItem = null;
         // The ticked conversations when the dragged row is one of them, else just that row.
-        var items = _vm.SelectedCount > 0 && _vm.CheckedItems.Contains(item) ? _vm.CheckedItems : new List<ThreadItem> { item };
-        var files = EmailSaveActions.DragFiles(EmailSaveActions.Of(items), out var missing, out var overLimit);
-        // Said before the drag: an email left out (not whole on this PC, or beyond the most one drag carries) is never a silent gap.
-        if (EmailSaver.DragNote(files.Count, missing, overLimit) is { Length: > 0 } note) _vm.ShowNote(note, 8);
-        if (files.Count == 0) return;
-        try { DragDrop.DoDragDrop(ThreadList, new DataObject(DataFormats.FileDrop, files.ToArray()), DragDropEffects.Copy); }
-        catch (Exception ex) { Log.Warn("drag email out: " + ex.Message); }
+        var items = _vm.SelectedCount > 0 && item.IsChecked ? _vm.CheckedItems : new List<ThreadItem> { item };
+        if (items.Count == 0) return;
+        // Design DF1: one drag for both — the sidebar reads Magpie's mark; the email files are made only when a
+        // program asks for them (a drop on the Desktop or a folder), so a drop on a folder of the sidebar costs nothing.
+        string? note = null;
+        Func<string[]>? files = !EmailSaveActions.S.DragOut ? null : () =>
+        {
+            var made = EmailSaveActions.DragFiles(EmailSaveActions.Of(items), out var missing, out var overLimit);
+            // An email left out (not whole on this PC, or beyond the most one drag carries) is never a silent gap.
+            note = EmailSaver.DragNote(made.Count, missing, overLimit);
+            return made.ToArray();
+        };
+        EmailDrag.Start(ThreadList, items, files, _ => { if (note is { Length: > 0 }) _vm.ShowNote(note, 8); });
     }
 
     // ───────────────────────── recipient groups (designs RG1–RG5) ─────────────────────────
@@ -645,9 +699,16 @@ public partial class MainWindow : Window, IReaderHost
 
     // ───────────────────────── keyboard ─────────────────────────
 
+    /// <summary>Alt+M. With Alt held a key arrives as <see cref="Key.System"/> and the letter is in the system key.</summary>
+    public static bool IsQuickMenuKey(Key key, Key systemKey, ModifierKeys modifiers) =>
+        modifiers == ModifierKeys.Alt && (key == Key.System ? systemKey : key) == Key.M;
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { OpenCommands(); e.Handled = true; return; }
+        // Design MA1 (keys K1): Alt+M opens the title bar's Menu; its letters work only while that list is open. Ctrl+, opens Settings.
+        if (IsQuickMenuKey(e.Key, e.SystemKey, Keyboard.Modifiers)) { if (!e.IsRepeat) OpenQuickMenu(MenuButton); e.Handled = true; return; }
+        if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { SettingsWindow.Open(null); e.Handled = true; return; }
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         // Sidebar (design H1): Ctrl+Shift+← / → narrower / wider, Ctrl+Shift+B show / hide.
@@ -665,9 +726,13 @@ public partial class MainWindow : Window, IReaderHost
         { _vm.ToggleCheck(picked, shift); e.Handled = true; return; }
         // Design SE1: Ctrl+S saves the open (or ticked) email as a file, Ctrl+Shift+S asks where.
         if (ctrl && e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Alt) == 0 && !IsMailEditing() && CanSaveEmail) { SaveEmail(ask: shift); e.Handled = true; return; }
+        // Design PT1: Ctrl+P prints the open (or ticked) email.
+        if (ctrl && !shift && e.Key == Key.P && (Keyboard.Modifiers & ModifierKeys.Alt) == 0 && !IsTypingInBox() && CanSaveEmail) { PrintEmail(); e.Handled = true; return; }
         // Design RG2: Ctrl+Shift+N = a new email to the people of the open email you sent.
         if (ctrl && shift && e.Key == Key.N) { _vm.SamePeople(); e.Handled = true; return; }
         if (ctrl && e.Key == Key.N) { _vm.ComposeCommand.Execute(null); e.Handled = true; return; }
+        // Design FC1: Ctrl+Shift+F = the filter chips.
+        if (ctrl && shift && e.Key == Key.F && _vm.ChipsApply) { FocusChips(); e.Handled = true; return; }
         if (ctrl && e.Key == Key.F) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; return; }
         if (e.Key == Key.F5) { _vm.SyncAllCommand.Execute(null); e.Handled = true; return; }
         if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None) { InfoWindow.Open(this); e.Handled = true; return; }
@@ -676,6 +741,9 @@ public partial class MainWindow : Window, IReaderHost
         if (ctrl && e.Key is Key.D2 or Key.NumPad2) { _vm.IsCalendarView = true; e.Handled = true; return; }
         if (ctrl && e.Key is Key.D3 or Key.NumPad3) { _vm.IsContactsView = true; e.Handled = true; return; }
         if (IsMailEditing()) return;
+        // Design FC1: on a filter chip, Delete / Backspace / Esc / ↓ are the chip row's own keys. This handler runs
+        // before the row's, so without this Delete would delete the open email instead of clearing the chip.
+        if (FilterChipRow.IsKeyboardFocusWithin && Magpie.Core.Storage.SearchChips.RowTakes(e.Key.ToString())) return;
         if (!_vm.IsMailView) return;   // the mail keys don't act on the hidden list
         // Design RS1: a feed view, and a pinned feed item that is open, have keys of their own; no mail key reaches a feed item.
         if (_vm.IsFeedView || _vm.FeedSelected != null)
@@ -801,6 +869,15 @@ public partial class MainWindow : Window, IReaderHost
     // ───────────────────────── accounts / settings ─────────────────────────
 
     private void OnSettings(object sender, RoutedEventArgs e) => SettingsWindow.Open(null);
+
+    // ───────────────────────── the title bar's Menu (design MA1 revision 2, A + K1) ─────────────────────────
+
+    private void OnQuickMenu(object sender, RoutedEventArgs e) => OpenQuickMenu(MenuButton);
+
+    /// <summary>A right-click on the gear shows the same list.</summary>
+    private void OnSettingsRightClick(object sender, MouseButtonEventArgs e) { OpenQuickMenu(SettingsButton); e.Handled = true; }
+
+    private void OpenQuickMenu(FrameworkElement anchor) => QuickMenuActions.Open(anchor, UpdateHost.DataContext as UpdateService ?? AppServices.Updates);
     private void OnVersionClick(object sender, RoutedEventArgs e) => SettingsWindow.Open("About");
     /// <summary>Design IN1: the ⓘ next to the version, and F1.</summary>
     private void OnInfoClick(object sender, RoutedEventArgs e) => InfoWindow.Open(this);

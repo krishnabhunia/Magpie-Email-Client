@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PX1-C — Magpie for Mac: what is still Windows only, and the order it comes over</title>
+<meta name="claude:search" content="A plan for bringing the features Magpie Mail has on Windows to its Mac app. It checks 17 missing features against the code, gives each a size, and groups them into batches that could each be one release. Three orders are offered; the recommended one starts with a first run of the Mac app on a real Mac. Nothing is built yet.">
+<style>
+/* Colours are the brushes windows/Magpie.App/Themes/Light.xaml and Dark.xaml had in 27.1.0. 28.0.0 changed them; this page was not redrawn. */
+:root{
+  --bg:#F7F6F2; --title:#14181C; --title-fg:#F1EFE9; --title-muted:#B9B6AE; --title-line:#2A3036;
+  --card:#FFFFFF; --border:#DCD8CF; --head:#F2F0EB; --divider:#ECE9E2;
+  --fg:#14181C; --body:#23282E; --fg2:#5A6068;
+  --accent:#14606E; --accent-text:#14606E; --accent-sub:#DFE9E9; --accent-border:#9FC3C8; --accent-tint:#F9FDF9; --on-accent:#FFFFFF;
+  --mid:#9FC3C8; --mid-fg:#14181C;
+  --ok:#1B6B2E; --ok-sub:#E3F1E6; --warn:#8A5300; --warn-sub:#FDF1DC;
+  --ctl:#FFFFFF; --ctl-border:#C9C4B9; --ctl-hover:#F2F0EB; --code:#F2F0EB;
+  --shadow:0 1px 2px rgba(20,24,28,.06),0 8px 22px rgba(20,24,28,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111417; --title:#0B0D0F; --title-fg:#E8E6E1; --title-muted:#9AA1A8; --title-line:#1E2328;
+    --card:#1E2328; --border:#2C3238; --head:#181C20; --divider:#22272C;
+    --fg:#E8E6E1; --body:#D9D6D0; --fg2:#9AA1A8;
+    --accent:#1F7F8C; --accent-text:#6CC3CF; --accent-sub:#1B2A2E; --accent-border:#2F5A61; --accent-tint:#172226; --on-accent:#FFFFFF;
+    --mid:#2F5A61; --mid-fg:#E8E6E1;
+    --ok:#5CC27A; --ok-sub:#1C3324; --warn:#E0A04A; --warn-sub:#3A2E1A;
+    --ctl:#1E2328; --ctl-border:#3A4148; --ctl-hover:#262C32; --code:#181C20;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.top{background:var(--title);color:var(--title-fg);border-bottom:1px solid var(--title-line)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.top .wrap{padding-top:26px;padding-bottom:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.chips li{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--title-muted);color:var(--title-fg)}
+.chips li.id{background:var(--title-fg);color:var(--title);border-color:var(--title-fg)}
+h1{margin:0 0 8px;font-size:26px;line-height:1.2;font-weight:600;color:var(--title-fg);letter-spacing:-.01em}
+.top p{margin:0;max-width:820px;color:var(--title-muted);font-size:15px}
+.top .state{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;font-weight:600;color:var(--title-fg)}
+.top .state svg{flex:none}
+main{padding:8px 0 56px}
+section{margin-top:34px}
+h2{margin:0 0 6px;font-size:19px;font-weight:600;color:var(--fg);letter-spacing:-.005em}
+h3{margin:22px 0 8px;font-size:15.5px;font-weight:600;color:var(--fg)}
+p{margin:0 0 10px}
+.lead{color:var(--fg2);max-width:860px}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:11px 14px;border:1px solid var(--warn);border-radius:10px;background:var(--warn-sub);color:var(--fg);font-size:14px}
+.note svg{flex:none;margin-top:2px;color:var(--warn)}
+code{font-family:Consolas,'SF Mono',Menlo,monospace;font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;color:var(--fg)}
+/* tables */
+.tscroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--card);margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:740px;font-size:14px}
+table.wide{min-width:940px}
+table.narrow{min-width:620px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--divider);overflow-wrap:break-word;word-break:normal}
+th{background:var(--head);color:var(--fg);font-weight:600;font-size:13px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{width:1%;white-space:nowrap;color:var(--fg2);font-variant-numeric:tabular-nums}
+td strong{color:var(--fg)}
+.sz{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.sz.s{background:var(--ok-sub);color:var(--ok)}
+.sz.m{background:var(--accent-sub);color:var(--accent-text)}
+.sz.l{background:var(--warn-sub);color:var(--warn)}
+.sz.u{background:transparent;color:var(--fg2);border-color:var(--ctl-border)}
+.rec{font-weight:600;color:var(--accent-text)}
+/* option cards */
+.qhead{display:flex;align-items:flex-start;gap:10px}
+.qhead h2{min-width:0;margin-top:1px}
+.qn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--accent-sub);color:var(--accent-text);font-size:13px;font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.opt{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;margin:0;padding:14px 14px 16px;text-align:left;font:inherit;color:var(--body);background:var(--card);border:2px solid var(--border);border-radius:12px;cursor:pointer;box-shadow:var(--shadow)}
+.opt:hover{border-color:var(--accent-border)}
+.opt:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent-text);background:var(--accent-tint)}
+.ohead{display:flex;align-items:center;gap:10px;min-width:0}
+.letter{flex:none;width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;background:var(--head);color:var(--fg);border:1px solid var(--ctl-border)}
+.opt[aria-pressed="true"] .letter{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.otitle{flex:1 1 auto;min-width:0;font-size:15.5px;font-weight:600;color:var(--fg);line-height:1.3}
+.badge{flex:none;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);white-space:nowrap}
+.tick{position:absolute;right:12px;bottom:12px;display:none;color:var(--accent-text)}
+.opt[aria-pressed="true"] .tick{display:block}
+.mock{display:block;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.opt[aria-pressed="true"] .mock{background:var(--card)}
+.cap{display:block;margin-top:8px;font-size:12px;color:var(--fg2)}
+.strip{display:flex;flex-wrap:wrap;gap:4px}
+.b{flex:none;height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 7px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;border:1px solid transparent}
+.b i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.b.s{width:62px;background:var(--accent-sub);color:var(--accent-text);border-color:var(--accent-border)}
+.b.m{width:88px;background:var(--mid);color:var(--mid-fg)}
+.b.l{width:114px;background:var(--accent);color:var(--on-accent)}
+.b.run{width:72px;background:var(--ok-sub);color:var(--ok);border-color:var(--ok)}
+.sq{display:grid;grid-template-columns:repeat(9,26px);gap:4px}
+.sq span{height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--accent);color:var(--on-accent);border:1px solid var(--accent)}
+.sq span.part{background:var(--accent-sub);color:var(--accent-text);border:1px dashed var(--accent-text)}
+.sq span.out{background:transparent;color:var(--fg2);border:1px dashed var(--ctl-border);text-decoration:line-through}
+.bar{display:flex;gap:4px}
+.bar span{height:28px;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;padding:0 4px}
+.bar .in{background:var(--accent);color:var(--on-accent)}
+.bar .add{background:var(--mid);color:var(--mid-fg)}
+.bar .out{background:transparent;color:var(--fg2);border:1px dashed var(--ctl-border)}
+.ul{display:block;padding-right:22px}
+.li{display:block;position:relative;padding-left:14px;font-size:14px;line-height:1.45;margin-top:5px}
+.li:before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--fg2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--fg2);align-items:center}
+.legend .b{height:20px;width:auto;padding:0 8px;font-size:11.5px}
+ul.plain{margin:8px 0 0;padding-left:20px}
+ul.plain li{margin:4px 0}
+details{margin-top:14px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+summary{cursor:pointer;padding:11px 14px;font-weight:600;color:var(--fg)}
+summary:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px;border-radius:8px}
+details .tscroll{border:0;border-top:1px solid var(--border);border-radius:0 0 10px 10px;margin-top:0}
+/* picks */
+.picks{margin-top:12px;padding:16px;border:2px solid var(--accent-text);border-radius:12px;background:var(--accent-tint)}
+.picks pre{margin:0 0 12px;padding:11px 13px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--fg);font-family:Consolas,'SF Mono',Menlo,monospace;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px}
+#said{font-size:14px;color:var(--fg);min-height:1.4em}
+footer{margin-top:28px;font-size:13px;color:var(--fg2)}
+@media (max-width:900px){
+  .opts{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){
+  .wrap{padding:0 16px}
+  h1{font-size:22px}
+  body{font-size:14.5px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <ul class="chips">
+      <li class="id">PX1-C</li>
+      <li>Written 26 Dec 2026</li>
+      <li>Shown 31 Dec 2026</li>
+      <li>Queue Q119</li>
+      <li>Issue #197</li>
+    </ul>
+    <h1>Magpie for Mac: what is still Windows only, and the order it comes over</h1>
+    <p>Seventeen things Magpie does on Windows and not on the Mac — checked against the code of 27.1.0, sized, and put into batches. You pick the order and what stays out. The files that changed up to 28.0.0 were looked at again on 31 Dec 2026: no line, size, batch or recommendation changed; a few numbers and statements were corrected, and one doubt was added.</p>
+    <div class="state">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Waiting for your answer. Nothing is built.
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<div class="note" role="note">
+  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.2 16.4 15H1.6L9 2.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 7v3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="12.7" r=".9" fill="currentColor"/></svg>
+  <div><strong>This is a plan, not a feature design.</strong> Every size is an estimate from reading code. Nothing was built or run for it, and nobody can run the Windows or the Mac app here. Each batch still gets its own design before it is built. This page is painted in Magpie's colours as they were before 28.0.0; its pictures are drawings of the batches, made before the new colours, and were not redrawn.</div>
+</div>
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">What you decide</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Question</th><th>Options</th><th>Recommended</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>In what order do the lines come to the Mac?</td><td><strong>A</strong> Most used first · <strong>B</strong> Cheapest first · <strong>C</strong> A first run on a real Mac, then the small lines, then the most used</td><td class="rec">C</td></tr>
+        <tr><td>2</td><td>Which lines do you not want on the Mac at all?</td><td><strong>A</strong> All 17 come over · <strong>B</strong> Leave out the three that do not fit a Mac · <strong>C</strong> A lighter Mac: also no calendar, no AI, no accounts copy</td><td class="rec">B</td></tr>
+        <tr><td>3</td><td>The Mac also misses 26 things the issue's table does not name. What happens to them?</td><td><strong>A</strong> Only the places the 17 lines need join this plan · <strong>B</strong> None: strictly the 17 lines · <strong>C</strong> All 26 join as later batches</td><td class="rec">A</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="lead" style="margin-top:10px">One more question is not on the picks line: does a Mac-only batch count as New (x) or as Changed (y)? It is doubt 4 below, with a recommendation; answer it in words.</p>
+</section>
+
+<section aria-labelledby="h-q1">
+  <div class="qhead"><span class="qn">1</span><h2 id="h-q1">The order</h2></div>
+  <p class="lead">Each box is a batch that could be one release. Its number is the batch's number in the table further down; its width is the effort.</p>
+  <div class="opts" role="group" aria-labelledby="h-q1" data-q="1">
+
+    <button type="button" class="opt" aria-pressed="false" data-o="A">
+      <span class="ohead"><span class="letter">A</span><span class="otitle">Most used first</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="strip">
+          <span class="b l"><i>2</i> Snooze</span><span class="b l"><i>3</i> Rules</span><span class="b l"><i>5</i> Contacts</span><span class="b l"><i>4</i> Cards</span><span class="b m"><i>6</i> Window</span><span class="b l"><i>8</i> AI</span><span class="b l"><i>9</i> Calendar</span><span class="b s"><i>1</i> Small</span><span class="b m"><i>7</i> Sidebar</span><span class="b m"><i>10</i> Copy</span>
+        </span>
+        <span class="cap">No check first. Building starts with a large batch.</span>
+      </span>
+      <span class="ul">
+        <span class="li">Starts with snooze, set aside, reminders and tags; then rules and auto-delete.</span>
+        <span class="li">A Mac user gets the daily tools soonest.</span>
+        <span class="li">The first batch is a big one, on an app nobody has looked at since October.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="B">
+      <span class="ohead"><span class="letter">B</span><span class="otitle">Cheapest first</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="strip">
+          <span class="b s"><i>1</i> Small</span><span class="b m"><i>7</i> Sidebar</span><span class="b l"><i>4</i> Cards</span><span class="b l"><i>2</i> Snooze</span><span class="b m"><i>6</i> Window</span><span class="b l"><i>5</i> Contacts</span><span class="b l"><i>3</i> Rules</span><span class="b l"><i>8</i> AI</span><span class="b l"><i>9</i> Calendar</span><span class="b m"><i>10</i> Copy</span>
+        </span>
+        <span class="cap">No check first. Building starts with the small lines.</span>
+      </span>
+      <span class="ul">
+        <span class="li">Starts with the seven small lines the shared code already does.</span>
+        <span class="li">Least risk per release.</span>
+        <span class="li">The first releases bring nothing a user misses most.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="true" data-o="C">
+      <span class="ohead"><span class="letter">C</span><span class="otitle">A first run on a real Mac, then small, then most used</span><span class="badge">Recommended</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="strip">
+          <span class="b run"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.4 4.7 9 10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><i>0</i> Run</span><span class="b s"><i>1</i> Small</span><span class="b l"><i>2</i> Snooze</span><span class="b l"><i>3</i> Rules</span><span class="b l"><i>4</i> Cards</span><span class="b l"><i>5</i> Contacts</span><span class="b m"><i>6</i> Window</span><span class="b m"><i>7</i> Sidebar</span><span class="b l"><i>8</i> AI</span><span class="b l"><i>9</i> Calendar</span><span class="b m"><i>10</i> Copy</span>
+        </span>
+        <span class="cap">Batch 0 is a check, not code: about an hour on a Mac.</span>
+      </span>
+      <span class="ul">
+        <span class="li">Someone opens Magpie 28.0.0 on an Apple Silicon Mac and goes down 14 checks.</span>
+        <span class="li">What it finds is fixed before anything new is built.</span>
+        <span class="li">Then the small lines, then the large batches, most used first.</span>
+        <span class="li">Needs a person with a Mac.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="legend" aria-hidden="true">
+    <span class="b run">Check, no code</span><span class="b s">Small</span><span class="b m">Medium</span><span class="b l">Large</span>
+  </div>
+</section>
+
+<section aria-labelledby="h-q2">
+  <div class="qhead"><span class="qn">2</span><h2 id="h-q2">Lines you do not want on the Mac</h2></div>
+  <p class="lead">The squares are the 17 lines of the issue. Filled comes over, dashed comes in part, struck out is not built.</p>
+  <div class="opts" role="group" aria-labelledby="h-q2" data-q="2">
+
+    <button type="button" class="opt" aria-pressed="false" data-o="A">
+      <span class="ohead"><span class="letter">A</span><span class="otitle">All 17 come over</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="sq"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span></span>
+        <span class="cap">Nothing is left out.</span>
+      </span>
+      <span class="ul">
+        <span class="li">The same Magpie on both computers.</span>
+        <span class="li">Builds a start-up screen for an app whose start nobody has timed.</span>
+        <span class="li">Builds a sign-in window with nothing to sign in for.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="true" data-o="B">
+      <span class="ohead"><span class="letter">B</span><span class="otitle">Leave out the three that do not fit a Mac</span><span class="badge">Recommended</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="sq"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span class="part">13</span><span>14</span><span class="out">15</span><span>16</span><span class="part">17</span></span>
+        <span class="cap">15 is not built. 13 and 17 come in part.</span>
+      </span>
+      <span class="ul">
+        <span class="li">No start-up screen (15), until a real run shows a slow start.</span>
+        <span class="li">No cloud sign-in window (part of 17): the Mac has no cloud file links.</span>
+        <span class="li">Drag to reorder (13) is not a line of its own: it comes with the list of rules.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="C">
+      <span class="ohead"><span class="letter">C</span><span class="otitle">A lighter Mac</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="sq"><span class="out">1</span><span>2</span><span>3</span><span class="out">4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span class="part">13</span><span>14</span><span class="out">15</span><span class="part">16</span><span class="part">17</span></span>
+        <span class="cap">Also no calendar, no AI, no accounts copy.</span>
+      </span>
+      <span class="ul">
+        <span class="li">As B, and also no calendar (1), no AI (4), no accounts copy (part of 16).</span>
+        <span class="li">Three of the largest batches go.</span>
+        <span class="li">Someone with both computers would notice.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-q3">
+  <div class="qhead"><span class="qn">3</span><h2 id="h-q3">The gaps the issue's table does not name</h2></div>
+  <p class="lead">The list of features has 70 rows. The Mac says "Not yet" on 47: 19 are the 17 lines, 2 are the update manager (deferred), and 26 are named nowhere in the issue — tick boxes, views, signatures, notifications, the compose window and more.</p>
+  <div class="opts" role="group" aria-labelledby="h-q3" data-q="3">
+
+    <button type="button" class="opt" aria-pressed="true" data-o="A">
+      <span class="ohead"><span class="letter">A</span><span class="otitle">Only the places the 17 lines need</span><span class="badge">Recommended</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="bar"><span class="in" style="flex:15 1 0">17 lines</span><span class="add" style="flex:9 1 0">+3 places</span><span class="out" style="flex:14 1 0">the rest stays out</span></span>
+        <span class="cap">Three places join batch 2.</span>
+      </span>
+      <span class="ul">
+        <span class="li">A full right-click menu, views in the sidebar, a note when something comes back.</span>
+        <span class="li">Without them snooze is half a feature: no place to find a snoozed email.</span>
+        <span class="li">The other missing rows stay out and stay listed.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="B">
+      <span class="ohead"><span class="letter">B</span><span class="otitle">None: strictly the 17 lines</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="bar"><span class="in" style="flex:17 1 0">17 lines</span><span class="out" style="flex:20 1 0">26 stay out</span></span>
+        <span class="cap">The plan stays as the issue wrote it.</span>
+      </span>
+      <span class="ul">
+        <span class="li">Nothing is added to the 17 lines.</span>
+        <span class="li">Snooze and reminders cannot be finished: no Snoozed view, no Follow up view.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <button type="button" class="opt" aria-pressed="false" data-o="C">
+      <span class="ohead"><span class="letter">C</span><span class="otitle">All 26 join as later batches</span></span>
+      <span class="mock" aria-hidden="true">
+        <span class="bar"><span class="in" style="flex:17 1 0">17 lines</span><span class="add" style="flex:20 1 0">+26</span></span>
+        <span class="cap">One plan for the whole gap.</span>
+      </span>
+      <span class="ul">
+        <span class="li">Every missing row gets a batch.</span>
+        <span class="li">The plan doubles.</span>
+        <span class="li">The compose window, signed mail and cloud links are large by themselves.</span>
+      </span>
+      <svg class="tick" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.3 8.7 13l5.5-6" fill="none" stroke="var(--accent-tint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</section>
+
+<section aria-labelledby="h-how">
+  <h2 id="h-how">How it behaves: the batches of the recommended order</h2>
+  <p class="lead">Order C, with 2-B and 3-A. "Version kind" follows the version rule as it reads today: a whole feature is New (x), a feature that reaches further is Changed (y), a repair is Fixed (z). Doubt 4 asks whether a Mac-only batch should count as Changed instead.</p>
+  <div class="tscroll">
+    <table class="wide">
+      <thead><tr><th>SrNo.</th><th>Batch</th><th>Lines</th><th>Size</th><th>Needs its own design?</th><th>Version kind</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td><strong>A first run on a real Mac</strong></td><td>None: it checks what 8.0.0 to 28.0.0 put on the Mac</td><td><span class="sz u">An hour or two, no code</span></td><td>No: a check, not a feature</td><td>None. What it finds: Fixed (z)</td></tr>
+        <tr><td>1</td><td><strong>The small lines</strong></td><td>7a saved contacts in the suggestions · 14a save as a web page · 17a the "Added …" toast · 17c the download choice · 12b Same people button · 12c group names while typing · 12d "Forward to group"</td><td><span class="sz s">Small</span></td><td>One short design for the batch</td><td>Changed (y)</td></tr>
+        <tr><td>2</td><td><strong>Snooze, set aside, reminders, tags</strong> — and the places they need</td><td>3, with the right-click menu, the sidebar views and the "came back" note</td><td><span class="sz l">Large with the places</span></td><td>Yes</td><td>New (x)</td></tr>
+        <tr><td>3</td><td><strong>Rules, auto-delete, Gatekeeper</strong></td><td>2 · 10 · 13 · Settings → Rules</td><td><span class="sz l">Large</span></td><td>Yes, in three parts. It also decides how Mac Settings grows past five tabs</td><td>New (x)</td></tr>
+        <tr><td>4</td><td><strong>The reader's cards</strong></td><td>5 hover cards · 8 headers window · 9 every email with one address</td><td><span class="sz l">Large</span></td><td>Yes</td><td>New (x)</td></tr>
+        <tr><td>5</td><td><strong>Contacts</strong></td><td>7b the Contacts page · 12a Contacts → Groups</td><td><span class="sz l">Large</span></td><td>Yes</td><td>New (x)</td></tr>
+        <tr><td>6</td><td><strong>An email in its own window</strong></td><td>11</td><td><span class="sz m">Medium to large</span></td><td>Yes</td><td>New (x)</td></tr>
+        <tr><td>7</td><td><strong>Sidebar and files</strong></td><td>16a Gmail labels that fold · 6a settings backup · 14b PDF, only if a try on a Mac works</td><td><span class="sz m">Medium + medium</span></td><td>Yes, short ones</td><td>New (x)</td></tr>
+        <tr><td>8</td><td><strong>AI</strong></td><td>4 · Settings → AI features, AI writing</td><td><span class="sz l">Large</span></td><td>Yes</td><td>New (x)</td></tr>
+        <tr><td>9</td><td><strong>Calendar</strong></td><td>1</td><td><span class="sz l">Large</span></td><td>Yes</td><td>New (x)</td></tr>
+        <tr><td>10</td><td><strong>Accounts copy</strong></td><td>16b</td><td><span class="sz m">Medium to large</span></td><td>Yes</td><td>New (x)</td></tr>
+        <tr><td>—</td><td>Not built (2-B)</td><td>15 start-up screen · 17b cloud sign-in window · 13 as a line of its own</td><td>—</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Why this order</h3>
+  <ul class="plain">
+    <li><strong>Batch 0 before anything.</strong> Nothing shows a run on a Mac after the test build of 8.0.0: the Info window (18.0.0), Send with Magpie, groups, saving emails and sign-in first (23.0.0 to 27.0.0) and the new colours (28.0.0) are all untried.</li>
+    <li><strong>Batch 1 next.</strong> It is cheap, and it shows that a Mac-only release goes through cleanly.</li>
+    <li><strong>Batch 2 brings the places.</strong> After it, many lines are one more line in a menu.</li>
+    <li><strong>Rules before backup and accounts copy.</strong> Rules already run inside the Mac app, with nothing set up. Once settings can come over from Windows, rules made there would act on the Mac — so the Mac needs its Rules page first.</li>
+    <li><strong>The reader's cards before the email window.</strong> A window repeats every part of the reader; it is cheaper once those parts exist.</li>
+    <li><strong>AI and calendar late.</strong> Each is large and stands alone.</li>
+  </ul>
+
+  <details>
+    <summary>Batch 0: the 14 checks on a real Mac</summary>
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>SrNo.</th><th>Check</th><th>Expected</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Open <code>Magpie_28.0.0.dmg</code>, move Magpie to Applications, open it</td><td>The main window opens; the top bar shows the version</td></tr>
+          <tr><td>2</td><td>Add a Gmail account: File → Add Account…, sign in with Google</td><td>The waiting page shows the link and the time left; then the details page shows the name. The Mac may ask for the Keychain: say whether it did</td></tr>
+          <tr><td>3</td><td>Wait for the first mail</td><td>Folders with unread numbers; All Inboxes fills</td></tr>
+          <tr><td>4</td><td>Open an email with pictures</td><td>Text shows; pictures wait for Show Pictures in This Conversation; Details opens and its copy buttons copy</td></tr>
+          <tr><td>5</td><td>Reply, Reply all, Forward; send one to yourself</td><td>The right people; a note with Undo while it is sent; the email arrives</td></tr>
+          <tr><td>6</td><td>Send later → pick a time</td><td>A note says when; it is sent then</td></tr>
+          <tr><td>7</td><td>Archive, Delete, Mark as Read / Unread, Pin — buttons and Message menu keys</td><td>Each works: an archived or deleted email leaves the list and is in Archive or Trash. The Mac has no Undo for these (only for sending)</td></tr>
+          <tr><td>8</td><td>Search a sender's name</td><td>Only matching emails</td></tr>
+          <tr><td>9</td><td>New message ▾ → New group…; then Message → New Email to Same People (⌥⌘N)</td><td>The group is saved; a new email opens with the same people</td></tr>
+          <tr><td>10</td><td>Groups ▾ beside To in a new message; the chips under To in a forward</td><td>A group's people are added; nobody twice</td></tr>
+          <tr><td>11</td><td>File → Save Email As… (⌘S), as an email file and as text</td><td>Both files are written and open</td></tr>
+          <tr><td>12</td><td>Settings → Right-click → tick "Show “Send with Magpie” in Finder"; in Finder right-click a file → Quick Actions</td><td>A new message opens with the file</td></tr>
+          <tr><td>13</td><td>Settings: all five tabs; ⓘ (or F1, ⌘I); switch the Mac between light and dark</td><td>Each opens; Magpie follows the Mac's look, in the new colours of 28.0.0 (indigo on a soft grey desk). Say if any word is hard to read, in light or in dark</td></tr>
+          <tr><td>14</td><td>Point at an address in an open email, and wait. Then press <strong>Security…</strong> on that email</td><td>Say what shows for each: hover cards are half wired today; Security… is expected to do nothing (doubt 14)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <h3>The 17 lines, checked against the code</h3>
+  <p class="lead">A line that is really several things is split (7a, 7b …). The file names and the full reasons are in the written plan.</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Feature on Windows</th><th>On the Mac today</th><th>Size</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Calendar</td><td>No screen. The shared engine already fetches the calendar on the Mac</td><td><span class="sz l">Large</span></td></tr>
+        <tr><td>2</td><td>Rules, auto-delete, Gatekeeper</td><td>No screen. The engine runs all three on the Mac; nothing can be set up</td><td><span class="sz l">Large</span></td></tr>
+        <tr><td>3</td><td>Snooze, set aside, reminders, tags</td><td>No menu line, no view. The engine wakes snoozed emails; the Mac app does not listen</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>4</td><td>AI (summary, AI writing)</td><td>No screen. Off by default</td><td><span class="sz l">Large</span></td></tr>
+        <tr><td>5</td><td>Hover cards</td><td>Half there: the page asks for the card, the Mac does not answer</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>6a</td><td>Settings backup</td><td>Half there: a waiting restore is applied at start; no screen to save or choose one</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>6b</td><td>Most Settings pages</td><td>Five tabs against 13 pages on Windows</td><td><span class="sz u">With each feature</span></td></tr>
+        <tr><td>7a</td><td>Saved contacts in the To / Cc suggestions</td><td>Suggests people seen in mail only</td><td><span class="sz s">Small</span></td></tr>
+        <tr><td>7b</td><td>Contacts page</td><td>Not there</td><td><span class="sz l">Large</span></td></tr>
+        <tr><td>8</td><td>Email headers window</td><td>Not there; the Details card has no headers button</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>9</td><td>Every email with one address</td><td>Not there</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>10</td><td>Auto-deleted label, filter and banner in Trash</td><td>Not there; nothing to label until line 2</td><td><span class="sz s">Small to medium</span></td></tr>
+        <tr><td>11</td><td>An email in its own window</td><td>Not there: one reader, owned by the main window</td><td><span class="sz m">Medium to large</span></td></tr>
+        <tr><td>12a</td><td>Groups: Contacts → Groups page</td><td>Not there; groups are managed in the New message ▾ menu</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>12b</td><td>Groups: the Same people toolbar button</td><td>No button; the action is in the Message menu (⌥⌘N)</td><td><span class="sz s">Small</span></td></tr>
+        <tr><td>12c</td><td>Groups: names while typing</td><td>Not there</td><td><span class="sz s">Small to medium</span></td></tr>
+        <tr><td>12d</td><td>Groups: "Forward to group"</td><td>Half there: the group chips are in a forward; the line under Forward is not</td><td><span class="sz s">Small</span></td></tr>
+        <tr><td>13</td><td>Drag to reorder lists</td><td>Nothing to reorder: no list with an order</td><td><span class="sz s">Small, with line 2</span></td></tr>
+        <tr><td>14a</td><td>Save an email as a web page</td><td>Not offered; the shared code already writes it</td><td><span class="sz s">Small</span></td></tr>
+        <tr><td>14b</td><td>Save an email as PDF</td><td>Not offered; the printing is Windows code</td><td><span class="sz u">Unknown until tried</span></td></tr>
+        <tr><td>15</td><td>Start-up screen</td><td>Not there; the Windows way cannot be copied</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>16a</td><td>Gmail labels that fold</td><td>Not there: a flat list with indents</td><td><span class="sz m">Medium</span></td></tr>
+        <tr><td>16b</td><td>Accounts copy (sign in once)</td><td>No screen; the service starts switched off</td><td><span class="sz m">Medium to large</span></td></tr>
+        <tr><td>17a</td><td>Add account: the "Added … · Add your details" toast</td><td>Not there</td><td><span class="sz s">Small</span></td></tr>
+        <tr><td>17b</td><td>Add account: the cloud sign-in window</td><td>Not there, and nothing on the Mac needs it</td><td><span class="sz u">Not a line of its own</span></td></tr>
+        <tr><td>17c</td><td>Add account: the full details page</td><td>Name only. The download is fixed at 90 days</td><td><span class="sz s">Small</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-cn">
+  <h2 id="h-cn">Connections</h2>
+  <p class="lead">The eleven places every design names. For each: which of the 17 lines touch that place on the Mac.</p>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Place</th><th>Reached?</th><th>How, or why not</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>New message</strong></td><td>Yes</td><td>7a (saved contacts in the suggestions) · 12c (group names while typing) · 4 (AI writing: Write draft, Rewrite)</td></tr>
+        <tr><td>2</td><td><strong>Reply</strong></td><td>Yes</td><td>7a · 12c · 4 (AI writing: the answer chips and the panel under the editor)</td></tr>
+        <tr><td>3</td><td><strong>Reply all</strong></td><td>Yes</td><td>The same as Reply</td></tr>
+        <tr><td>4</td><td><strong>Forward</strong></td><td>Yes</td><td>12d ("Forward to group" under Forward) · 4 (AI writing in a forward) · 7a · 12c</td></tr>
+        <tr><td>5</td><td><strong>Drafts</strong></td><td>Hardly</td><td>No line changes how a draft is kept. 11 must leave one thing alone: a double-click on a draft keeps opening it for editing</td></tr>
+        <tr><td>6</td><td><strong>The email window</strong></td><td>Yes — it is line 11</td><td>The Mac has none today. When it comes, every reader line has to work inside it: 3 (Snooze, Remind me, Tag) · 4 (summary) · 5 · 8 · 9 · 10 (the banner) · 14</td></tr>
+        <tr><td>7</td><td><strong>Right-click on an email</strong></td><td>Yes</td><td>Today one line. 3 (Snooze, Set aside, Remind me, Tag) · 2 ("Delete emails from…") · 11 ("Open in new window") · 12d · 14a / 14b</td></tr>
+        <tr><td>8</td><td><strong>The bar of ticked emails</strong></td><td>No</td><td>The Mac list has no tick boxes (outside the 17). On Windows the bar carries Snooze ▾, Tag ▾ and Save, so 3 and 14 would reach it if tick boxes ever come</td></tr>
+        <tr><td>9</td><td><strong>Ctrl+K</strong></td><td>No</td><td>The Mac has no command list. On Windows it carries Snooze, Remind me, Open calendar, AI settings, Manage email groups. On the Mac the menu bar does this job: each batch adds its lines there</td></tr>
+        <tr><td>10</td><td><strong>Settings</strong></td><td>Yes</td><td>2 (Rules, and the Gatekeeper row) · 3 (tags) · 4 (two pages) · 5 (the hover-card rows) · 6a (backup) · 11 (open on a double-click) · 15 (if built) · 16b (a card on Accounts) · 12c, 12d and 17c (one row each)</td></tr>
+        <tr><td>11</td><td><strong>Mac</strong></td><td>Yes — all of it</td><td>This plan is the Mac row of 17 designs. Windows is not changed by any batch. Where a batch has to touch the shared code, the Windows tests still run on that PR</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Settings: which Windows pages get a Mac twin</h3>
+  <div class="tscroll">
+    <table class="narrow">
+      <thead><tr><th>SrNo.</th><th>Windows page</th><th>On the Mac today</th><th>Mac twin</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>General</td><td>No page; saving emails and group options are on Groups &amp; saving</td><td>Grows row by row: tags (batch 2), Gatekeeper (3), backup (7)</td></tr>
+        <tr><td>2</td><td>Accounts</td><td>Yes</td><td>Gets the download choice (1) and the accounts copy card (10)</td></tr>
+        <tr><td>3</td><td>AI features</td><td>No</td><td>Batch 8</td></tr>
+        <tr><td>4</td><td>Rules</td><td>No</td><td>Batch 3</td></tr>
+        <tr><td>5</td><td>Signatures &amp; replies</td><td>No</td><td>Not in this plan</td></tr>
+        <tr><td>6</td><td>Appearance</td><td>No page; light or dark follows the Mac, in the new colours of 28.0.0 as on Windows</td><td>Not in this plan; the hover-card rows come with batch 4</td></tr>
+        <tr><td>7</td><td>Fonts &amp; text</td><td>No</td><td>Not in this plan</td></tr>
+        <tr><td>8</td><td>AI writing</td><td>No</td><td>Batch 8</td></tr>
+        <tr><td>9</td><td>Notifications</td><td>No; the Mac shows none</td><td>Not in this plan, except the "came back" note of batch 2</td></tr>
+        <tr><td>10</td><td>Templates</td><td>No</td><td>Not in this plan</td></tr>
+        <tr><td>11</td><td>Keyboard shortcuts</td><td>No page; the keys are in the menu bar</td><td>Not in this plan</td></tr>
+        <tr><td>12</td><td>Updates</td><td>Yes, the Mac's own updater</td><td>Stays</td></tr>
+        <tr><td>13</td><td>About</td><td>Yes</td><td>Its "on Windows for now" line is corrected batch by batch</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-out">
+  <h2 id="h-out">Left out of the first build</h2>
+  <div class="tscroll">
+    <table class="narrow">
+      <thead><tr><th>SrNo.</th><th>Left out</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>The exact-version update manager on the Mac</td><td>Deferred on 1 Nov 2026; the existing Mac updater stays</td></tr>
+        <tr><td>2</td><td>The start-up screen, the cloud sign-in window, drag to reorder as its own line</td><td>Question 2, option B</td></tr>
+        <tr><td>3</td><td>The other missing rows (25 of the 26)</td><td>Question 3, option A: only the views join batch 2 whole. The larger ones left out: the compose window, signatures and quick replies, tick boxes, commands and saved views, cloud file links, signed and encrypted mail</td></tr>
+        <tr><td>4</td><td>Contact number, job title and company on the details page</td><td>They feed the signature, which the Mac cannot edit yet</td></tr>
+        <tr><td>5</td><td>A Mac for Intel, a signed or notarised app</td><td>Not asked; signing is parked by choice</td></tr>
+        <tr><td>6</td><td>The design of each batch</td><td>This plan orders the batches. Each still gets its own design before it is built</td></tr>
+        <tr><td>7</td><td>Any change to the program</td><td>This is two documents</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-doubt">
+  <h2 id="h-doubt">Doubts</h2>
+  <div class="tscroll">
+    <table>
+      <thead><tr><th>SrNo.</th><th>Doubt</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Who has run the Mac app, and when?</strong></td><td>The files say "nobody". Five commits of 10 Oct 2026 say a test build of 8.0.0 ran on a real Mac. Either way nothing shows a run after 8.0.0. Only you know who has a Mac</td></tr>
+        <tr><td>2</td><td><strong>Every size is read off line counts</strong></td><td>In 23.0.0 to 27.0.0 a Mac twin came out about as long as its Windows file; a dialog about half. A first real run may change sizes and the order</td></tr>
+        <tr><td>3</td><td><strong>The Mac tests cannot stop a release</strong></td><td>In the build they are advisory, with a 10-minute limit since they hung on 12 and 13 Dec 2026</td></tr>
+        <tr><td>4</td><td><strong>Every Mac batch is also a Windows release</strong></td><td>One version number for all. Ten batches are ten "Update to v…" offers on Windows with nothing new in them. Does a Mac-only catch-up release count as New (x) or as Changed (y)? The batches above are marked by the version rule as it reads today. Recommended: Changed (y) — the feature is already in Magpie and only reaches one more platform; the rule does not say, so it is your call. Not on the picks line: answer in words</td></tr>
+        <tr><td>5</td><td><strong>PDF on the Mac</strong></td><td>I could not confirm that the Mac's web view can print to PDF. A ten-minute try on a Mac settles it</td></tr>
+        <tr><td>6</td><td><strong>A Windows backup on a Mac</strong></td><td>It carries Windows paths (mail folder, save folder, the chosen browser). Not checked what the Mac would do with them</td></tr>
+        <tr><td>7</td><td><strong>Rules made on Windows would act on the Mac unseen</strong></td><td>Auto-delete rules delete mail. So the Rules page comes before backup and accounts copy</td></tr>
+        <tr><td>8</td><td><strong>The Mac already asks Google for the calendar</strong></td><td>Work for no screen. No harm seen</td></tr>
+        <tr><td>9</td><td><strong>Words that are out of date</strong></td><td>The Mac's README lists three Settings tabs (there are five). The feature list cannot say "Windows only", so a line left out stays "Not yet"</td></tr>
+        <tr><td>10</td><td><strong>More than half of the real gap is outside the issue</strong></td><td>26 of the Mac's 47 "Not yet" rows (question 3). Some are needed by the 17 lines</td></tr>
+        <tr><td>11</td><td><strong>Who is the Mac app for?</strong></td><td>For you alone to try: 2-C is the honest size. For daily use by others: 2-B</td></tr>
+        <tr><td>12</td><td><strong>Mac keys</strong></td><td>Windows uses single letters (S, E). The Mac uses the menu bar. Each batch's design picks keys that do not clash</td></tr>
+        <tr><td>13</td><td><strong>The Details card on the Mac</strong></td><td>Listed as there, but its copy buttons were never tried on a Mac (check 4 of batch 0)</td></tr>
+        <tr><td>14</td><td><strong>A button on the Mac that does nothing</strong></td><td>Every open email shows Security… beside Reply, Reply all and Forward: the button is part of the shared page. The Mac does not answer it, so pressing it does nothing there. Signed and encrypted mail is among the 26 of question 3. Read in the code, not tried</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-picks">
+  <h2 id="h-picks">Your picks</h2>
+  <p class="lead">The line follows the cards you select above. Paste it as your answer; add words if you want a change ("2-B, and no calendar").</p>
+  <div class="picks">
+    <pre id="picks">PX1-C approved: 1-C, 2-B, 3-A</pre>
+    <div class="row">
+      <button type="button" class="btn" id="copy">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v-.3A1.2 1.2 0 0 0 9.3 2H3.2A1.2 1.2 0 0 0 2 3.2v6.1a1.2 1.2 0 0 0 1.2 1.2h.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Copy my picks
+      </button>
+      <span id="said" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+  <footer>The written plan with the file names behind every line: <code>docs/designs/PX1-C-mac-parity-plan.md</code>.</footer>
+</section>
+
+</main>
+
+<script>
+(function () {
+  var groups = document.querySelectorAll('.opts');
+  var out = document.getElementById('picks');
+  var said = document.getElementById('said');
+
+  function line() {
+    var parts = [];
+    for (var i = 0; i < groups.length; i++) {
+      var on = groups[i].querySelector('.opt[aria-pressed="true"]');
+      if (on) parts.push(groups[i].getAttribute('data-q') + '-' + on.getAttribute('data-o'));
+    }
+    out.textContent = 'PX1-C approved: ' + parts.join(', ');
+    said.textContent = '';
+  }
+
+  function pick(ev) {
+    var b = ev.target.closest ? ev.target.closest('.opt') : null;
+    if (!b) return;
+    var all = this.querySelectorAll('.opt');
+    for (var j = 0; j < all.length; j++) all[j].setAttribute('aria-pressed', all[j] === b ? 'true' : 'false');
+    line();
+  }
+  for (var g = 0; g < groups.length; g++) groups[g].addEventListener('click', pick);
+
+  function selectText() {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(out);
+      var s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    } catch (e) { /* nothing to select with */ }
+    said.textContent = 'Selected. Press Ctrl+C to copy.';
+  }
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = out.textContent;
+    try {
+      navigator.clipboard.writeText(text).then(function () { said.textContent = 'Copied.'; }, selectText);
+    } catch (e) {
+      selectText();
+    }
+  });
+
+  line();
+})();
+</script>
+</body>
+</html>

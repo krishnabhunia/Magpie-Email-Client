@@ -778,13 +778,14 @@ public partial class MainViewModel : ObservableObject
     }
 
     partial void OnCategoryChanged(Category? value) { AllInView = false; ReloadList(); }
-    partial void OnUnreadOnlyChanged(bool value) { AllInView = false; ReloadList(); }
+    partial void OnUnreadOnlyChanged(bool value) { AllInView = false; OnPropertyChanged(nameof(UnreadLit)); ReloadList(); }
     partial void OnSearchTextChanged(string value)
     {
         // Design PE1: typing in the search box turns the person list back into an ordinary search over every folder.
         if (IsPersonView && !_personSetting) LeavePerson();
         AllInView = false;
         OnPropertyChanged(nameof(ShowCategories));
+        OnPropertyChanged(nameof(UnreadLit));   // design FC1: is:unread in the box lights Unread
         _searchDebounce.Run(ReloadList);
     }
 
@@ -833,7 +834,7 @@ public partial class MainViewModel : ObservableObject
         DeletingBefore = nav.Kind == NavKind.DeletingSoon ? now.AddDays(7) : null,
         TrashReason = TrashReasonFor(nav),
         Tag = nav.Kind == NavKind.Tag ? nav.TagName : null,
-        Search = nav.SavedView is { } view ? SearchQuery.Parse(view.Query + " " + SearchText) : search,
+        Search = nav.SavedView is { } view ? ParseSearch(view.Query + " " + SearchText) : search,
         Limit = limit,
     };
 
@@ -875,7 +876,7 @@ public partial class MainViewModel : ObservableObject
 
         List<ThreadRow> rows;
         List<ThreadItem>? personItems = null;
-        var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchQuery.Parse(SearchText);
+        var search = string.IsNullOrWhiteSpace(SearchText) ? null : ParseSearch(SearchText);
         if (IsPersonView && PersonEachEmail)
         {
             // Design PE1: one row per email with the address, whatever is unread, snoozed or set aside.
@@ -1747,7 +1748,7 @@ public partial class MainViewModel : ObservableObject
         {
             if (!AllInView || Current is not { } nav) return Threads.Where(t => t.IsChecked && t.LocalDraftId == null).ToList();
             var now = DateTimeOffset.Now;
-            var search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchQuery.Parse(SearchText);
+            var search = string.IsNullOrWhiteSpace(SearchText) ? null : ParseSearch(SearchText);
             var multi = _e.Accounts.Count > 1;
             return _e.Store.ListThreads(QueryFor(nav, search, now, int.MaxValue), now).Select(r =>
             {
@@ -1895,7 +1896,11 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Runs an action on one conversation (a hover button) or on the ticked ones (the bulk bar).</summary>
-    public async Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg = null)
+    public Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg = null) => RunOnAsync(items, id, arg, null);
+
+    /// <param name="from">Design DF1, a drop: the folders the conversations are taken out of, per account, as the
+    /// list showed them when they were dropped. Null: those of the view on screen when the wait ends.</param>
+    private async Task RunOnAsync(IReadOnlyList<ThreadItem> items, string id, object? arg, Dictionary<string, List<long>>? from)
     {
         if (items.Count == 0) return;
         try
@@ -1905,7 +1910,10 @@ public partial class MainViewModel : ObservableObject
                 case "archive": case "delete": case "spam": case "move":
                     if (id == "delete" && items.Count > 1 && _e.Config.Appearance.RowActions.ConfirmDeleteOver > 0 && items.Count > _e.Config.Appearance.RowActions.ConfirmDeleteOver
                         && !Ui.Confirm("Delete", $"Move {items.Count} conversations to Trash?")) return;
-                    StartPendingBulk(items, id, arg as MailFolder);
+                    StartPendingBulk(items, id, arg as MailFolder, from: from, dropped: from != null);
+                    return;
+                case "label" when arg is MailFolder label:   // design DF1: the label only, the emails stay
+                    StartPendingBulk(items, id, label);
                     return;
                 case "read":
                 {
@@ -1982,6 +1990,15 @@ public partial class MainViewModel : ObservableObject
         public string Action = "";
         public MailFolder? Folder;
         public DateTimeOffset Until;
+        /// <summary>Design DF1, a drop on a top row: each conversation goes to this folder of its own account.</summary>
+        public FolderRole? ToRole;
+        /// <summary>Design DF1: the folders a drop takes the conversations out of, per account, as the list showed
+        /// them at the drop. Null: those of the view on screen when the wait ends (the buttons).</summary>
+        public Dictionary<string, List<long>>? From;
+        /// <summary>Design NB1: started from a notification. A failure is a note with these words, never a message box.</summary>
+        public string? Quiet;
+        /// <summary>Design DF1: the move is a drop — an email already in the folder is skipped and said so.</summary>
+        public bool Dropped;
     }
 
     private PendingBulk? _pendingBulk;
@@ -1990,12 +2007,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _bulkPendingText = "";
     public bool BulkPending => _pendingBulk != null;
 
-    private void StartPendingBulk(IReadOnlyList<ThreadItem> items, string action, MailFolder? folder)
+    private void StartPendingBulk(IReadOnlyList<ThreadItem> items, string action, MailFolder? folder,
+        FolderRole? toRole = null, Dictionary<string, List<long>>? from = null, bool dropped = false, string? quiet = null)
     {
         _ = CommitPendingBulk();   // one at a time: an earlier one goes ahead now
         var secs = _e.Config.Appearance.RowActions.BulkUndoSeconds;
-        var pb = new PendingBulk { Action = action, Folder = folder, Until = DateTimeOffset.Now.AddSeconds(secs), Items = items.ToList() };
-        foreach (var t in items) pb.Keys.Add(t.Key);
+        var pb = new PendingBulk { Action = action, Folder = folder, Until = DateTimeOffset.Now.AddSeconds(secs), Items = items.ToList(), ToRole = toRole, From = from, Dropped = dropped, Quiet = quiet };
+        // A label-only change takes nothing out of the list: its rows stay (design DF1).
+        if (action != "label") foreach (var t in items) pb.Keys.Add(t.Key);
         _pendingBulk = pb;
         AllInView = false;
         foreach (var t in items) t.IsChecked = false;
@@ -2025,13 +2044,38 @@ public partial class MainViewModel : ObservableObject
             var n = pb.Items.Count;
             var what = pb.Action switch
             {
-                "archive" => "Archiving", "delete" => "Deleting", "spam" => "Moving to Spam", "move" => "Moving to " + (pb.Folder?.Name ?? "folder"), _ => pb.Action,
+                "archive" => "Archiving", "delete" => "Deleting", "spam" => "Moving to Spam",
+                "move" => "Moving to " + (pb.Folder?.Name ?? (pb.ToRole == FolderRole.Inbox ? "Inbox" : pb.ToRole == FolderRole.Trash ? "Trash" : "folder")),
+                "label" => DropRules.AddingLabel(pb.Folder?.Name ?? "label"), _ => pb.Action,
             };
             var left = Math.Max(1, (int)Math.Ceiling((pb.Until - DateTimeOffset.Now).TotalSeconds));
             BulkPendingText = $"{what} {n} conversation{(n == 1 ? "" : "s")} · {left} s";
         }
         OnPropertyChanged(nameof(BulkPending));
         OnPropertyChanged(nameof(HasSelection));
+    }
+
+    /// <summary>
+    /// Design NB1: Archive or Delete pressed on a new-mail notification. It goes through the same wait with Undo as
+    /// the buttons on a row, but with its own folders — the account's Inbox, whatever list is on screen when the
+    /// wait ends (in Trash or Spam a Delete would be for good).
+    /// </summary>
+    public bool RunFromNotification(string accountId, string threadKey, string action, IReadOnlyList<long> inbox,
+        Magpie.Core.Notify.NoticeAction pressed, string subject)
+    {
+        if (action is not ("archive" or "delete") || inbox.Count == 0) return false;
+        var item = Threads.FirstOrDefault(t => t.Row.AccountId == accountId && t.Row.ThreadKey == threadKey);
+        if (item == null)
+        {
+            var rows = _e.Store.GetThread(accountId, threadKey);
+            if (rows.Count == 0) return false;
+            var acc = _e.AccountById(accountId);
+            item = new ThreadItem(new ThreadRow { AccountId = accountId, ThreadKey = threadKey, Latest = rows.Last(), Count = rows.Count },
+                acc?.Color ?? "#14606E", _e.Accounts.Count > 1, DateTimeOffset.Now, acc?.Email ?? "");
+        }
+        StartPendingBulk(new[] { item }, action, null, from: new Dictionary<string, List<long>> { [accountId] = inbox.ToList() },
+            quiet: Magpie.Core.Notify.NoticeText.CouldNot(pressed, subject));
+        return true;
     }
 
     /// <summary>Undo in the bulk bar: nothing has happened yet, the rows just come back.</summary>
@@ -2055,11 +2099,15 @@ public partial class MainViewModel : ObservableObject
         return _bulkWork = Task.Run(async () =>
         {
             await previous;
+            int added = 0, already = 0;
             foreach (var t in pb.Items)
             {
                 try
                 {
-                    var folders = ActionFoldersFor(t.Row.AccountId);
+                    var folders = pb.From != null ? pb.From.GetValueOrDefault(t.Row.AccountId) ?? new() : ActionFoldersFor(t.Row.AccountId);
+                    // A drop on Trash or Spam of an archived email that a search listed: it is only in All Mail.
+                    if (pb.Dropped && (pb.Action == "delete" || pb.Action == "spam"))
+                        folders = DropRules.BinSource(_e.Store.GetThreadCopies(t.Row.AccountId, t.Row.ThreadKey), folders, _e.Folders(t.Row.AccountId));
                     switch (pb.Action)
                     {
                         case "archive": await _e.ArchiveAsync(t.Row.AccountId, t.Row.ThreadKey, folders); break;
@@ -2071,19 +2119,47 @@ public partial class MainViewModel : ObservableObject
                             _e.MoveTo(t.Row.AccountId, t.Row.ThreadKey, folders, junk);
                             break;
                         }
+                        case "move" when pb.Dropped:
+                        {
+                            // Design DF1: a drop. A top row stands for that folder of the conversation's own account.
+                            var dest = pb.Folder ?? (pb.ToRole is { } role ? _e.Folders(t.Row.AccountId).FirstOrDefault(f => f.Role == role) : null);
+                            if (dest == null || dest.AccountId != t.Row.AccountId) break;
+                            var moved = _e.MoveDropped(t.Row.AccountId, t.Row.ThreadKey, folders, dest, out var there);
+                            // An archived Gmail email found by a search is only in All Mail, which a move never
+                            // touches: dropped on a label or on Inbox, it gets that label — each email by itself,
+                            // so one that is already there does not stand for the others.
+                            var labelled = moved == 0 && DropRules.LabelsInsteadOfMoving(_e.AccountById(t.Row.AccountId), dest)
+                                ? _e.AddLabel(t.Row.AccountId, t.Row.ThreadKey, _e.Folders(t.Row.AccountId).Where(f => f.Role == FolderRole.All).Select(f => f.Id).ToList(), dest) : 0;
+                            if (moved == 0 && labelled == 0 && there > 0) already++;
+                            break;
+                        }
                         case "move" when pb.Folder != null && pb.Folder.AccountId == t.Row.AccountId:
                             _e.MoveTo(t.Row.AccountId, t.Row.ThreadKey, folders, pb.Folder);
+                            break;
+                        case "label" when pb.Folder != null && pb.Folder.AccountId == t.Row.AccountId:
+                            if (_e.AddLabel(t.Row.AccountId, t.Row.ThreadKey, folders, pb.Folder) > 0) added++; else already++;
                             break;
                     }
                 }
                 catch (Exception ex)
                 {
                     Log.Error("bulk " + pb.Action, ex);
-                    Ui.Post(() => Ui.Error("Magpie", ex.Message));
+                    // Design NB1: started from a notification — Magpie's window may be hidden, so no message box.
+                    if (pb.Quiet != null) Ui.Post(() => ShowNote(pb.Quiet + ". " + ex.Message, 8));
+                    else Ui.Post(() => Ui.Error("Magpie", ex.Message));
                     break;
                 }
             }
-            Ui.Post(ReloadList);
+            Ui.Post(() =>
+            {
+                ReloadList();
+                // Design DF1: what a label-only change did, and what a drop left alone.
+                var name = pb.Folder?.Name ?? (pb.ToRole == FolderRole.Inbox ? "Inbox" : pb.ToRole == FolderRole.Trash ? "Trash" : "");
+                var said = new List<string>();
+                if (added > 0) said.Add(DropRules.Added(name, added));
+                if (already > 0 && name.Length > 0) said.Add(DropRules.AlreadyIn(name, already));
+                if (said.Count > 0) ShowNote(string.Join(" ", said), 6);
+            });
         });
     }
 

@@ -317,19 +317,21 @@ public static class EmailSaver
     /// The email as one web page that needs nothing else: the header lines, then the cleaned text with its own pictures
     /// inside the file. Used for "Web page (.html)" and as the page a PDF is printed from. Scripts never get in.
     /// </summary>
-    public static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote) => HtmlOf(row, mime, PicturePolicy.AsBefore(allowRemote));
+    public static string HtmlOf(MessageRow row, MimeMessage mime, bool allowRemote) => HtmlOf(row, mime, PicturePolicy.AsBefore(allowRemote), null);
 
     /// <summary>
     /// Design TP1 (row 16): the same page under a picture policy — a tracker that may not load is left out of the
     /// saved page (and so of the PDF printed from it), also where the email's other pictures keep their addresses.
     /// </summary>
-    public static string HtmlOf(MessageRow row, MimeMessage mime, PicturePolicy pictures)
+    public static string HtmlOf(MessageRow row, MimeMessage mime, PicturePolicy pictures) => HtmlOf(row, mime, pictures, null);
+
+    private static string HtmlOf(MessageRow row, MimeMessage mime, PicturePolicy pictures, string? title)
     {
         string body;
         if (!string.IsNullOrWhiteSpace(mime.HtmlBody)) body = Scoped(HtmlRenderer.SanitizeBody(mime.HtmlBody!, InlineImages(mime), pictures, logFailure: false).Html);
         else body = "<pre style=\"white-space:pre-wrap;font:inherit;margin:0\">" + WebUtility.HtmlEncode(mime.TextBody ?? "") + "</pre>";
         var sb = new StringBuilder();
-        sb.Append("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>").Append(WebUtility.HtmlEncode(row.Subject)).Append("</title>\n")
+        sb.Append("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>").Append(WebUtility.HtmlEncode(title ?? row.Subject)).Append("</title>\n")
           .Append("<style>body{font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:#111;margin:24px}table.mp-head{border-collapse:collapse;margin:0 0 14px}")
           .Append("table.mp-head td{padding:2px 10px 2px 0;vertical-align:top;font-size:13px}table.mp-head td.l{color:#555;white-space:nowrap}hr.mp{border:0;border-top:1px solid #ccc;margin:0 0 16px}")
           .Append("img{max-width:100%}@media print{body{margin:0}}</style></head><body>\n<table class=\"mp-head\">");
@@ -347,14 +349,28 @@ public static class EmailSaver
 
     /// <summary>Design TP1 (row 16): the same page with a picture policy for each email — the sender differs, and
     /// with it whether its trackers are allowed.</summary>
-    public static string HtmlOfConversation(IReadOnlyList<(MessageRow Row, MimeMessage Mime)> emails, Func<MessageRow, PicturePolicy> picturesFor)
+    public static string HtmlOfConversation(IReadOnlyList<(MessageRow Row, MimeMessage Mime)> emails, Func<MessageRow, PicturePolicy> picturesFor) =>
+        HtmlOfEmails(emails.Select(e => (e.Row, e.Mime, picturesFor(e.Row))).ToList(), null);
+
+    /// <summary>
+    /// Emails as one page, in the order given, each starting on a new page of paper (design PT1: the page Print
+    /// shows). Each email says for itself whether its pictures from the internet are in; <paramref name="title"/>
+    /// is the page's own title, the first email's subject when it is null.
+    /// </summary>
+    public static string HtmlOfEmails(IReadOnlyList<(MessageRow Row, MimeMessage Mime, bool AllowRemote)> emails, string? title) =>
+        HtmlOfEmails(emails.Select(e => (e.Row, e.Mime, PicturePolicy.AsBefore(e.AllowRemote))).ToList(), title);
+
+    /// <summary>Designs PT1 and TP1 (row 16) together: the same page with a picture policy for each email, so a
+    /// tracker that may not load is left out of what is printed too.</summary>
+    public static string HtmlOfEmails(IReadOnlyList<(MessageRow Row, MimeMessage Mime, PicturePolicy Pictures)> emails, string? title)
     {
-        if (emails.Count == 1) return HtmlOf(emails[0].Row, emails[0].Mime, picturesFor(emails[0].Row));
+        if (emails.Count == 0) return "";
+        if (emails.Count == 1) return HtmlOf(emails[0].Row, emails[0].Mime, emails[0].Pictures, title);
         var sb = new StringBuilder();
         var first = true;
-        foreach (var (row, mime) in emails)
+        foreach (var (row, mime, pictures) in emails)
         {
-            var page = HtmlOf(row, mime, picturesFor(row));
+            var page = HtmlOf(row, mime, pictures, title);
             var open = page.IndexOf("<body>", StringComparison.Ordinal) + "<body>".Length;
             var close = page.LastIndexOf("</body>", StringComparison.Ordinal);
             if (first) sb.Append(page[..open]);

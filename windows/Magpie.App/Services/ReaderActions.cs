@@ -65,6 +65,7 @@ public static class ReaderActions
             case "forward": r.ForwardCommand.Execute(null); break;
             case "samepeople": if (r.LatestMine is { } sent) GroupActions.SamePeople(sent); break;   // design RG2
             case "save": _ = EmailSaveActions.RunAsync(host.Window, host.Main, EmailSaveActions.Of(r)); break;   // design SE1
+            case "print": _ = EmailPrintActions.RunAsync(host.Window, host.Main, EmailSaveActions.Of(r), r); break;   // design PT1
             case "window": if (!host.OwnWindow && r.CurrentThreadRow is { } row) ThreadWindow.Open(host.Main, row); break;
         }
     }
@@ -79,7 +80,29 @@ public static class ReaderActions
             mi.Icon = new IconChip { Icon = Icons.ForRole(f.Role), Size = 18 };
             menu.Items.Add(mi);
         }
+        AddLabelOnly(menu, r.AccountId, r.AddLabel);
         return menu;
+    }
+
+    /// <summary>
+    /// Design DF1 (F): the last line of a Move menu of a Gmail account — "Add label only" with the account's labels.
+    /// The email gets the label and stays where it is. Other accounts have no such line: their folders hold an email
+    /// once.
+    /// </summary>
+    public static MenuItem? AddLabelOnly(ContextMenu menu, string accountId, Action<MailFolder> run)
+    {
+        var account = AppServices.Engine.AccountById(accountId);
+        var labels = AppServices.Engine.Folders(accountId).Where(f => DropRules.IsGmailLabel(account, f)).ToList();
+        if (labels.Count == 0) return null;
+        var more = new MenuItem { Header = DropRules.AddLabelOnly, Icon = new IconChip { Icon = "tag", Size = 18 } };
+        foreach (var f in labels)
+        {
+            var label = f;
+            more.Items.Add(ReaderMenus.Item(new string(' ', Math.Min(f.Depth, 4) * 2) + f.Name, () => run(label)));
+        }
+        menu.Items.Add(new Separator());
+        menu.Items.Add(more);
+        return more;
     }
 
     /// <summary>
@@ -153,6 +176,7 @@ public static class ReaderActions
         var name = b.Id == "pin" && r.IsPinned ? "Unpin" : b.Id == "setaside" && r.IsSetAside ? "Back to Inbox" : b.Id == "unread" ? "Mark as unread"
             : b.Id == "window" ? EmailWindow.OpenWords : b.Name;
         if (b.Id == "save") return EmailSaveActions.MenuLine(host.Window, host.Main, () => EmailSaveActions.Of(r));   // design SE1
+        if (b.Id == "print") return EmailPrintActions.Line(host.Window, host.Main, () => EmailSaveActions.Of(r), r);   // design PT1
         if (b.Id == "move")
         {
             var move = new MenuItem { Header = "Move to", Icon = new IconChip { Icon = "move", Size = 18 } };

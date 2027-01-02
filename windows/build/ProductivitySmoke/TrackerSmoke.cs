@@ -24,7 +24,7 @@ internal static partial class Program
     /// <summary>
     /// Design TP1 (tracker protection) in the real WPF windows, in this theme: the five rows of Settings → General with
     /// their words, defaults, search and Apply, and the window behind "Manage…" — both lists of senders, "Nobody yet."
-    /// and Remove, which acts at once. Nothing leaves this PC. The rules themselves are Core's (Release3000Tests).
+    /// and Remove, which acts at once. Nothing leaves this PC. The rules themselves are Core's (Release3500Tests).
     /// </summary>
     private static void CheckTrackerWindows(Window owner, MailEngine engine, string output, string theme)
     {
@@ -284,6 +284,24 @@ internal static partial class Program
             Open(new ThreadRow { AccountId = "A", ThreadKey = "trk", Count = 1, Latest = mail }, "A\ntrk");
             Open(new ThreadRow { AccountId = "A", ThreadKey = "trk-spam", Count = 1, Latest = junk }, "A\ntrk-spam");
             Assert(page!.BlockedImages == 0 && !vm.Reader.PicturesHeldInSpam, "With the Spam switch off, Spam follows the pictures setting like any folder");
+
+            // ── designs PT1 and TP1 together: Print follows the reader for the pictures, also after Allow once ──
+            config.RemoteImages = RemoteImages.Ask;
+            config.TrustedImageSenders = new List<string>();
+            engine.Settings.Save();
+            Open(new ThreadRow { AccountId = "A", ThreadKey = "trk", Count = 1, Latest = mail }, "A\ntrk");
+            var one = new[] { mail };
+            Assert(!vm.Reader.ImagesLoadedFor(one) && !EmailPrintActions.AllowRemote(one, vm.Reader), "Before Load images or Allow once, Print leaves the pictures of this conversation out");
+            page = null;
+            vm.Reader.ToggleTrackersOnceCommand.Execute(null);
+            PumpUntil(() => page is { Key: "A\ntrk", TrackersAllowed: 2, TrackersBlocked: 0 });
+            var onPaper = EmailPrintActions.PicturesFor(mail, EmailPrintActions.AllowRemote(one, vm.Reader), vm.Reader.ImagesLoadedFor(one));
+            Assert(vm.Reader.ImagesLoadedFor(one) && PageGuard.Of(onPaper) is { PicturesLoad: true, TrackersLoad: false },
+                "After Allow once Print shows the pictures the reader shows, and still leaves the trackers out");
+            page = null;
+            vm.Reader.ToggleTrackersOnceCommand.Execute(null);
+            PumpUntil(() => Blocked(page));
+            Assert(!vm.Reader.ImagesLoadedFor(one) && !EmailPrintActions.AllowRemote(one, vm.Reader), "Block again takes them off the paper again");
             Console.WriteLine("TRACKER_SMOKE_PASSED");
         }
         finally

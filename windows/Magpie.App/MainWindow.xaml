@@ -123,7 +123,9 @@
                     <!-- Design B2: mail / calendar -->
                     <Button Style="{StaticResource Button.TitleBar}" Content="&#xE787;" Command="{Binding ToggleCalendarCommand}" ToolTip="Calendar / mail (Ctrl+2 / Ctrl+1)" AutomationProperties.Name="Calendar" />
                     <Button Style="{StaticResource Button.TitleBar}" Content="&#xE72C;" Command="{Binding SyncAllCommand}" ToolTip="Check for new mail (F5)" />
-                    <Button Style="{StaticResource Button.TitleBar}" Content="&#xE713;" Click="OnSettings" ToolTip="Settings" />
+                    <!-- Design MA1 revision 2, option A (queue 68): one Menu button just left of the gear. Its list and the gear's right-click list are one list (QuickMenuActions). -->
+                    <Button x:Name="MenuButton" Style="{StaticResource Button.TitleBar}" Content="&#xE700;" Click="OnQuickMenu" ToolTip="Menu (Alt+M)" AutomationProperties.Name="Menu" />
+                    <Button x:Name="SettingsButton" Style="{StaticResource Button.TitleBar}" Content="&#xE713;" Click="OnSettings" MouseRightButtonUp="OnSettingsRightClick" ToolTip="Settings (Ctrl+,)  ·  right-click for Rules, Templates, Signatures and Updates" AutomationProperties.Name="Settings" />
                     <!-- The separate What's New button became the Info window's What's new tab → Full release notes (one ⓘ, Krishna 9 Nov 2026). -->
                     <!-- Only a newer GitHub release shows this action; Settings keeps manual update checking available. -->
                     <Grid x:Name="UpdateHost" Margin="6,0,8,0" VerticalAlignment="Center">
@@ -224,6 +226,14 @@
         </Border>
 
         <!-- ═══ Body ═══ -->
+        <!-- Design DF1 (D): shown while files from File Explorer are held over the window. -->
+        <Border x:Name="FilesDropStrip" Grid.Row="1" Panel.ZIndex="20" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"
+                Background="{DynamicResource Brush.Inverse.Background}" Padding="14,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <svc:IconChip Icon="compose" Size="18" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="FilesDropText" Text="Drop to start a new email with these files" Foreground="{DynamicResource Brush.Inverse.Text}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
         <Grid Grid.Row="1" x:Name="BodyGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="SidebarColumn" Width="{Binding SidebarColumnWidth, Mode=OneWay, Converter={StaticResource GridLen}}" />
@@ -298,7 +308,7 @@
                         </Border>
                     </Popup>
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="0,0,0,8">
                             <!-- Collapsible sections (design Q2). A closed section still shows what matters. -->
                             <ToggleButton Style="{StaticResource WideOnly.Toggle}" IsChecked="{Binding FoldersOpen, Mode=TwoWay}" Margin="8,2,8,4"
@@ -632,7 +642,8 @@
 
                     <DockPanel Grid.Row="0" Margin="16,14,12,8" Visibility="{Binding IsNotPersonView, Converter={StaticResource BoolToVis}}">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <ToggleButton Style="{StaticResource Button.Chip}" IsChecked="{Binding UnreadOnly, Mode=TwoWay}" Content="Unread" FontSize="12" MinHeight="28" Padding="10,3" ToolTip="Show unread conversations only" />
+                            <!-- Design FC1, U-a: Unread stays here; it is lit by its own switch and by is:unread in the search box -->
+                            <ToggleButton x:Name="UnreadChip" Style="{StaticResource Button.Chip}" IsChecked="{Binding UnreadLit, Mode=OneWay}" Click="OnUnreadChip" Content="Unread" FontSize="12" MinHeight="28" Padding="10,3" ToolTip="Show unread conversations only" />
                         </StackPanel>
                         <TextBlock Text="{Binding Current.Label}" FontFamily="{StaticResource Font.Serif}" FontWeight="SemiBold" FontSize="19" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"  ty:Typography.Role="folder" />
                     </DockPanel>
@@ -666,12 +677,19 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Visibility="{Binding IsNotPersonView, Converter={StaticResource BoolToVis}}">
-                    <WrapPanel Margin="14,0,14,6">
-                        <Button Style="{StaticResource Button.Secondary}" Content="Attachments" Tag="has:attachment" Click="OnSearchFilter" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Add an attachment filter to this local search" />
-                        <Button Style="{StaticResource Button.Secondary}" Content="Pinned" Tag="is:pinned" Click="OnSearchFilter" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Add a pinned filter to this local search" />
-                        <Button Style="{StaticResource Button.Secondary}" Content="Save view…" Click="OnSaveSearch" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Save an inbox view or search on this PC" />
+                    <!-- Design FC1 (queue 59): the filter chips. A chip writes the word you could type, and typing the word lights it. -->
+                    <WrapPanel x:Name="FilterChipRow" Margin="14,0,14,6" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle"
+                               PreviewKeyDown="OnChipRowKey" AutomationProperties.Name="Filter chips">
+                        <ToggleButton x:Name="ChipFrom" Style="{StaticResource Button.FilterChip}" Tag="From" Click="OnChip" />
+                        <ToggleButton x:Name="ChipTo" Style="{StaticResource Button.FilterChip}" Tag="To" Click="OnChip" />
+                        <ToggleButton x:Name="ChipAttachment" Style="{StaticResource Button.FilterChip}" Tag="Attachment" Click="OnChip" />
+                        <ToggleButton x:Name="ChipDate" Style="{StaticResource Button.FilterChip}" Tag="Date" Click="OnChip" />
+                        <ToggleButton x:Name="ChipAccount" Style="{StaticResource Button.FilterChip}" Tag="Account" Click="OnChip" />
+                        <ToggleButton x:Name="ChipPinned" Style="{StaticResource Button.FilterChip}" Tag="Pinned" Click="OnChip" />
+                        <Button x:Name="SaveViewButton" Style="{StaticResource Button.Secondary}" Content="Save view…" Click="OnSaveSearch" FontSize="11" MinHeight="24" Padding="8,2" Margin="0,0,5,4" ToolTip="Save an inbox view or search on this PC" />
+                        <Button x:Name="ClearChipsLink" Style="{StaticResource Button.Link}" Content="Clear all" Click="OnClearChips" FontSize="11" MinHeight="24" Padding="6,2" Margin="0,0,5,4" ToolTip="Empty the search box (Esc)" Visibility="Collapsed" />
                     </WrapPanel>
-                    <TextBlock Text="Search on this PC · bodies become searchable as they download" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="16,0,14,8" />
+                    <TextBlock x:Name="SearchScopeLine" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="16,0,14,8" Visibility="Collapsed" />
                     </StackPanel>
                     <!-- Gatekeeper (design B7): new senders wait at the door -->
                     <Border Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="8" Margin="14,0,14,8" Padding="12,7"
@@ -767,6 +785,7 @@
                                         <Button Style="{StaticResource Button.Bulk}" Content="Move ▾" Tag="move" Click="OnBulkAction" />
                                         <!-- Design SE1: the ticked emails as files, as the Save button does -->
                                         <Button Style="{StaticResource Button.Bulk}" x:Name="BulkSave" Content="Save" Tag="save" Click="OnBulkAction" ToolTip="Save the ticked emails as files (Ctrl+S)" />
+                                        <Button Style="{StaticResource Button.Bulk}" x:Name="BulkPrint" Content="Print" Tag="print" Click="OnBulkAction" ToolTip="Print the ticked emails (Ctrl+P)" />
                                         <Button Style="{StaticResource Button.Bulk}" Content="Tag ▾" Tag="tag" Click="OnBulkAction" Visibility="{Binding IsNotBinView, Converter={StaticResource BoolToVis}}" />
                                         <Button Style="{StaticResource Button.Bulk}" Content="Snooze ▾" Tag="snooze" Click="OnBulkAction" Visibility="{Binding IsNotBinView, Converter={StaticResource BoolToVis}}" />
                                         <Button Style="{StaticResource Button.Bulk}" Content="Pin" Tag="pin" Click="OnBulkAction" Visibility="{Binding IsNotBinView, Converter={StaticResource BoolToVis}}" />

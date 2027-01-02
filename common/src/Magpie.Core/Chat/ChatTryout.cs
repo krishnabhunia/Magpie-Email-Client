@@ -125,7 +125,9 @@ public static partial class ChatTryout
         _ => "a permission (" + kind + ")",
     };
 
-    [GeneratedRegex(@"\((\d{1,3})\+?\)")]
+    // 0 to 9 only. "\d" would also take the digits of other scripts, which the number reader below does not read:
+    // a title such as "Chat (٣)" then stopped the window with an error instead of showing the title.
+    [GeneratedRegex(@"\(([0-9]{1,3})\+?\)")]
     private static partial Regex UnreadNumber();
 
     /// <summary>
@@ -138,8 +140,7 @@ public static partial class ChatTryout
         if (title.Length == 0) return null;
         var m = UnreadNumber().Match(title);
         if (!m.Success) return null;
-        var n = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-        return n > 0 ? n : null;
+        return int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
     }
 
     [GeneratedRegex(@"^[^\s@<>(),;:""]+@[^\s@<>(),;:""]+\.[^\s@<>(),;:"".]+$")]

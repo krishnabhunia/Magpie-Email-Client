@@ -591,6 +591,15 @@ public partial class ThreadViewModel : ObservableObject
         RenderAgain();
     }
 
+    /// <summary>
+    /// Design PT1: true when the pictures of the conversation these emails belong to were loaded by hand (Print follows
+    /// the reader). That is Load images — and, with design TP1, "Allow once": it shows the pictures too and takes the
+    /// Load images bar away, so Print must not leave them out and send you to that bar. The trackers themselves still
+    /// stay off the paper (<c>EmailPrintActions.PicturesFor</c>).
+    /// </summary>
+    public bool ImagesLoadedFor(IEnumerable<MessageRow> rows) =>
+        (_imagesAllowedOnce || _trackersAllowedOnce) && HasThread && rows.All(r => Messages.Any(m => m.AccountId == r.AccountId && m.ThreadKey == r.ThreadKey));
+
     private Dictionary<long, string> _loadErrors = new();
 
     private List<RenderMessage> BuildRenderList(string accountId, List<MessageRow> rows, Dictionary<long, (MessageBody? body, Dictionary<string, string> images)> bodies,
@@ -791,6 +800,14 @@ public partial class ThreadViewModel : ObservableObject
     }
 
     public IReadOnlyList<string> CurrentTags => (Messages.LastOrDefault()?.Tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Design DF1 (F), "Add label only" in Move: at once, from the toolbar and the email window. The
+    /// conversation stays where it is.</summary>
+    public void AddLabel(MailFolder label)
+    {
+        var n = _e.AddLabel(AccountId, ThreadKey, Folders(), label);
+        (_main ?? (System.Windows.Application.Current?.MainWindow?.DataContext as MainViewModel))?.ShowNote(n > 0 ? DropRules.Added(label.Name, 1) : DropRules.AlreadyIn(label.Name, 1), 6);
+    }
 
     public void MoveTo(MailFolder dest)
     {

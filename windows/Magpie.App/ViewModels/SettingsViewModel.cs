@@ -291,6 +291,11 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _notifications;
     [ObservableProperty] private bool _notifyPeopleOnly;
     [ObservableProperty] private bool _notificationSound;
+    /// <summary>Design NB1: the place in <see cref="Magpie.Core.Notify.NoticeText.Choices"/> = the value of NotifyButtons.</summary>
+    [ObservableProperty] private int _notificationButtons;
+    public IReadOnlyList<string> NotificationButtonChoices => Magpie.Core.Notify.NoticeText.Choices;
+    public string NotificationButtonsName => Magpie.Core.Notify.NoticeText.SettingName;
+    public string NotificationButtonsHelp => Magpie.Core.Notify.NoticeText.SettingHelp;
 
     // Accounts
     public ObservableCollection<EditableAccount> Accounts { get; } = new();
@@ -436,6 +441,7 @@ public partial class SettingsViewModel : ObservableObject
     private static readonly (string Name, string Page, string Desc, string Keys, string Anchor)[] Index =
     {
         ("Smart inbox", "General", "People · Notifications · Newsletters tabs", "smart inbox people newsletters categories tabs", "RowSmartInbox"),
+        (Magpie.Core.Storage.SearchChips.SettingName, "General", "Always, or only while searching", "filter chips search box from to attachment date account pinned show hide always while searching space list", "RowFilterChips"),
         ("Mark as read when opened", "General", "Otherwise conversations stay unread", "read unread mark open", "RowMarkRead"),
         ("Pictures from the internet", "General", "Block remote images to stop tracking", "images pictures photos tracking privacy remote load", "RowImages"),
         // Design TP1 (section 7): tracker protection, under "Pictures from the internet".
@@ -453,6 +459,11 @@ public partial class SettingsViewModel : ObservableObject
         ("Right-click menu", "General", "Send with Magpie in File Explorer: attach files or compress them to ZIP, 7Z, RAR or TAR.GZ first", "right click right-click context menu explorer send with magpie zip 7z 7-zip rar winrar tar gz compress archive folder files attach temporary temp clean", "RowSendWith"),
         ("Writing emails", "General", "Spelling, folded quotes, the forgotten-attachment question, read receipts and pasted pictures", "compose writing email spelling spellcheck quote quoted fold forgot attachment read receipt pasted paste picture screenshot clipboard", "RowWriting"),
         ("Saving emails", "General", "Save an email as a file in a folder you choose: email file (.eml), PDF, web page or text", "save email export file eml pdf html text folder copy keep download backup archive disk", "RowSaveEmails"),
+        (DropRules.OnFolderName, "General", "A drop on a folder or label of the sidebar: move the email, add a Gmail label only with Ctrl, ask, or do nothing", "drag drop move folder label sidebar mouse ctrl copy gmail archive trash", "RowDragDrop"),
+        (DropRules.FilesName, "General", "Files or folders dragged from File Explorer onto the main window open a new message with them attached", "drag drop files folder attach explorer new email window send", "RowDropFiles"),
+        ("Printing", "General", "Print an email: what goes on paper and which print window opens", "print printing printer paper hard copy page pages ctrl+p", "RowPrinting"),
+        (Magpie.Core.Mail.EmailPrint.ScopeName, "General", "Every email of the conversation, only the newest one, or ask each time", "print conversation thread whole every newest last one email ask each time", "RowPrintScope"),
+        (Magpie.Core.Mail.EmailPrint.WindowName, "General", "The print window with a preview of the pages, or Windows' own", "print window dialog preview pages windows own system printer", "RowPrintWindow"),
         ("Save folder and my places", "General", "Where Save puts an email, and up to five favourite places under Save ▾", "save folder place places favourite location path documents where", "RowSavePlaces"),
         ("The Save button", "General", "Save to my folder with Save as… and my places under ▾, always ask where, or only save to my folder", "save button ask where menu save as ctrl+s", "RowSaveButton"),
         ("Drag an email out of Magpie", "General", "Drag an email from the list onto the desktop or a folder: it becomes an email file (.eml)", "drag drop out explorer desktop eml file save", "RowSaveDrag"),
@@ -476,7 +487,7 @@ public partial class SettingsViewModel : ObservableObject
         ("Start-up screen", "General", "The card you see while Magpie opens: every time, only after an update, or never", "splash start-up startup screen logo loading launch opening steps accounts", "RowSplash"),
         ("Tags", "General", "Your tags and their colours", "tags labels colour color", "RowTags"),
         ("Gatekeeper", "General", "New senders wait at the door until you Allow or Block them", "gatekeeper new senders unknown block allow screen spam door blocked unblock", "RowGatekeeper"),
-        ("Toolbar buttons", "Toolbar", "Which buttons sit above a conversation, and their order", "buttons toolbar order archive delete snooze show hide", "RowToolbar"),
+        ("Toolbar buttons", "Toolbar", "Which buttons sit above a conversation, and their order", "buttons toolbar order archive delete snooze save print show hide", "RowToolbar"),
         ("Compose toolbar", "Toolbar", "Show, hide and reorder formatting buttons; narrow windows move groups into More tools", "compose toolbar formatting writing editor show hide order reorder overflow more tools", "RowComposeToolbar"),
         ("Button style", "Toolbar", "Icon + name · Icon only · Name only", "buttons style icon name text", "RowButtonStyle"),
         ("Colourful icons", "Toolbar", "Coloured icons everywhere, or plain grey", "colour color icons colourful grey look", "RowLook"),
@@ -508,6 +519,7 @@ public partial class SettingsViewModel : ObservableObject
         ("New-mail notification", "Notifications", "Show a notification for new mail", "notifications alert new mail toast", "RowNotify"),
         ("Only for mail from people", "Notifications", "Stay quiet for newsletters and automatic mail", "notifications people only newsletters quiet", "RowNotifyPeople"),
         ("Notification sound", "Notifications", "Play a sound for new mail", "sound notifications alert new mail", "RowNotifySound"),
+        (Magpie.Core.Notify.NoticeText.SettingName, "Notifications", Magpie.Core.Notify.NoticeText.SettingHelp, "notification buttons archive delete reply mark read toast action", "RowNotifyButtons"),
         ("Templates", "Templates", "Text you insert often in a new message", "templates categories category groups canned quick text snippets", "RowTemplates"),
         ("Keyboard shortcuts", "Keys", "Every key Magpie understands", "keyboard keys shortcuts ctrl hotkeys feed browser", "RowKeys"),
         ("Choose a version or restore a backup", "Updates", "Stable and beta versions, rollback, history and paired data recovery", "update check download restart version github stable beta rollback restore history backup", "RowUpdateCard"),
@@ -872,6 +884,7 @@ public partial class SettingsViewModel : ObservableObject
         foreach (var b in c.Gatekeeper.Blocked) Blocked.Add(b);
         _notifyPeopleOnly = c.NotifyPeopleOnly;
         _notificationSound = c.NotificationSound;
+        _notificationButtons = (int)c.NotificationButtons;
         _googleClientId = c.GoogleClientId;
         _googleClientSecret = c.GoogleClientSecret;
         _microsoftClientId = c.MicrosoftClientId;
@@ -1163,6 +1176,7 @@ public partial class SettingsViewModel : ObservableObject
         c.Notifications = Notifications;
         c.NotifyPeopleOnly = NotifyPeopleOnly;
         c.NotificationSound = NotificationSound;
+        c.NotificationButtons = (Magpie.Core.Notify.NotifyButtons)Math.Clamp(NotificationButtons, 0, 2);
         var openGate = c.Gatekeeper.Enabled && !Gatekeeper;
         c.Gatekeeper.Enabled = Gatekeeper;
         c.GoogleClientId = GoogleClientId.Trim();

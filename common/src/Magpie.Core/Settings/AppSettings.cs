@@ -225,10 +225,16 @@ public sealed class ToolbarButton
 }
 
 /// <summary>Look and toolbar choices (designs C1–C3, S1).</summary>
+/// <summary>Design FC1, add-on S: when the row of filter chips under the search box shows.</summary>
+public enum FilterChipsMode { Always = 0, WhileSearching = 1 }
+
 public sealed class Appearance
 {
+    /// <summary>Design FC1: the filter chips under the search box — always (default) or only while searching.</summary>
+    public FilterChipsMode FilterChips { get; set; } = FilterChipsMode.Always;
+
     /// <summary>Every button the toolbar can show, in default order; the first <see cref="DefaultVisible"/> are on.</summary>
-    public static readonly string[] ToolbarIds = { "archive", "delete", "snooze", "setaside", "remind", "tag", "pin", "move", "window", "unread", "replyall", "forward", "samepeople", "save" };
+    public static readonly string[] ToolbarIds = { "archive", "delete", "snooze", "setaside", "remind", "tag", "pin", "move", "window", "unread", "replyall", "forward", "samepeople", "save", "print" };
     public const int DefaultVisible = 9;
     /// <summary>
     /// Buttons that show at once when a newer version adds them to a toolbar saved before (design OW1: New window).
@@ -293,6 +299,7 @@ public sealed class Appearance
         (RowActions ??= new()).Normalise();
         (DeleteDates ??= new()).Normalise();
         if (!Enum.IsDefined(Theme)) Theme = ThemeMode.MatchWindows;
+        if (!Enum.IsDefined(FilterChips)) FilterChips = FilterChipsMode.Always;   // design FC1
         if (!Enum.IsDefined(Splash)) Splash = SplashMode.Always;
     }
 
@@ -520,6 +527,8 @@ public sealed class AppSettings
     /// <summary>Spark-style: only notify for mail from people (not newsletters / notifications).</summary>
     public bool NotifyPeopleOnly { get; set; } = true;
     public bool NotificationSound { get; set; } = true;
+    /// <summary>Design NB1: the buttons of a new-mail notification; None = the balloon of before.</summary>
+    public Magpie.Core.Notify.NotifyButtons NotificationButtons { get; set; } = Magpie.Core.Notify.NotifyButtons.ArchiveDeleteReply;
 
     /// <summary>Smart-inbox choices made by the user ("always put this sender in People").</summary>
     public Dictionary<string, Category> SenderCategories { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -563,6 +572,10 @@ public sealed class AppSettings
     public FeedSettings Feeds { get; set; } = new();
     /// <summary>Designs SE1–SE2 (OP2): Settings → General → Saving emails.</summary>
     public Magpie.Core.Mail.SaveEmailSettings SaveEmails { get; set; } = new();
+    /// <summary>Design PT1: what Print puts on paper and which print window opens.</summary>
+    public Magpie.Core.Mail.PrintSettings Printing { get; set; } = new();
+    /// <summary>Design DF1 (queue 54): dropping emails on folders, and files on the main window.</summary>
+    public DragDropSettings DragDrop { get; set; } = new();
     /// <summary>Design SM5: Settings → Right-click menu ("Send with Magpie" in File Explorer / Finder).</summary>
     public Magpie.Core.SendWith.SendWithSettings SendWithMagpie { get; set; } = new();
     public SidebarState Sidebar { get; set; } = new();
@@ -662,6 +675,9 @@ public sealed class SettingsStore
         (s.RecipientGroups ??= new()).Normalise();
         if (!Enum.IsDefined(s.Reorder)) s.Reorder = ReorderStyle.Grip;
         (s.SaveEmails ??= new()).Normalise();
+        (s.Printing ??= new()).Normalise();
+        (s.DragDrop ??= new()).Normalise();
+        if (!Enum.IsDefined(s.NotificationButtons)) s.NotificationButtons = Magpie.Core.Notify.NotifyButtons.ArchiveDeleteReply;
         (s.AddAccount ??= new()).Normalise();
         (s.Feeds ??= new()).Normalise();
         (s.SendWithMagpie ??= new()).Normalise();

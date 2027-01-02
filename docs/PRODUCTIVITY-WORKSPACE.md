@@ -25,7 +25,7 @@ Every predicate is applied in SQLite before pagination. Additional text entered 
 
 Search runs locally over stored headers and downloaded bodies. Attachment filenames are available after the body containing attachment metadata downloads. The 90-day body download window remains governed by the existing per-account download settings; headers outside that window can still be searched when stored. This feature does not promise that undownloaded body text is searchable.
 
-Attachments and Pinned buttons add their conditions to the current search without duplicating them. The existing Unread toggle narrows the current view. Ctrl+F focuses search; Escape in search clears it. Save view persists the query rather than fetching results from a server.
+Filter chips under the search box (design FC1, 34.0.0) — From, To, Has attachment, Date, Account, Pinned — each write the word you could type (`from:`, `to:`, `has:attachment`, `date:7d` or `after:` / `before:`, `account:`, `is:pinned`) and take exactly that word out again; typing the word lights the chip. Clear all empties the box. The Unread toggle beside the folder name narrows the current view and is also lit by `is:unread`. A grey line under the chips says where a search is looking. Settings → General can show the chips only while searching. Ctrl+Shift+F moves the keyboard to the chips. Ctrl+F focuses search; Escape in search clears it. Save view persists the query rather than fetching results from a server; it keeps everything that is lit (the words, Unread as `is:unread`, an `account:` word as the view's account). In a saved view the chips of the view's own words are lit and locked; a click offers Edit view….
 
 ## Reminders
 

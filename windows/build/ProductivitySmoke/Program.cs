@@ -131,6 +131,10 @@ internal static partial class Program
             CheckAddAccountSignIn(owner, engine);
             await CheckGroupsReorderSaveAsync(owner, vm, engine, root, inbox);
             CheckFeeds(owner, vm, engine);
+            await CheckDragFoldersAsync(vm, engine, inbox);
+            await CheckNotificationsAsync(owner, vm, engine, inbox);
+            await CheckPrintAsync(owner, vm, engine, inbox);
+            CheckFilterChips(owner, vm, engine);
             CheckTrackers(vm, engine, inbox);
             owner.Close();
             Console.WriteLine("PRODUCTIVITY_SMOKE_PASSED assertions=" + _assertions);
@@ -179,6 +183,9 @@ internal static partial class Program
             CheckEmailWindowLook(window!);
             CheckInfoEntryPoints(window!);
             CheckFeedsLook(window!);
+            CheckQuickMenu(window!);
+            CheckDragFoldersLook(window!); CheckPrintLook(window!);
+            CheckFilterChipsLook(window!);
             CheckTrackerLook(window!);
         }
         finally

@@ -339,6 +339,13 @@ public sealed class ThreadWindow : Window, IReaderHost
         if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && !AnyMenuOrCardOpen()) { e.Handled = true; CloseOnce(); return; }
         if (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; CloseOnce(); return; }
         if (Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox) return;   // typing a note to the organiser
+        // Design PT1: Ctrl+P prints this email.
+        if (e.Key == Key.P && Keyboard.Modifiers == ModifierKeys.Control && _reader.HasThread)
+        {
+            e.Handled = true;
+            _ = EmailPrintActions.RunAsync(this, _main, EmailSaveActions.Of(_reader), _reader);
+            return;
+        }
         // Design SE1: Ctrl+S saves this email as a file, Ctrl+Shift+S asks where.
         if (e.Key == Key.S && Keyboard.Modifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift) && _reader.HasThread)
         {
@@ -430,6 +437,8 @@ public sealed class ThreadWindow : Window, IReaderHost
             };
             core.NewWindowRequested += (_, e) => { e.Handled = true; _reader.OnLink(e.Uri); };
             core.WebMessageReceived += OnWebMessage;
+            // Design DF1: a file dropped on the email is not opened as a link. This window takes no files.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(DropRules.ReaderScript + DropRules.ReaderSwitch(false));
             core.ContextMenuRequested += (_, e) =>
             {
                 foreach (var item in e.MenuItems.ToList())

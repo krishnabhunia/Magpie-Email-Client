@@ -7,7 +7,7 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
-## 30.0.0 (1 Jan 2027)
+## 35.0.0 (2 Jan 2027)
 ### New
 - **Trackers stay blocked, also when an email's pictures are shown.** A tracker is a picture, usually one you cannot see, that tells the sender you opened their email, when, and roughly where. Magpie now recognises such pictures on this computer and does not ask for them: after **Load images**, for a sender whose pictures you always show, and with "Always load". Three signs make a picture a tracker, and one is enough: it comes from a known tracking address of a newsletter or sales-mail service (a short list that comes with Magpie), it is invisible (2 × 2 or smaller, or hidden), or its address carries one of your email addresses. Nothing is looked up on the internet to decide.
 - **A chip on the email says how many.** Beside the date an email shows "1 tracker blocked" or "3 trackers blocked". Click it (or press Enter) for a small card: what was blocked, each named by its service or site only, never by its whole address.
@@ -17,14 +17,82 @@
 - **Ctrl+K (Windows):** Tracker protection settings, Senders you have allowed, Show blocked trackers.
 
 ### Changed
-- **Replies, forwards and saved files leave trackers out.** The quoted email in a reply or a forward, a saved web page and a saved PDF no longer carry tracker pictures, so your personal code is not passed on. An email saved as an email file (.eml) stays the original.
-- **In Spam, nothing from the internet loads by itself (Windows).** Whatever "Always load" or your sender lists say, an email in Spam shows its pictures only after **Load images**. A switch in Settings turns this off.
-- **The pictures bar counts ordinary pictures only.** An email whose only internet picture is a tracker no longer asks you to load it.
-- **A second lock in the reading pane (Windows).** The reading pane, an email's own window and the hidden page that prints PDFs now refuse anything from the internet that an email was not built to show.
+- **Replies, forwards, saved files and printed emails leave trackers out.** The quoted email in a reply or a forward, a saved web page, a saved PDF and the page **Print…** puts on paper (Windows) no longer carry tracker pictures, so your personal code is not passed on. An email saved as an email file (.eml) stays the original.
+- **In Spam, nothing from the internet loads by itself (Windows).** Whatever "Always load" or your sender lists say, an email in Spam shows its pictures only after **Load images** — on the page Print… shows too. A switch in Settings turns this off.
+- **The pictures bar counts ordinary pictures only.** An email whose only internet picture is a tracker no longer asks you to load it, and Print… no longer says that pictures were left out of it.
+- **A second lock in the reading pane (Windows).** The reading pane, an email's own window, the Print window and the hidden page that prints PDFs now refuse anything from the internet that an email was not built to show.
 - **The Mac** gets the blocking, the chip, the card and **Allow once** from the same page. It has no settings for trackers, no "Always allow", no link cleaning and no second lock yet. Nobody has run the Mac app.
 
 ### Fixed
 - **Three kinds of internet picture loaded while pictures were blocked.** A background picture whose address held an "&", and a background picture whose address began with "//" (in a style or in a background attribute), were not held back. They are now, and they count in the pictures bar.
+
+## 34.0.0 (1 Jan 2027)
+<!-- closes: #68 -->
+### New
+- **Filter chips under the search box.** **From ▾ · To ▾ · Has attachment · Date ▾ · Account ▾ · Pinned** replace the two buttons Attachments and Pinned. A click narrows the list; a lit chip shows what it holds, such as **From: Anita Rao ✕** or **Last 7 days ✕**. **Unread** stays beside the folder name.
+- **A chip writes the word you could type.** Has attachment writes `has:attachment` at the end of the search box and takes exactly that word out again; everything else you typed stays as it is. Typing the word lights the chip, so the box and the chips never disagree.
+- **From and To.** A small box with a field and up to six people from your contacts and your mail; for From, the first line is the sender of the open email. Enter takes what you typed.
+- **Date.** Any time · Today · Last 7 days · Last 30 days · This year · Custom…. The presets move with the calendar — a saved view with "Last 7 days" is still the last seven days next month. Custom… takes two days; either may stay empty and the last day is included.
+- **Account** (with two or more accounts): one of your accounts, or all of them.
+- **Two new search words.** `date:today`, `date:7d` (any number of days), `date:year`, and `account:you@example.com` (part of the address is enough). An `account:` word that names no account on this PC finds nothing, and its chip turns amber and says so.
+- **Clear all** empties the search box. Each lit From, To, Date and Account chip has its own ✕; Delete or Backspace clears a lit chip from the keyboard. **Ctrl+Shift+F** jumps to the chips; the arrow keys move along them.
+- **Save view… keeps everything that is lit** — the words, Unread, and the account in the view's own Account field. In a saved view the chips of the view's own words are lit and cannot be cleared there; a click offers **Edit view…**.
+- **A grey line says where Magpie is looking** while you search: every folder except Trash and Spam, one folder, or one view.
+- **Settings → General → Filter chips under the search box**: Always, or Only while searching.
+- **Ctrl+K**: Filter by sender…, Filter by recipient…, Filter by date…, Filter by account…, Go to the filter chips.
+- Not on the Mac yet: there the two new words work when typed, and there are no chips.
+
+## 33.0.0 (1 Jan 2027)
+<!-- closes: #66 -->
+### New
+- **Print an email.** **Print…** is under ⋯ above an email, in the right-click menu of the list, on the bar of ticked emails, on **Ctrl+P** and in Ctrl+K. It also works in an email's own window.
+- **What goes on paper.** The whole conversation, oldest first, each email starting on a new page: From, To, Cc, Date and the subject, then the email as it was sent. The pages are the ones **Save as PDF** makes. Attachments are listed by name, not printed. Ticked emails are one print job.
+- **A Print window with a preview.** Magpie shows the page and opens the print window on top, where you see the pages and choose the printer, the copies and which pages. **Print…** there opens it again; **Close** or Esc closes it.
+- **Pictures follow the email.** Pictures inside the email are always printed. Pictures from the internet are printed only when the email shows them: press **Load images** above the email first. Printing never fetches a picture the email would not.
+- **Many emails.** Above 20 emails Magpie asks first; it takes up to 100 at a time. An email that cannot be fetched is left out, and the Print window says so.
+- **Settings → General → Printing**: **Print a conversation as** (Every email in it / Only the newest email / Ask each time) and **Print window** (With a preview / Windows' own). To have a **Print** button on the toolbar, tick it in Settings → Toolbar & buttons.
+- Settings → Keyboard shortcuts now lists **Ctrl+S** and **Ctrl+P**.
+
+## 32.0.0 (1 Jan 2027)
+<!-- closes: #64 -->
+### New
+- **Buttons on the new-mail notification.** A new email is now announced with Windows' own notification, with three buttons: **Archive**, **Delete** and **Reply**. Archive and Delete act without opening Magpie; Reply opens Magpie's reply window on that email. A click on the notification itself opens the email, as before.
+- **The notification shows more.** Under the sender and the subject it shows the first words of the email, and with two or more accounts the address it arrived in.
+- **Several emails at once.** Up to three new emails get a notification each. Four or more get one notification, "5 new emails", with **Open Magpie** and **Mark all read**.
+- **Delete is never for good.** Delete on a notification moves the email to Trash, and Archive and Delete wait 8 seconds first, the same wait with **Undo** as the buttons on an email row. To put a deleted email back later: Trash → the email → Restore.
+- **Old notifications.** A notification goes away by itself when its email is read, archived, deleted or moved. A button on one that is still in Windows' notification centre works for three days; after that, or once the email has left the Inbox, it does nothing.
+- **Windows' own sound and do not disturb.** With **Play a sound** on, Windows plays its new-mail sound with the notification, and stays quiet during do not disturb.
+- **Settings → Notifications → Buttons on the notification**: **Archive · Delete · Reply**, **Mark read · Archive · Delete**, or **No buttons (as before)**. **Send a test notification** shows the buttons you chose; pressing one changes nothing. Also from Ctrl+K: **Notification settings**.
+- If Windows does not take a notification, Magpie shows the notification of before, without buttons.
+### Fixed
+- **Exit Magpie** right after Archive or Delete on an email row no longer drops that action: it is done before Magpie closes.
+
+## 31.0.0 (1 Jan 2027)
+<!-- closes: #63 -->
+### New
+- **Drag emails onto a folder.** Drag one email from the list — or tick several and drag any of them — onto a folder or label in the sidebar, and they move there. A small label follows the pointer and says what the drop will do ("Move 2 conversations to Receipts"), the folder gets a blue outline, and every drop waits a few seconds on the bar with **Undo**, like the Move button does.
+- **Archive, Trash, Spam and Inbox do their own action.** A drop on **Archive** archives, on **Trash** deletes to Trash (it asks first above the number you set), on **Spam** marks as spam, and on **Inbox** moves back to the Inbox — from the Spam list that is **Not spam**. The rows at the top of the sidebar take emails of several accounts at once.
+- **Gmail: add a label and keep the email where it is.** Hold **Ctrl** while you drop on a Gmail label: the emails get the label and stay in the list. The pointer's label tells you about Ctrl when it applies. The same is in every **Move** menu of a Gmail account as **Add label only**.
+- **Rows that cannot take emails say so.** Sent, Drafts, Starred, tags, saved views, Calendar and the others show "Emails can't be dropped here"; a folder of another account says so too. A closed account or label group opens when you rest on it, and the sidebar scrolls when you reach its top or bottom. **Esc** cancels a drag.
+- **Drop files on Magpie to start an email.** Drag files or folders from File Explorer onto the main window: a strip says "Drop to start a new email with these files", and a new message opens with them attached. A folder goes the same way as **Send with Magpie**, so a big one is asked about first. It is always a new message, never a reply.
+- **Dragging an email out of Magpie still works,** in the same drag: drop on a sidebar folder to move, on the Desktop or a File Explorer folder to get the email file.
+- **Settings → General → Dragging and dropping:** what a drop on a folder does (move with Ctrl for a label · always move · ask each time · do nothing) and a switch for files dropped on the window. **Ctrl+K** has **Move to folder…** and **Dragging and dropping settings**.
+### Fixed
+- **An email moved out of Trash no longer goes back there.** When an auto-delete rule had put an email in Trash and you moved it to another folder with **Move** (or now a drop), the rule could find it overdue and delete it again. A move out of Trash now keeps it from that rule, as **Restore** always did.
+- **A file dropped on an open email is no longer treated as a link.** Dropping a file on the reading pane or on an email in its own window does nothing odd any more; on the main window it starts a new message (see above).
+
+## 30.0.0 (1 Jan 2027)
+<!-- closes: #79 -->
+### New
+- **A Menu button in the title bar.** Just left of the Settings gear there is a new button with three lines. One click opens a short list, a second click opens the page: **Rules**, **Templates**, **Signatures & replies**, **Update or downgrade…** and **Settings**. The four pages stay inside Settings; only the way to them is shorter.
+- **With the keyboard:** **Alt+M** opens the list, then one letter picks a line: **R** Rules, **T** Templates, **S** Signatures & replies, **U** Update or downgrade. Each line shows its letter. **Ctrl+,** opens Settings, also while the list is open. The keys work in the main window.
+- **A right-click on the Settings gear** shows the same list.
+- **Update or downgrade… is always there.** The green button in the title bar still shows only while a newer version is out; the line in the list is the way to the version window at any time, also to go back to an older version. While a newer version is out the line carries a green **New** tag. While Magpie is checking for, downloading or installing a version the line is greyed out and says so.
+- **Ctrl+K has four new commands:** Rules, Templates, Signatures and replies, Update or downgrade.
+- **Settings → Keyboard shortcuts** lists the new keys.
+- Not on the Mac: its menu bar already has Settings… and Check for Updates…, and its Settings has no Rules, Templates or Signatures pages yet.
+### Fixed
+- **Chat try-out: a page title with a number in another script no longer stops the window.** A title such as "Chat (٣)" made Magpie show its error window instead of the title. Magpie now reads only the digits 0 to 9 as the number of unread chats; any other title is shown as it is, with "none" for the number.
 
 ## 29.1.0 (1 Jan 2027)
 ### Changed

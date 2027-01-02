@@ -120,7 +120,8 @@ public partial class App : Application
 
         var main = new MainWindow();
         MainWindow = main;
-        var startHidden = Program.StartupArgs.Contains("--tray") && engine.Accounts.Count > 0;
+        // Design NB1: Archive, Delete or Mark read pressed on an old notification while Magpie was closed starts it as quietly.
+        var startHidden = (Program.StartupArgs.Contains("--tray") || Magpie.Core.Notify.NoticeLink.IsQuiet(Program.StartupArgs)) && engine.Accounts.Count > 0;
         // Design SP1: the last step ("Starting N accounts") runs until the main window has drawn.
         StartupSplash.Current?.Next(engine.Accounts.Count);
         if (startHidden) StartupSplash.Current?.Close();
@@ -137,6 +138,8 @@ public partial class App : Application
             if (AppServices.Updates?.IsProfileFrozen == true) return;
             // Design SM1: a right-click in File Explorer: the request is already in send-requests; no main window.
             if (args.Contains(Magpie.Core.SendWith.SendRequests.Argument, StringComparer.OrdinalIgnoreCase)) { SendWithMagpie.Kick(); return; }
+            // Design NB1: a button of a new-mail notification. Archive, Delete and Mark read never show the window.
+            if (Magpie.Core.Notify.NoticeLink.In(args) is { } pressed) { NewMailNotifier.Handle(pressed.Code, pressed.Action); return; }
             var m = ShowMain();
             var mailto = args.FirstOrDefault(a => a.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase));
             if (mailto != null) ComposeWindow.OpenMailto(mailto);
@@ -144,6 +147,7 @@ public partial class App : Application
 
         AccountsCopyUi.Attach(engine, UpdateService.Current.ToString());   // design SY1
         SendWithMagpie.Start();   // designs SM1–SM5: "Send with Magpie" from File Explorer
+        NewMailNotifier.Start();   // design NB1: new mail as a Windows notification with buttons
         engine.Start();
         var updates = new UpdateService();
         AppServices.Updates = updates;
@@ -157,6 +161,9 @@ public partial class App : Application
             main.Dispatcher.BeginInvoke(() => tray.ShowBalloon("Magpie updated", $"You now have Magpie {UpdateService.Current}. Your mail and settings are as they were.", () => ShowMain()),
                 DispatcherPriority.ApplicationIdle);
         Program.StartupComplete = true;
+        // Design NB1: Magpie was started by a press on a notification.
+        if (Magpie.Core.Notify.NoticeLink.In(Program.StartupArgs) is { } first)
+            main.Dispatcher.BeginInvoke(() => NewMailNotifier.Handle(first.Code, first.Action), DispatcherPriority.ApplicationIdle);
         SplashPlan.RememberStarted(AppPaths.Default().Root, UpdateService.Current.ToString());   // design SP1: "after an update" also after the installer
         var historyComplete = true;
         try { UpdateHistory.CompleteStartup(AppPaths.Default(), UpdateService.Current); }
@@ -207,6 +214,8 @@ public partial class App : Application
         {
             var main = MainWindow as MainWindow;
             if (main is { IsActive: true }) return; // user is looking at it
+            // Design NB1: Windows' own notification with buttons, and its own new-mail sound. The balloon when Windows does not take it.
+            if (NewMailNotifier.Show(interesting)) return;
             var first = interesting.OrderByDescending(r => r.Date).First();
             var title = interesting.Count == 1 ? first.Sender : $"{interesting.Count} new messages";
             var text = interesting.Count == 1 ? first.Subject : string.Join("\n", interesting.Take(3).Select(r => $"{r.Sender}: {r.Subject}"));
@@ -282,6 +291,8 @@ public partial class App : Application
     {
         _exiting = true;
         try { (MainWindow as MainWindow)?.SavePlacement(); } catch { }
+        // Design NB1: an Archive or Delete still inside its wait with Undo is done before Magpie goes (it was dropped before).
+        try { ((MainWindow as MainWindow)?.DataContext as ViewModels.MainViewModel)?.CommitPendingBulk().Wait(TimeSpan.FromSeconds(5)); } catch { }
         _cts.Cancel();
         AppServices.Tray?.Dispose();
         AppServices.ModelRefresh?.Dispose();
