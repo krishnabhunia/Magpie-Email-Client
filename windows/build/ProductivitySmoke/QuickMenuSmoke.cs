@@ -340,27 +340,37 @@ internal static partial class Program
     {
         // The busy line itself (the checks above put a stand-in where it is said). With the list of emails on screen
         // it is on the strip under that list, with its link; Calendar and Contacts hide the list and the strip with
-        // it, so there it is a small box. In 34.0.0 nothing was said at all.
+        // it, so there it is a small box. Which of the two it is follows the view the main window shows, so the view
+        // is switched here. In 34.0.0 nothing was said at all.
         var realBox = QuickMenuActions.Box;
         var boxed = new List<string>();
         QuickMenuActions.Box = boxed.Add;
+        var (inContacts, inCalendar) = (vm.IsContactsView, vm.IsCalendarView);
         try
         {
+            vm.IsCalendarView = false;
+            vm.IsContactsView = false;
             var (lines, again) = (vm.Toasts.Count, 0);
-            QuickMenuActions.Say(vm, true, QuickMenu.UpdateBusy, QuickMenu.TryAgain, () => again++);
+            QuickMenuActions.Say(vm, QuickMenu.UpdateBusy, QuickMenu.TryAgain, () => again++);
             var line = vm.Toasts.LastOrDefault();
-            Assert(vm.Toasts.Count == lines + 1 && line is { NoUndo: true, HasEdit: true, EditText: QuickMenu.TryAgain } && line.Text == QuickMenu.UpdateBusy
+            Assert(vm.IsMailView && vm.Toasts.Count == lines + 1 && line is { NoUndo: true, HasEdit: true, EditText: QuickMenu.TryAgain } && line.Text == QuickMenu.UpdateBusy
                 && vm.VisibleToasts.Contains(line) && boxed.Count == 0,
                 "With the list of emails on screen the busy line is on the strip under it, with Try again");
             line!.EditAction!();
             Assert(again == 1, "Try again runs the line again");
-            QuickMenuActions.Say(vm, false, QuickMenu.UpdateBusy, QuickMenu.TryAgain, () => again++);
-            Assert(vm.Toasts.Count == lines + 1 && boxed.SequenceEqual(new[] { QuickMenu.UpdateBusy }) && again == 1,
-                "In Calendar and Contacts, where the list of emails is hidden, the busy line is said in a small box");
-            QuickMenuActions.Say(null, false, QuickMenu.UpdateBusy, QuickMenu.TryAgain, () => again++);
+            vm.IsContactsView = true;
+            QuickMenuActions.Say(vm, QuickMenu.UpdateBusy, QuickMenu.TryAgain, () => again++);
+            Assert(!vm.IsMailView && vm.Toasts.Count == lines + 1 && boxed.SequenceEqual(new[] { QuickMenu.UpdateBusy }) && again == 1,
+                "In Contacts, where the list of emails and its strip are hidden, the busy line is said in a small box");
+            QuickMenuActions.Say(null, QuickMenu.UpdateBusy, QuickMenu.TryAgain, () => again++);
             Assert(boxed.Count == 1, "Before there is a main window nothing is said");
         }
-        finally { QuickMenuActions.Box = realBox; }
+        finally
+        {
+            vm.IsContactsView = inContacts;
+            vm.IsCalendarView = inCalendar;
+            QuickMenuActions.Box = realBox;
+        }
 
         // Settings → Keyboard shortcuts: every key is shown whole. In 30.0.0 the column was 160 wide and cut the end
         // off "Alt+M,  then  R  /  T  /  S  /  U".
@@ -400,8 +410,9 @@ internal static partial class Program
     /// <summary>
     /// The keyboard is inside a web part (the text of an open email): a list opened then gets the keyboard, and the web
     /// part gets it back afterwards. A small native text box stands in for the web view; like the web view, it takes
-    /// the keyboard into its own window when WPF gives it the keyboard. This needs a session that gives a window the
-    /// keyboard; where it does not, the check says so and is left out.
+    /// the keyboard into its own window when WPF gives it the keyboard (at once; the web view does it a moment later,
+    /// in its own program, which no test here can copy). This needs a session that gives a window the keyboard; where
+    /// it does not, the check says so and is left out.
     /// </summary>
     private static void CheckQuickMenuKeyboard()
     {
@@ -411,6 +422,7 @@ internal static partial class Program
         var host = new Window { Content = new StackPanel { Children = { anchor, other, part } }, Width = 320, Height = 220, ShowInTaskbar = false, Left = -3000, Top = -3000 };
         var realRunner = QuickMenuActions.Runner;
         var picked = new List<string>();
+        Window? opened = null;
         QuickMenuActions.Runner = (id, _) => picked.Add(id);
         static void Settle() => Application.Current.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
         try
@@ -446,16 +458,18 @@ internal static partial class Program
             Settle();
             Assert(!list.IsOpen && GetFocus() == part.Box, "After Esc the web part has the keyboard again");
 
-            // A letter: the keyboard is back in the web part before the line runs (the line may open a window).
+            // A letter: while the picked line runs, the list's button holds the keyboard and not yet the web part, so
+            // that a window the line opens can take it. This line opens nothing: the web part has it back afterwards.
             list = QuickMenuActions.Open(anchor, null);
             list.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
             Assert(list.IsOpen && GetFocus() == window && list.IsKeyboardFocusWithin, "The list takes the keyboard a second time");
-            var where = IntPtr.Zero;
-            QuickMenuActions.Runner = (id, _) => { picked.Add(id); where = GetFocus(); };
+            var (where, onButton) = (IntPtr.Zero, false);
+            QuickMenuActions.Runner = (id, _) => { picked.Add(id); where = GetFocus(); onButton = anchor.IsKeyboardFocused; };
             list.RaiseEvent(MenuKey(list, Key.T));
-            Assert(picked.SequenceEqual(new[] { QuickMenu.Templates }) && where == part.Box, "A letter picks its line, and the web part has the keyboard back before the line runs");
+            Assert(picked.SequenceEqual(new[] { QuickMenu.Templates }) && where == window && onButton,
+                "A letter picks its line; while the line runs the list's button holds the keyboard, not yet the web part");
             Settle();
-            Assert(GetFocus() == part.Box, "and it keeps it");
+            Assert(GetFocus() == part.Box, "and after a line that opens nothing the web part has the keyboard again");
 
             // The keyboard is taken somewhere else while the list is open (a click on a folder): it stays there.
             list = QuickMenuActions.Open(anchor, null);
@@ -480,15 +494,46 @@ internal static partial class Program
             Settle();
             Assert(anchor.IsKeyboardFocused && GetFocus() == window, "A button that is held down keeps the keyboard: its click is not lost");
             anchor.ReleaseMouseCapture();
-            other.Focus();
+            // The keyboard is taken from the button without giving it to another element (that alone would end a
+            // debt): if anything were still owed, the button getting the keyboard again would send it to the web part.
+            Keyboard.ClearFocus();
             anchor.Focus();
             Settle();
             Assert(anchor.IsKeyboardFocused && GetFocus() == window, "and nothing is owed afterwards: the button can take the keyboard again without sending it to the web part");
-            Console.WriteLine("QUICK_MENU_KEYBOARD checked.");
+
+            // A line that opens a window (Settings): that window has the keyboard, and the web part has it back when
+            // the window is closed and Magpie's own window is in front again.
+            SetFocus(part.Box);
+            Settle();
+            Assert(GetFocus() == part.Box, "The web part has the keyboard once more");
+            list = QuickMenuActions.Open(anchor, null);
+            list.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+            Assert(list.IsOpen && list.IsKeyboardFocusWithin, "The list takes the keyboard a fifth time");
+            QuickMenuActions.Runner = (id, _) =>
+            {
+                picked.Add(id);
+                opened = new Window { Owner = host, Content = new TextBox(), Width = 200, Height = 120, ShowInTaskbar = false, Left = -3000, Top = -2700 };
+                opened.Show();
+                opened.Activate();
+            };
+            list.RaiseEvent(MenuKey(list, Key.S));
+            Settle();
+            var secondWindow = opened is { IsActive: true };
+            if (secondWindow)
+            {
+                Assert(picked.Last() == QuickMenu.Signatures && !host.IsActive && GetFocus() != part.Box && GetFocus() != window,
+                    "A window that the picked line opens has the keyboard: the web part does not take it from that window");
+                opened!.Close();
+                Settle();
+                Assert(host.IsActive && GetFocus() == part.Box, "and the web part has the keyboard again when that window is closed");
+            }
+            Console.WriteLine(secondWindow ? "QUICK_MENU_KEYBOARD checked."
+                : "QUICK_MENU_KEYBOARD checked, but not the step with a second window: this session does not bring one to the front.");
         }
         finally
         {
             if (QuickMenuActions.Current is { } left) left.IsOpen = false;
+            opened?.Close();
             QuickMenuActions.GiveKeyboardBack();
             QuickMenuActions.Runner = realRunner;
             host.Close();

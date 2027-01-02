@@ -30,7 +30,7 @@ public static class QuickMenuActions
     public static Action<ContextMenu> Shower { get; set; } = menu => menu.IsOpen = true;
 
     /// <summary>What says a line with one link (<see cref="Say"/>). The on-screen test puts its own in.</summary>
-    public static Action<string, string, Action> Notice { get; set; } = (text, link, run) => Say(AppServices.Main, AppServices.Main?.IsMailView == true, text, link, run);
+    public static Action<string, string, Action> Notice { get; set; } = (text, link, run) => Say(AppServices.Main, text, link, run);
 
     /// <summary>What shows a line in a small box with OK. The on-screen test puts its own in: a box would wait for a click.</summary>
     public static Action<string> Box { get; set; } = text =>
@@ -48,25 +48,25 @@ public static class QuickMenuActions
     private static int _pressedAt;
 
     // The keyboard was inside a web part (the text of an open email) when the list opened, and the list's button took
-    // it for the list: the window it happened in, the listener that watches where the keyboard goes next, and the part.
-    private static (Window Window, KeyboardFocusChangedEventHandler Watch, HwndHost Part)? _lent;
+    // it for the list: the window it happened in, that button, the listener that watches where the keyboard goes
+    // next, and the part.
+    private static (Window Window, FrameworkElement Anchor, KeyboardFocusChangedEventHandler Watch, HwndHost Part)? _lent;
 
     /// <summary>
     /// Says a line with one link on the strip under the list of emails. Calendar and Contacts hide that list and its
-    /// strip with it (<paramref name="listShown"/> is false there), so the line is said in a small box instead — with
-    /// no link: the Menu is one key away.
+    /// strip with it, so there the line is said in a small box instead — with no link: the Menu is one key away.
     /// </summary>
-    public static void Say(ViewModels.MainViewModel? main, bool listShown, string text, string link, Action run)
+    public static void Say(ViewModels.MainViewModel? main, string text, string link, Action run)
     {
         if (main == null) return;
-        if (listShown) main.ShowLinkToast(text, link, run);
+        if (main.IsMailView) main.ShowLinkToast(text, link, run);
         else Box(text);
     }
 
     /// <summary>Opens the list under a title bar button, its right edge in line with the button.</summary>
     public static ContextMenu Open(FrameworkElement anchor, UpdateService? updates)
     {
-        if (Current is { IsOpen: true } open) Close(open);   // a web part gets the keyboard back first, and lends it anew below
+        if (Current is { IsOpen: true } open) Close(open);   // a list that is still open closes first
         var menu = Build(updates);
         menu.PlacementTarget = anchor;
         menu.Placement = PlacementMode.Custom;
@@ -81,8 +81,8 @@ public static class QuickMenuActions
             new MouseButtonEventHandler((_, e) => { _pressedOn = anchor; _pressedAt = e.Timestamp; }), true);
         if (BorrowKeyboard(anchor) is { } owed)
             // The list is gone and a web part has the keyboard already (a click inside the email closed the list):
-            // nothing is owed any more. While the list's button has the keyboard, or Magpie is not the program in
-            // front, the watch stays: it gives the keyboard back when the button gets it.
+            // nothing is owed any more. While the list's button has the keyboard, or a window the picked line opened
+            // or another program is in front, the watch stays: it gives the keyboard back when the button gets it.
             menu.Closed += (_, _) => { if (_lent is { } lent && ReferenceEquals(lent.Watch, owed) && WebPartWithKeyboard(lent.Window) != null) Settle(); };
         Shower(menu);
         return menu;
@@ -108,33 +108,45 @@ public static class QuickMenuActions
     /// <summary>
     /// After a click inside the text of an email the keyboard is inside a web part, and Windows sends every key there:
     /// a list opened then (a right-click on the gear, Alt+M) would get no letter, no arrow and no Esc. The list's
-    /// button takes the keyboard first, which brings it back to Magpie's own window, and the web part gets it back
-    /// when the list is gone (<see cref="GiveKeyboardBack"/>).
+    /// button takes the keyboard first, which brings it back to Magpie's own window. When the list is gone the button
+    /// has the keyboard again, and it goes on to the web part from there (<see cref="HandOn"/>).
     /// </summary>
     private static KeyboardFocusChangedEventHandler? BorrowKeyboard(FrameworkElement anchor)
     {
         Settle();   // a new list starts clean: whatever an earlier list still owed is void
         if (Window.GetWindow(anchor) is not { } window || WebPartWithKeyboard(window) is not { } part) return null;
         if (!anchor.Focus()) return null;
-        KeyboardFocusChangedEventHandler watch = (_, e) =>
+        KeyboardFocusChangedEventHandler watch = null!;
+        watch = (_, e) =>
         {
             // Another part of the window took the keyboard (a click on a folder, say): nothing is owed any more.
             if (!ReferenceEquals(e.NewFocus, anchor)) { Settle(); return; }
-            // The list closed and Windows gave the keyboard back to the list's button. It goes on to the web part
-            // once the key or the click that closed the list is through, and before the line that was picked runs.
-            window.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
-            {
-                if (!anchor.IsKeyboardFocused) return;
-                // The click that closed the list is on the list's own button, and the button is held down: it keeps
-                // the keyboard. Taking it away now would let the button go, and its click would be lost (a left
-                // click on the gear while the gear's list is open must still open Settings).
-                if (anchor.IsMouseCaptured) { Settle(); return; }
-                GiveKeyboardBack();
-            }));
+            // The list's button has the keyboard: the list closed, or the window that the picked line opened was
+            // closed and Magpie's window is in front again. The keyboard goes on to the web part once the key or the
+            // click is through and the line that was picked has run (a picked line runs before this does).
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => HandOn(watch)));
         };
         window.AddHandler(Keyboard.GotKeyboardFocusEvent, watch, true);
-        _lent = (window, watch, part);
+        _lent = (window, anchor, watch, part);
         return watch;
+    }
+
+    /// <summary>
+    /// The list's button has the keyboard and still owes it to the web part. It is handed on only while Magpie's
+    /// window is in front and the button still holds it. A line that opens a window (Settings) leaves the keyboard
+    /// with that window: the web view moves the keyboard into its own program a moment after it is asked to, and
+    /// would take it away from a window that opened in between. The debt stays, and is paid when that window is
+    /// closed and the button has the keyboard again.
+    /// </summary>
+    private static void HandOn(KeyboardFocusChangedEventHandler watch)
+    {
+        if (_lent is not { } lent || !ReferenceEquals(lent.Watch, watch)) return;   // paid or void meanwhile
+        if (!lent.Window.IsActive || !lent.Anchor.IsKeyboardFocused) return;
+        // The click that closed the list is on the list's own button, and the button is held down: it keeps the
+        // keyboard. Taking it away now would let the button go, and its click would be lost (a left click on the
+        // gear while the gear's list is open must still open Settings).
+        if (lent.Anchor.IsMouseCaptured) { Settle(); return; }
+        GiveKeyboardBack();
     }
 
     /// <summary>Nothing is owed any more: the listener goes.</summary>
@@ -153,11 +165,16 @@ public static class QuickMenuActions
         lent.Part.Focus();
     }
 
-    /// <summary>Closes the list from a key of its own and gives the keyboard back at once, before anything else opens.</summary>
+    /// <summary>
+    /// Closes the list from a key of its own. Where the keyboard is owed to a web part, the list's button takes it
+    /// from the closing list, as it does when Windows closes a list; <see cref="HandOn"/> follows from there.
+    /// </summary>
     private static void Close(ContextMenu menu)
     {
         menu.IsOpen = false;
-        GiveKeyboardBack();
+        if (_lent is not { } lent) return;
+        if (!lent.Anchor.IsKeyboardFocused) lent.Anchor.Focus();
+        else lent.Window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => HandOn(lent.Watch)));
     }
 
     /// <summary>The five lines with their icons, keys and the two thin lines.</summary>
