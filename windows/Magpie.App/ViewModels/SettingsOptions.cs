@@ -94,5 +94,9 @@ public partial class SettingsViewModel
         if (c.SaveEmails != null) c.SaveEmails.LastFolder = "";
         // Design RS1: feeds are added, edited, moved and removed at once: only the four choices are a settings change.
         if (c.Feeds != null) { c.Feeds.List = new(); c.Feeds.Folders = new(); }
+        // Design TP1: a sender is allowed from a card in the reading pane and removed in "Manage…", both at once:
+        // only the four choices are a settings change, never the two lists of senders.
+        c.TrustedImageSenders = new();
+        if (c.Trackers != null) c.Trackers.AllowedSenders = new();
     }
 }

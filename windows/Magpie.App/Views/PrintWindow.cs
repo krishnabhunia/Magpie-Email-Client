@@ -27,6 +27,7 @@ public sealed class PrintWindow : Window
     private readonly Button _again = new() { Content = EmailPrint.PrintWords, MinWidth = 96, IsEnabled = false, ToolTip = "Open the print window again (Ctrl+P)" };
     private readonly string _html;
     private readonly PrintWindowKind _kind;
+    private readonly PageGuard? _guard;
     private readonly List<string> _notes;
     private readonly TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private string? _pageFile;
@@ -38,19 +39,22 @@ public sealed class PrintWindow : Window
     /// <summary>The page's file while the window is open (the smoke test checks that closing deletes it).</summary>
     public string? PageFile => _pageFile;
 
-    public static PrintWindow Open(Window? owner, string html, string title, string bar, IReadOnlyList<string> notes, PrintWindowKind kind)
+    /// <param name="guard">Design TP1 (row 17): what the page may ask the internet for while it is shown — the second
+    /// lock, as on the hidden web view a PDF is made in. Left out: the page loads as it did before this lock.</param>
+    public static PrintWindow Open(Window? owner, string html, string title, string bar, IReadOnlyList<string> notes, PrintWindowKind kind, PageGuard? guard = null)
     {
         _current?.Close();
-        var window = new PrintWindow(owner, html, title, bar, notes, kind);
+        var window = new PrintWindow(owner, html, title, bar, notes, kind, guard);
         _current = window;
         window.Show();
         return window;
     }
 
-    private PrintWindow(Window? owner, string html, string title, string bar, IReadOnlyList<string> notes, PrintWindowKind kind)
+    private PrintWindow(Window? owner, string html, string title, string bar, IReadOnlyList<string> notes, PrintWindowKind kind, PageGuard? guard)
     {
         _html = html;
         _kind = kind;
+        _guard = guard;
         _notes = notes.ToList();
         if (owner is { IsLoaded: true }) Owner = owner;
         Title = title;
@@ -122,6 +126,7 @@ public sealed class PrintWindow : Window
             core.NavigationStarting += (_, a) => { if (!WebHost.IsOwnPage(a.Uri)) a.Cancel = true; };
             core.NewWindowRequested += (_, a) => a.Handled = true;
             core.NavigationCompleted += OnLaidOut;
+            if (_guard != null) ReaderGuard.Attach(core, "print page").Page("print", _guard);   // design TP1 (row 17)
             var url = WebHost.Publish(_html, "print");
             _pageFile = Path.Combine(WebHost.RenderDir, url[(url.LastIndexOf('/') + 1)..]);
             core.Navigate(url);

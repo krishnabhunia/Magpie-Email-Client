@@ -89,9 +89,32 @@ public sealed class ReaderHover
             case "rdcopy": CopyAddresses(id, Str(root, "text"), Str(root, "said")); break;
             case "rdopen": _detailsOpen = root.TryGetProperty("open", out var open) && open.ValueKind == JsonValueKind.True; break;
             case "headers": _reader.OpenHeaders(id); break;
+            // Design TP1: the tracker card of one email (rows 12–14). Only the reading page's own script posts here —
+            // an email's HTML sits in a frame that runs no script — and still nothing is taken on the page's word:
+            // the email must be one of the open conversation, and a sender is read from that email, not from the message.
+            case "tpopen": _detailsOpen = root.TryGetProperty("open", out var tpOpen) && tpOpen.ValueKind == JsonValueKind.True; break;
+            case "tponce": if (_reader.RowById(id) != null) _reader.AllowTrackersOnce(); break;
+            case "tpblock": if (_reader.RowById(id) != null) _reader.BlockTrackersAgain(); break;
+            case "tpallow": AllowTrackers(id, Str(root, "a")); break;
+            case "tpsettings": if (_reader.RowById(id) != null) SettingsWindow.OpenAt("General", "RowTrackers"); break;
             case "hmopen": Open(root.GetProperty("c").Clone()); break;
             case "hmdo": Do(Str(root, "id"), root.GetProperty("c").Clone()); break;
         }
+    }
+
+    /// <summary>
+    /// Design TP1 (row 13): "Always allow trackers from {who}". The reader checks the email and its sender
+    /// (<see cref="ThreadViewModel.AllowTrackerSender"/>); the toast says it and Undo takes the sender off again.
+    /// </summary>
+    private void AllowTrackers(long rowId, string namedAddress)
+    {
+        try
+        {
+            if (_reader.RowById(rowId) is not { } row || _reader.AllowTrackerSender(rowId, namedAddress) is not { } address) return;
+            var who = HoverMenus.FirstName(row.FromName, address);
+            _main.ShowActionToast(TrackerText.AllowedToast(who), () => _reader.DisallowTrackerSender(address));
+        }
+        catch (Exception ex) { Log.Warn("allow trackers: " + ex.GetType().Name); }   // no address in the log (row 27)
     }
 
     // ───────────────────────── subject card (S1–S9) ─────────────────────────

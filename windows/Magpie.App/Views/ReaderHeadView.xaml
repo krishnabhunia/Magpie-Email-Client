@@ -213,16 +213,36 @@
                 </Grid>
             </StackPanel>
         </Border>
-        <Border Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="6" Padding="12,6" Margin="24,0,24,8"
+        <!-- Design TP1 (row 18): for pictures that wait in Spam the bar says so and has no "Always from this sender". -->
+        <Border x:Name="PicturesBar" Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="6" Padding="12,6" Margin="24,0,24,8"
                 Visibility="{Binding BlockedImages, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Style="{StaticResource Button.Link}" Content="Load images" FontSize="12" MinHeight="22" Padding="6,0" Command="{Binding LoadImagesCommand}" />
-                    <Button Style="{StaticResource Button.Link}" Content="Always from this sender" FontSize="12" MinHeight="22" Padding="6,0" Command="{Binding TrustSenderCommand}" />
+                    <Button x:Name="LoadImagesButton" Style="{StaticResource Button.Link}" Content="{Binding LoadImagesText}" FontSize="12" MinHeight="22" Padding="6,0" Command="{Binding LoadImagesCommand}" />
+                    <Button x:Name="TrustSenderButton" Style="{StaticResource Button.Link}" Content="Always from this sender" FontSize="12" MinHeight="22" Padding="6,0" Command="{Binding TrustSenderCommand}"
+                            Visibility="{Binding PicturesHeldInSpam, Converter={StaticResource InvBoolToVis}}" />
                 </StackPanel>
-                <TextBlock FontSize="12" Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" TextWrapping="Wrap">
-                    <Run Text="Pictures from the internet are blocked to protect your privacy (" /><Run Text="{Binding BlockedImages, Mode=OneWay}" /><Run Text=")." />
-                </TextBlock>
+                <Grid VerticalAlignment="Center">
+                    <TextBlock x:Name="PicturesBarText" FontSize="12" Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Visibility="{Binding PicturesHeldInSpam, Converter={StaticResource InvBoolToVis}}">
+                        <Run Text="Pictures from the internet are blocked to protect your privacy (" /><Run Text="{Binding BlockedImages, Mode=OneWay}" /><Run Text=")." />
+                    </TextBlock>
+                    <TextBlock x:Name="SpamBarText" Text="{Binding SpamBarText}" FontSize="12" Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Visibility="{Binding PicturesHeldInSpam, Converter={StaticResource BoolToVis}}" />
+                </Grid>
+            </DockPanel>
+        </Border>
+        <!-- Design TP1 (row 29), "Show blocked trackers" set to "As a bar above the email": one bar for the conversation, under the pictures bar. -->
+        <Border x:Name="TrackerBar" Background="{DynamicResource Brush.Accent.Subtle}" CornerRadius="6" Padding="12,6" Margin="24,0,24,8"
+                Visibility="{Binding ShowTrackerBar, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="TrackerShowButton" Style="{StaticResource Button.Link}" Content="{Binding TrackerShowText}" FontSize="12" MinHeight="22" Padding="6,0" Command="{Binding ShowTrackersCommand}" />
+                    <Button x:Name="TrackerOnceButton" Style="{StaticResource Button.Link}" Content="{Binding TrackerBarAction}" FontSize="12" MinHeight="22" Padding="6,0" Command="{Binding ToggleTrackersOnceCommand}"
+                            Visibility="{Binding HasTrackerBarAction, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+                <svc:IconChip DockPanel.Dock="Left" Icon="tracker" Size="18" Margin="0,0,8,0" />
+                <TextBlock x:Name="TrackerBarText" Text="{Binding TrackerBarText}" FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" TextWrapping="Wrap" />
             </DockPanel>
         </Border>
         </StackPanel>

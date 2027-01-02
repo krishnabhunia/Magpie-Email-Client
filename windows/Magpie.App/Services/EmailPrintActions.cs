@@ -48,6 +48,16 @@ public static class EmailPrintActions
         return EmailPrint.ShowsPictures(E.Config.RemoteImages, trusted, reader?.ImagesLoadedFor(group) == true);
     }
 
+    /// <summary>
+    /// Design TP1 (rows 16 and 18) on the page Print shows: whether an email's pictures are on the paper is
+    /// <see cref="AllowRemote"/>'s answer as before — but for an email in Spam, while "In Spam, load nothing from the
+    /// internet" is on, only after Load images was pressed for its conversation, as in the reader. Trackers are left
+    /// out unless the sender's are allowed for good (a saved page has the same rule); with "Block trackers" off the
+    /// page is as it was before.
+    /// </summary>
+    public static PicturePolicy PicturesFor(MessageRow row, bool allowRemote, bool loadedInReader) =>
+        E.PicturePolicyFor(row, allowRemote && (loadedInReader || !(E.Config.Trackers.HoldSpam && E.InSpam(row))));
+
     public static async Task<PrintWindow?> RunAsync(Window owner, MainViewModel main, List<List<MessageRow>> what, ThreadViewModel? reader)
     {
         try { return await RunCoreAsync(owner, main, what, reader); }
@@ -81,22 +91,26 @@ public static class EmailPrintActions
 
         // From here on this is the job asked for last; a job that was still getting its emails is dropped when they arrive.
         var request = Requests.Start();
-        var loaded = new List<(MessageRow Row, MimeMessage Mime, bool AllowRemote)>();
+        var loaded = new List<(MessageRow Row, MimeMessage Mime, PicturePolicy Pictures)>();
         var missing = 0;
         var picturesLeftOut = false;
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(10));
         foreach (var group in groups)
         {
             // The rule for pictures is the conversation's, also when only its newest email is printed.
-            var allow = AllowRemote(what.First(g => g.Contains(group[0])), reader);
+            var whole = what.First(g => g.Contains(group[0]));
+            var allow = AllowRemote(whole, reader);
+            var loadedInReader = reader?.ImagesLoadedFor(whole) == true;
             foreach (var row in group)
             {
                 try
                 {
                     var mime = await EmailSaveActions.Loader(row, cts.Token);
                     if (mime == null) { missing++; continue; }
-                    loaded.Add((row, mime, allow));
-                    if (!allow && EmailPrint.HasRemotePictures(mime.HtmlBody)) picturesLeftOut = true;
+                    // Design TP1: each email under its own picture policy, so a tracker is not printed (or asked for) either.
+                    var pictures = PicturesFor(row, allow, loadedInReader);
+                    loaded.Add((row, mime, pictures));
+                    if (EmailPrint.PicturesLeftOut(mime.HtmlBody, pictures)) picturesLeftOut = true;
                 }
                 catch (Exception ex) { missing++; Log.Warn("print (fetch): " + ex.Message); }
             }
@@ -110,6 +124,6 @@ public static class EmailPrintActions
         if (missing > 0) notes.Add(EmailPrint.MissingText(missing));
         if (picturesLeftOut) notes.Add(EmailPrint.PicturesNote);
         LastPage = EmailSaver.HtmlOfEmails(loaded, title);
-        return PrintWindow.Open(owner, LastPage, title, EmailPrint.BarText(loaded.Count), notes, S.Window);
+        return PrintWindow.Open(owner, LastPage, title, EmailPrint.BarText(loaded.Count), notes, S.Window, PageGuard.Of(loaded.Select(l => l.Pictures)));
     }
 }

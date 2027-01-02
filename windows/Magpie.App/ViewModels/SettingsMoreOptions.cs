@@ -36,6 +36,7 @@ public partial class SettingsViewModel
         LoadDragDrop(c);   // design DF1
         LoadPrinting(c);   // design PT1
         LoadFilterChips(c);   // design FC1
+        LoadTrackers(c);   // design TP1
     }
 
     partial void SaveMoreOptions(AppSettings c)
@@ -47,6 +48,7 @@ public partial class SettingsViewModel
         DragDropTo(c);   // design DF1
         PrintingTo(c);   // design PT1
         FilterChipsTo(c);   // design FC1
+        TrackersTo(c);   // design TP1
     }
 
     partial void LoadSaveEmails(AppSettings c);
@@ -62,4 +64,6 @@ public partial class SettingsViewModel
     partial void PrintingTo(AppSettings c);
     partial void LoadFilterChips(AppSettings c);
     partial void FilterChipsTo(AppSettings c);
+    partial void LoadTrackers(AppSettings c);
+    partial void TrackersTo(AppSettings c);
 }

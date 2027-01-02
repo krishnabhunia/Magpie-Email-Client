@@ -52,7 +52,7 @@ public partial class ComposeWindow : Window
             {
                 var account = e.AccountById(original.AccountId) ?? e.Accounts[0];
                 var (body, mime) = await e.LoadAsync(original, mode == ComposeMode.Forward, CancellationToken.None);
-                d = Composer.Prepare(mode, account, original, body, e.MyAddresses, mime);
+                d = Composer.Prepare(mode, account, original, body, e.MyAddresses, mime, e.QuotePolicy(original));   // design TP1 (row 15): no trackers in the quote
             }
             StartFresh(d);
             var w = Show(d, prefill);
@@ -117,7 +117,7 @@ public partial class ComposeWindow : Window
             var account = e.AccountById(original.AccountId) ?? e.Accounts[0];
             var (body, mime) = await e.LoadAsync(original, true, CancellationToken.None);
             if (mime == null || MimeText.PartAt(mime, MimeText.ResolveIndex(mime, attachmentIndex)) is not { } part) return;
-            var d = Composer.Prepare(ComposeMode.Forward, account, original, body, e.MyAddresses, mime);
+            var d = Composer.Prepare(ComposeMode.Forward, account, original, body, e.MyAddresses, mime, e.QuotePolicy(original));   // design TP1 (row 15)
             d.CarriedParts = new List<MimeKit.MimeEntity> { part };
             d.Html = "<p><br></p>" + Composer.SignatureHtml(account, reply: false);
             StartFresh(d);
