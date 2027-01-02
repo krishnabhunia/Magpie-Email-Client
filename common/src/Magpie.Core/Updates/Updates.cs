@@ -464,14 +464,53 @@ public static class SelfUpdate
         var failed = currentExe + ".failed";
         if (File.Exists(failed)) File.Delete(failed);
         var moved = false;
-        if (File.Exists(currentExe)) { File.Move(currentExe, failed); moved = true; }   // may still be running: rename, don't delete
-        try { File.Move(backup, currentExe); }
+        if (File.Exists(currentExe)) { MoveWhenFree(currentExe, failed); moved = true; }   // may still be running: rename, don't delete
+        try { MoveWhenFree(backup, currentExe); }
         catch
         {
-            if (moved) try { File.Move(failed, currentExe); } catch { }   // never leave no Magpie.exe at all
+            if (moved) try { MoveWhenFree(failed, currentExe); } catch { }   // never leave no Magpie.exe at all
             throw;
         }
         try { File.Delete(failed); } catch { }
         return true;
+    }
+
+    /// <summary>
+    /// What Windows answers when another program has the file open for a moment (error 32, a sharing violation).
+    /// Nothing else is waited for: "access denied" and a missing file do not go away by themselves.
+    /// </summary>
+    public const int FileInUse = unchecked((int)0x80070020);
+
+    /// <summary>How long <see cref="MoveWhenFree"/> waits after each refused try: 8 tries, about 4.5 seconds in all.</summary>
+    public static readonly IReadOnlyList<TimeSpan> MoveWaits =
+    [
+        TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(400),
+        TimeSpan.FromMilliseconds(800), TimeSpan.FromMilliseconds(1000), TimeSpan.FromMilliseconds(1000),
+        TimeSpan.FromMilliseconds(1000),
+    ];
+
+    /// <summary>
+    /// Renames a file, and tries again for a few seconds while another program has it open. A Magpie.exe that has
+    /// just been started is sometimes held for a second or two by a program outside Magpie; one refused rename then
+    /// stopped a whole recovery. The last refusal, and every other error, is thrown exactly as it came: a file that
+    /// really cannot be moved is still reported.
+    /// </summary>
+    /// <param name="move">The rename itself (<see cref="File.Move(string, string)"/> when left out); the tests replace it.</param>
+    /// <param name="wait">The pause between two tries (<see cref="Thread.Sleep(TimeSpan)"/> when left out); the tests replace it.</param>
+    public static void MoveWhenFree(string from, string to, Action<string, string>? move = null, Action<TimeSpan>? wait = null)
+    {
+        move ??= File.Move;
+        wait ??= Thread.Sleep;
+        var refused = 0;
+        while (true)
+        {
+            try { move(from, to); break; }
+            catch (IOException ex) when (ex.HResult == FileInUse && refused < MoveWaits.Count)
+            {
+                wait(MoveWaits[refused++]);
+            }
+        }
+        // The log is the only place that shows how often this happens on a real PC.
+        if (refused > 0) Log.Info($"{Path.GetFileName(from)} was in use by another program; renamed on try {refused + 1}");
     }
 }
