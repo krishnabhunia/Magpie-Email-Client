@@ -517,12 +517,15 @@ internal static partial class Program
                 opened.Activate();
             };
             list.RaiseEvent(MenuKey(list, Key.S));
-            Settle();
+            // Whether the session brings a second window to the front is read before the hand-on can run (it waits
+            // below this pump): a hand-on that paid now would bring Magpie's window back, and that must fail below.
+            list.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
             var secondWindow = opened is { IsActive: true };
+            Settle();
             if (secondWindow)
             {
-                Assert(picked.Last() == QuickMenu.Signatures && !host.IsActive && GetFocus() != part.Box && GetFocus() != window,
-                    "A window that the picked line opens has the keyboard: the web part does not take it from that window");
+                Assert(picked.Last() == QuickMenu.Signatures && opened!.IsActive && !host.IsActive && GetFocus() != part.Box && GetFocus() != window,
+                    "A window that the picked line opens keeps the keyboard: the web part does not take it from that window");
                 opened!.Close();
                 Settle();
                 Assert(host.IsActive && GetFocus() == part.Box, "and the web part has the keyboard again when that window is closed");
