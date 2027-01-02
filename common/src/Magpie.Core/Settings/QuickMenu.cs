@@ -38,8 +38,15 @@ public static class QuickMenu
     public const string SettingsKey = "Ctrl+,";
     /// <summary>The tag on the Update line while a newer version is out: the same word the version window uses.</summary>
     public const string NewTag = Updates.VersionWindows.NewTag;
-    /// <summary>The tooltip of the Update line while Magpie is checking for, downloading or installing a version.</summary>
+    /// <summary>
+    /// The tooltip of the Update line while Magpie is checking for, downloading or installing a version. Also the line
+    /// Magpie says when the Update line was picked just as that started (the list was already open).
+    /// </summary>
     public const string UpdateBusy = "Magpie is busy with a version right now. Try again in a moment.";
+    /// <summary>The link beside <see cref="UpdateBusy"/> when Magpie says it: it opens the version window if Magpie is free by then.</summary>
+    public const string TryAgain = "Try again";
+    /// <summary>The title of the small box that says <see cref="UpdateBusy"/> in Calendar and Contacts, where the list of emails and its strip are hidden.</summary>
+    public const string UpdateTitle = "Update or downgrade";
     /// <summary>The tooltip of the Update line while a newer version is out.</summary>
     public const string UpdateNew = "A newer version is out.";
 

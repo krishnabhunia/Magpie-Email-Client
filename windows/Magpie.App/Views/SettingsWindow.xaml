@@ -1744,7 +1744,8 @@
                         <Border x:Name="RowKeys" Style="{StaticResource Card}">
                             <Grid x:Name="KeysGrid">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="160" />
+                                    <!-- As wide as the longest key, and never narrower than before: a fixed 160 cut the end off "Alt+M,  then  R  /  T  /  S  /  U". -->
+                                    <ColumnDefinition Width="Auto" MinWidth="160" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                             </Grid>

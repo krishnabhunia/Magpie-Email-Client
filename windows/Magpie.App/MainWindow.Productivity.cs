@@ -28,6 +28,17 @@ public partial class MainWindow
 
     private void OpenCommands()
     {
+        var palette = new CommandPaletteWindow(this, WorkspaceCommands());
+        if (palette.ShowDialog() == true && palette.Picked is { Enabled: true } command)
+        {
+            try { command.Run(); }
+            catch (Exception ex) { Ui.Error(command.Title, ex.Message); }
+        }
+    }
+
+    /// <summary>Every command of Ctrl+K, in the order the list shows them with nothing typed. The on-screen test reads it.</summary>
+    public IReadOnlyList<WorkspaceCommand> WorkspaceCommands()
+    {
         var engine = AppServices.Engine;
         // Design RS1: never in a feed view, nor while a feed item is the open thing.
         bool MailSelected() => !_vm.IsCalendarView && !_vm.IsFeedView && _vm.FeedSelected == null && _vm.Reader.HasThread && _vm.Selected?.LocalDraftId == null && _vm.SelectedCount == 0;
@@ -119,7 +130,7 @@ public partial class MainWindow
                     "Remove saved view", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                     _vm.RemoveWorkspaceView(currentView.Id);
             }, () => currentView != null, "Open a saved view first.");
-        Add("Compose email", "Open a new draft. Magpie saves edits on this PC.", "Ctrl+N", "new write drafting", () => _vm.ComposeCommand.Execute(null), CanCompose, "Enable an email account first.");
+        Add("Compose email", "Open a new draft. Magpie saves edits on this PC.", "Ctrl+N", "new message write drafting", () => _vm.ComposeCommand.Execute(null), CanCompose, "Enable an email account first.");
         Add("Draft with AI", "Open the AI draft panel. Review the preview and choose Insert; sending stays separate.", "", "write assistant prompt",
             ComposeWindow.OpenAiDraft, () => CanCompose() && engine.Ai.IsVisible(AiFeature.Draft),
             "Enable an account and turn on Draft in Settings → AI.");
@@ -163,13 +174,7 @@ public partial class MainWindow
         }
         // Design CH1 (queue 67): the try-out that comes before the chat pane.
         Add(ChatTryout.PaletteTitle, ChatTryout.PaletteDetail, "", ChatTryout.PaletteAliases, () => ChatTryoutWindow.Open());
-
-        var palette = new CommandPaletteWindow(this, commands);
-        if (palette.ShowDialog() == true && palette.Picked is { Enabled: true } command)
-        {
-            try { command.Run(); }
-            catch (Exception ex) { Ui.Error(command.Title, ex.Message); }
-        }
+        return commands;
     }
 
     private void EditWorkspaceView(InboxView? view, string query = "", string? accountId = null, bool? inboxOnly = null)

@@ -124,7 +124,7 @@
                     <Button Style="{StaticResource Button.TitleBar}" Content="&#xE787;" Command="{Binding ToggleCalendarCommand}" ToolTip="Calendar / mail (Ctrl+2 / Ctrl+1)" AutomationProperties.Name="Calendar" />
                     <Button Style="{StaticResource Button.TitleBar}" Content="&#xE72C;" Command="{Binding SyncAllCommand}" ToolTip="Check for new mail (F5)" />
                     <!-- Design MA1 revision 2, option A (queue 68): one Menu button just left of the gear. Its list and the gear's right-click list are one list (QuickMenuActions). -->
-                    <Button x:Name="MenuButton" Style="{StaticResource Button.TitleBar}" Content="&#xE700;" Click="OnQuickMenu" ToolTip="Menu (Alt+M)" AutomationProperties.Name="Menu" />
+                    <Button x:Name="MenuButton" Style="{StaticResource Button.TitleBar}" Content="&#xE700;" Click="OnQuickMenu" PreviewMouseLeftButtonDown="OnMenuButtonPress" ToolTip="Menu (Alt+M)" AutomationProperties.Name="Menu" />
                     <Button x:Name="SettingsButton" Style="{StaticResource Button.TitleBar}" Content="&#xE713;" Click="OnSettings" MouseRightButtonUp="OnSettingsRightClick" ToolTip="Settings (Ctrl+,)  ·  right-click for Rules, Templates, Signatures and Updates" AutomationProperties.Name="Settings" />
                     <!-- The separate What's New button became the Info window's What's new tab → Full release notes (one ⓘ, Krishna 9 Nov 2026). -->
                     <!-- Only a newer GitHub release shows this action; Settings keeps manual update checking available. -->

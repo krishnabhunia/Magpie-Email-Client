@@ -707,8 +707,8 @@ public partial class MainWindow : Window, IReaderHost
     {
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { OpenCommands(); e.Handled = true; return; }
         // Design MA1 (keys K1): Alt+M opens the title bar's Menu; its letters work only while that list is open. Ctrl+, opens Settings.
-        if (IsQuickMenuKey(e.Key, e.SystemKey, Keyboard.Modifiers)) { if (!e.IsRepeat) OpenQuickMenu(MenuButton); e.Handled = true; return; }
-        if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control) { SettingsWindow.Open(null); e.Handled = true; return; }
+        if (IsQuickMenuKey(e.Key, e.SystemKey, QuickMenuActions.Held())) { if (!e.IsRepeat) OpenQuickMenu(MenuButton); e.Handled = true; return; }
+        if (e.Key == Key.OemComma && QuickMenuActions.Held() == ModifierKeys.Control) { QuickMenuActions.Runner(Magpie.Core.Settings.QuickMenu.Settings, QuickMenuUpdates); e.Handled = true; return; }
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         // Sidebar (design H1): Ctrl+Shift+← / → narrower / wider, Ctrl+Shift+B show / hide.
@@ -874,10 +874,21 @@ public partial class MainWindow : Window, IReaderHost
 
     private void OnQuickMenu(object sender, RoutedEventArgs e) => OpenQuickMenu(MenuButton);
 
+    /// <summary>
+    /// A second click on the Menu button closes its list. The press of that click has already closed the list by the
+    /// time the button sees it (a press outside an open list closes it), so the button must not take the press: the
+    /// click it starts would open the list again.
+    /// </summary>
+    private void OnMenuButtonPress(object sender, MouseButtonEventArgs e)
+    {
+        if (QuickMenuActions.ClosedByPress(MenuButton, e.Timestamp)) e.Handled = true;
+    }
+
     /// <summary>A right-click on the gear shows the same list.</summary>
     private void OnSettingsRightClick(object sender, MouseButtonEventArgs e) { OpenQuickMenu(SettingsButton); e.Handled = true; }
 
-    private void OpenQuickMenu(FrameworkElement anchor) => QuickMenuActions.Open(anchor, UpdateHost.DataContext as UpdateService ?? AppServices.Updates);
+    private UpdateService? QuickMenuUpdates => UpdateHost.DataContext as UpdateService ?? AppServices.Updates;
+    private void OpenQuickMenu(FrameworkElement anchor) => QuickMenuActions.Open(anchor, QuickMenuUpdates);
     private void OnVersionClick(object sender, RoutedEventArgs e) => SettingsWindow.Open("About");
     /// <summary>Design IN1: the ⓘ next to the version, and F1.</summary>
     private void OnInfoClick(object sender, RoutedEventArgs e) => InfoWindow.Open(this);
