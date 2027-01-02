@@ -15,10 +15,13 @@ public sealed class ReaderPresenter
     private ReaderPage? _pending;
     private readonly LruCache<string, string> _browserPages = new(8, 32 * 1024 * 1024);
     private string _context = "";
+    private ReaderGuard? _guard;
 
-    public void Attach(CoreWebView2 core)
+    /// <param name="guard">Design TP1 (row 17): the second lock of this web view, told about each page just before it is shown.</param>
+    public void Attach(CoreWebView2 core, ReaderGuard? guard = null)
     {
         _core = core;
+        _guard = guard;
         core.NavigationCompleted += (_, e) =>
         {
             _ready = e.IsSuccess;
@@ -52,7 +55,10 @@ public sealed class ReaderPresenter
                     _browserPages.Clear();
                     _context = page.Context;
                 }
-                var reuse = page.Retain && _browserPages.TryGet(page.Key, out var fp) && fp == page.Fingerprint;
+                // Design TP1: a kept copy whose pictures were refused while another page was shown is thrown away and sent again.
+                var spoiled = page.Retain && _guard?.TakeSpoiled(page.Key) == true;
+                if (spoiled) await _core.ExecuteScriptAsync("readerDrop(" + JsonSerializer.Serialize(page.Key) + ")");
+                var reuse = !spoiled && page.Retain && _browserPages.TryGet(page.Key, out var fp) && fp == page.Fingerprint;
                 string Payload(bool cached) => JsonSerializer.Serialize(new
                 {
                     key = page.Key, fingerprint = page.Fingerprint, body = cached ? "" : page.Body, style = cached ? "" : page.Style,
@@ -62,6 +68,7 @@ public sealed class ReaderPresenter
                     focusToken = page.FocusToken,
                     hoverDelay = Math.Clamp(AppServices.Engine.Config.Appearance.FolderHover.DelayMs, 50, 1000),
                 });
+                _guard?.Page(page.Key, page.Guard);   // before the page is shown: its requests are judged by its own rule
                 var result = await _core.ExecuteScriptAsync("magpiePresent(" + Payload(reuse) + ")");
                 if (result == "false" && reuse)
                     await _core.ExecuteScriptAsync("magpiePresent(" + Payload(false) + ")");

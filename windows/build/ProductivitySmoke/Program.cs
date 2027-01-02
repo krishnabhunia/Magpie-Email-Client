@@ -79,6 +79,7 @@ internal static partial class Program
                 CheckVersionManager(owner, output, theme);
                 CheckInfoWindow(owner, output, theme);
                 CheckHeadersWindow(owner, output, theme);
+                CheckTrackerWindows(owner, engine, output, theme);
             }
             if (expectStartupFailure)
             {
@@ -134,6 +135,7 @@ internal static partial class Program
             await CheckNotificationsAsync(owner, vm, engine, inbox);
             await CheckPrintAsync(owner, vm, engine, inbox);
             CheckFilterChips(owner, vm, engine);
+            CheckTrackers(vm, engine, inbox);
             CheckQuickMenuWindows(owner, vm);
             owner.Close();
             Console.WriteLine("PRODUCTIVITY_SMOKE_PASSED assertions=" + _assertions);
@@ -185,6 +187,7 @@ internal static partial class Program
             CheckQuickMenu(window!);
             CheckDragFoldersLook(window!); CheckPrintLook(window!);
             CheckFilterChipsLook(window!);
+            CheckTrackerLook(window!);
         }
         finally
         {

@@ -82,6 +82,12 @@ public partial class MainWindow
         // Design PT1: print.
         Add(EmailPrint.Command, EmailPrint.CommandDetail, EmailPrint.Key, "print printer paper hard copy page pages", PrintEmail, () => CanSaveEmail, EmailPrint.CommandOff);
         Add(EmailPrint.SettingsCommand, EmailPrint.SettingsCommandDetail, "", "print printing printer paper preview window conversation settings", () => SettingsWindow.OpenAt("General", "RowPrinting"));
+        // Design TP1: tracker protection.
+        Add(TrackerText.PaletteSettings, "Settings › General: " + TrackerText.BlockName + ", " + TrackerText.NoticeName + ", " + TrackerText.CleanLinksName + ", " + TrackerText.HoldSpamName + ".", "",
+            TrackerText.BlockKeywords + " " + TrackerText.NoticeKeywords + " settings", () => SettingsWindow.OpenAt("General", "RowTrackers"));
+        Add(TrackerText.PaletteSenders, TrackerText.PicturesPart + " · " + TrackerText.TrackersPart, "", TrackerText.AllowedSendersKeywords + " manage", () => AllowedSendersDialog.Open(this));
+        Add(TrackerText.PaletteShow, TrackerText.CardHeading, "", TrackerText.BlockKeywords + " " + TrackerText.NoticeKeywords + " card details",
+            () => _vm.Reader.ShowTrackersCommand.Execute(null), () => MailSelected() && _vm.Reader.HasTrackers, TrackerText.PaletteShowOff);
         // Designs RG2 / RG5: recipient groups.
         Add(RecipientGroups.SamePeopleWords, "A blank email to the To, Cc and Bcc of the open email you sent.", "Ctrl+Shift+N", "group recipients again same people",
             _vm.SamePeople, () => _vm.CanSamePeople, "Open an email you sent first.");

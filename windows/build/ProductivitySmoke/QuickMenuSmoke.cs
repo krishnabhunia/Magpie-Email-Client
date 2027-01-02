@@ -151,7 +151,7 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// The real button, the real gear and real keys (34.0.1). Found in review of 30.0.0: the checks above click no
+    /// The real button, the real gear and real keys (35.0.1). Found in review of 30.0.0: the checks above click no
     /// button and press no key, so the hook-up of the Menu button, the gear's right-click, Alt+M and Ctrl+, could all
     /// be taken out and every check would still pass. Here the events are raised on the real controls.
     /// </summary>
@@ -333,7 +333,7 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// The parts of the Menu fixes that need a window on a screen (34.0.1): the key column of Settings → Keyboard
+    /// The parts of the Menu fixes that need a window on a screen (35.0.1): the key column of Settings → Keyboard
     /// shortcuts, a minimised Settings window, and the keyboard after a click inside a web part.
     /// </summary>
     private static void CheckQuickMenuWindows(Window owner, MainViewModel vm)

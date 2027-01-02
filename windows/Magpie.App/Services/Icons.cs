@@ -33,6 +33,8 @@ public static class Icons
         // Design RS1: a feed (the sidebar's rail, the Settings page) and "Open in browser".
         ["feed"] = new("Feed", "M5 18a1 1 0 1 0 2 0 1 1 0 1 0-2 0z M4 11a9 9 0 0 1 9 9 M4 4a16 16 0 0 1 16 16", "#C2410C", "#FFEDD5", "#FED7AA", "#7C2D12"),
         ["browser"] = new("Open in browser", "M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "#1D4ED8", "#DBEAFE", "#BFDBFE", "#1E3A8A"),
+        // Design TP1: tracker protection (the bar above an email, the "Senders you have allowed" window) — a shield with a line through it.
+        ["tracker"] = new("Tracker protection", "M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6z M9 9l6 6", "#0F766E", "#CCFBF1", "#99F6E4", "#134E4A"),
         ["tag"] = new("Tag", "M3 12V3h9l9 9-9 9z M8 8h.01", "#BE185D", "#FCE7F3", "#FBCFE8", "#831843"),
         ["move"] = new("Move", "M3 6h6l2 2h10v11H3z M10 14h6 M14 12l2 2-2 2", "#334155", "#E2E8F0", "#E2E8F0", "#334155"),
         // Design OW1: open in its own window — a window with an arrow leaving its top-right corner.

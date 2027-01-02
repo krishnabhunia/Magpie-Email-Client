@@ -356,7 +356,7 @@ The table of section 5 holds as shown: the list is reached from the right-click 
 
 ---
 
-## 9. Fixes after a review of 30.0.0 (2 Jan 2027, 34.0.1, issue 225)
+## 9. Fixes after a review of 30.0.0 (2 Jan 2027, 35.0.1, issue 225)
 
 A review of the build found nine faults and one gap in the on-screen test. Nothing in the approved design changes: each
 fix makes the build do what sections 3, 4 and 8 already say.

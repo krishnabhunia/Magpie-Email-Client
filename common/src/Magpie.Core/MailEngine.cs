@@ -934,7 +934,9 @@ public sealed class MailEngine : IDisposable
     // ───────────────────────── quick replies (design B6) ─────────────────────────
 
     /// <summary>Sends a quick reply to <paramref name="original"/> through the outbox (so Undo works). Returns the outbox id.</summary>
-    public async Task<long> QuickReplyAsync(MessageRow original, string text, CancellationToken ct = default)
+    /// <param name="pictures">Design TP1 (row 15): the policy for the quoted email (<see cref="QuotePolicy"/>), so
+    /// its trackers are left out of the quote. Null = as before TP1.</param>
+    public async Task<long> QuickReplyAsync(MessageRow original, string text, CancellationToken ct = default, PicturePolicy? pictures = null)
     {
         using var operation = _versionOperations.Enter();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _versionStop.Token);
@@ -942,9 +944,29 @@ public sealed class MailEngine : IDisposable
         ct.ThrowIfCancellationRequested();
         var account = AccountById(original.AccountId) ?? throw new InvalidOperationException("This account is no longer in Magpie.");
         var (body, _) = await LoadAsync(original, false, ct);
-        var d = Composer.QuickReply(account, original, body, MyAddresses, text);
+        var d = Composer.QuickReply(account, original, body, MyAddresses, text, pictures);
         return QueueSend(d, DateTimeOffset.Now.AddSeconds(Config.UndoSendSeconds), null);
     }
+
+    // ───────────────────────── tracker protection (design TP1) ─────────────────────────
+
+    /// <summary>Is this copy of an email kept in Spam. Row 18 decides by the folder of the copy that is shown.</summary>
+    public bool InSpam(MessageRow row) => Store.GetFolder(row.FolderId)?.Role == FolderRole.Junk;
+
+    /// <summary>
+    /// The picture policy for one email of a reader, from Settings: every account's addresses, "Block trackers",
+    /// the senders whose trackers are allowed and the Spam rule. <paramref name="picturesShown"/> is the reader's
+    /// own answer (<see cref="TrackerProtection.PicturesShow"/>), <paramref name="allowedOnce"/> its "Allow once".
+    /// Hand it to <see cref="RenderMessage.Policy"/>, <see cref="EmailSaver.HtmlOf(MessageRow, MimeMessage, PicturePolicy)"/>
+    /// and <see cref="EmailSaver.HtmlOfConversation(IReadOnlyList{ValueTuple{MessageRow, MimeMessage}}, Func{MessageRow, PicturePolicy})"/>.
+    /// </summary>
+    public PicturePolicy PicturePolicyFor(MessageRow row, bool picturesShown, bool allowedOnce = false) =>
+        PicturePolicy.For(Config.Trackers, picturesShown, MyAddresses, row.FromAddress, allowedOnce, InSpam(row));
+
+    /// <summary>The picture policy for the email a reply or a forward quotes (row 15): for
+    /// <see cref="Composer.Prepare"/> and <see cref="QuickReplyAsync"/>.</summary>
+    public PicturePolicy QuotePolicy(MessageRow original) =>
+        PicturePolicy.ForQuote(Config.Trackers, MyAddresses, original.FromAddress, InSpam(original));
 
     // ───────────────────────── rules (design B5) ─────────────────────────
 

@@ -6,11 +6,11 @@ using Xunit;
 namespace Magpie.Core.Tests;
 
 /// <summary>
-/// 34.0.1 — fixes to the title bar's Menu after a review of 30.0.0 (design MA1 revision 2, issue 225). The parts that
+/// 35.0.1 — fixes to the title bar's Menu after a review of 30.0.0 (design MA1 revision 2, issue 225). The parts that
 /// are Core: the order of Ctrl+K's list and the words of the Update line. The button, the keys and the keyboard are
 /// checked by the on-screen test (QuickMenuSmoke.cs).
 /// </summary>
-public class Release3401Tests
+public class Release3501Tests
 {
     /// <summary>
     /// The three commands of Ctrl+K that "update" finds, in the order the main window adds them. The first two are

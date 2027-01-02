@@ -48,7 +48,7 @@ public sealed class ThreadWindow : Window, IReaderHost
     /// in Trash itself). Any other window never does, and closes when its email ends up there.
     /// </summary>
     private bool _binScope;
-    private string _typography = "", _deleteLook = "";
+    private string _typography = "", _deleteLook = "", _pictureLook = "";
 
     /// <summary>"2 of 42 in Inbox" — where the email is in the list the window was opened from.</summary>
     public TextBlock NavText { get; } = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
@@ -100,6 +100,7 @@ public sealed class ThreadWindow : Window, IReaderHost
         _binScope = BinScope(row);
         _typography = JsonSerializer.Serialize(AppServices.Engine.Config.Typography);
         _deleteLook = AppServices.Engine.Config.Appearance.DeleteDates.ToString();
+        _pictureLook = ThreadViewModel.PictureLook();
         _reader.ActionFolders = FoldersFor;
         Style = (Style)Application.Current.FindResource("Window.Dialog");
         ShowInTaskbar = true;   // a window of its own: it is found on the taskbar like any other
@@ -142,6 +143,8 @@ public sealed class ThreadWindow : Window, IReaderHost
         card = new SubjectCard(_head.SubjectText, () => _hover.SubjectContent(ownWindow: true), (id, anchor) => _hover.RunSubject(id, anchor, card!));
 
         _reader.PageReady += page => Ui.Post(() => _presenter.Show(page));
+        // Design TP1 (row 29): "Show" on the tracker bar opens the card in this window's page.
+        _reader.ShowTrackersRequested += id => Ui.Post(() => { if (_ready) _ = _web.CoreWebView2.ExecuteScriptAsync(id > 0 ? $"tpShow({id})" : "tpShow()"); });
         _reader.Loading += _presenter.Loading;
         _reader.ThreadRemoved += () => Ui.Post(CloseOnce);   // archived, deleted, snoozed, moved from here
         _reader.PropertyChanged += OnReaderChanged;
@@ -319,6 +322,9 @@ public sealed class ThreadWindow : Window, IReaderHost
         _reader.RefreshAiVisibility();   // AI switched off: the Summarise button and a running summary go
         var look = AppServices.Engine.Config.Appearance.DeleteDates.ToString();
         if (look != _deleteLook) { _deleteLook = look; _reader.RefreshDeleteBar(); }   // design DD1: another look for the deletion dates
+        // Design TP1: a tracker setting or a sender list changed (here, in Settings, in another window): build the page again.
+        var pictures = ThreadViewModel.PictureLook();
+        if (pictures != _pictureLook) { _pictureLook = pictures; _reader.RefreshPictures(); }
         var typography = JsonSerializer.Serialize(AppServices.Engine.Config.Typography);
         if (typography == _typography) return;
         _typography = typography;
@@ -440,7 +446,8 @@ public sealed class ThreadWindow : Window, IReaderHost
                         e.MenuItems.Remove(item);
             };
             _ready = true;
-            _presenter.Attach(core);   // shows the page the reader has prepared meanwhile
+            // Design TP1 (row 17): the second lock, set before the first page. Then the page the reader has prepared meanwhile.
+            _presenter.Attach(core, ReaderGuard.Attach(core, "email window"));
         }
         catch (Exception ex)
         {

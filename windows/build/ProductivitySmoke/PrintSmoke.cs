@@ -31,6 +31,7 @@ internal static partial class Program
     {
         var (loader, report, showUi, asker, confirmer) = (EmailSaveActions.Loader, EmailSaveActions.ReportError, EmailPrintActions.ShowUi, EmailPrintActions.Asker, EmailPrintActions.Confirmer);
         var remote = engine.Config.RemoteImages;
+        var trackers = engine.Config.Trackers;
         var problems = new List<string>();
         var asked = new List<string>();
         var opened = 0;
@@ -46,6 +47,7 @@ internal static partial class Program
         {
             engine.Config.Printing = new PrintSettings();
             engine.Config.RemoteImages = RemoteImages.Ask;
+            engine.Config.Trackers = new TrackerSettings();   // design TP1: trackers blocked, as a new installation has it
             EmailSaveActions.ReportError = (title, text) => problems.Add(title + ": " + text);
             EmailSaveActions.Loader = (row, _) => Task.FromResult<MimeMessage?>(PrintSmokeMime(row));
             EmailPrintActions.ShowUi = _ => opened++;
@@ -89,6 +91,13 @@ internal static partial class Program
             window = await EmailPrintActions.RunAsync(owner, vm, what, null);
             Assert(EmailPrintActions.LastPage.Contains(" src=\"https://maps.example.test/", StringComparison.Ordinal) && window!.FindName("PrintNote") is TextBlock { Visibility: Visibility.Collapsed },
                 "With pictures always shown they are on the page");
+            // Design TP1 on Print's page: the picture nobody can see is a tracker, and it is not printed (or asked for).
+            Assert(!EmailPrintActions.LastPage.Contains("seen.gif", StringComparison.Ordinal), "A tracker is left out of the page Print shows, also with pictures always shown");
+            Assert(await PrintLaidOutAsync(window), "That page loads with the second lock on it");
+            engine.Config.Trackers.Block = false;
+            window = await EmailPrintActions.RunAsync(owner, vm, what, null);
+            Assert(EmailPrintActions.LastPage.Contains(" src=\"https://maps.example.test/seen.gif\"", StringComparison.Ordinal), "With “Block trackers” off the page is as it was before");
+            engine.Config.Trackers.Block = true;
             Assert(await PrintLaidOutAsync(window), "That page loads too");
             engine.Config.RemoteImages = RemoteImages.Ask;
 
@@ -148,6 +157,7 @@ internal static partial class Program
             (EmailSaveActions.Loader, EmailSaveActions.ReportError, EmailPrintActions.ShowUi, EmailPrintActions.Asker, EmailPrintActions.Confirmer) = (loader, report, showUi, asker, confirmer);
             engine.Config.Printing = new PrintSettings();
             engine.Config.RemoteImages = remote;
+            engine.Config.Trackers = trackers;
             engine.Store.DeleteUids(inbox, rows.Select(r => r.Uid).ToList());
             vm.BuildToolbar();
         }
@@ -160,7 +170,8 @@ internal static partial class Program
         m.To.Add(MailboxAddress.Parse("me@example.test"));
         m.Subject = row.Subject;
         m.Date = row.Date;
-        var b = new BodyBuilder { TextBody = "See you there.", HtmlBody = "<p>See you there.</p><script>alert(1)</script><img src=\"https://maps.example.test/jaipur.png\">" };
+        var b = new BodyBuilder { TextBody = "See you there.", HtmlBody = "<p>See you there.</p><script>alert(1)</script><img src=\"https://maps.example.test/jaipur.png\">"
+            + "<img src=\"https://maps.example.test/seen.gif\" width=\"1\" height=\"1\">" };
         if (row.MessageId == "print-1") b.Attachments.Add("tickets.pdf", new byte[] { 1, 2, 3 }, new ContentType("application", "pdf"));
         m.Body = b.ToMessageBody();
         return m;

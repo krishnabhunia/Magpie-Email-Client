@@ -7,7 +7,7 @@
     "### Fixed"    a bug or error fixed                                          -> x.y.z
     then run: python common/scripts/release_prep.py apply --date YYYY-MM-DD   (it works the number out) -->
 
-## 34.0.1 (2 Jan 2027)
+## 35.0.1 (2 Jan 2027)
 <!-- closes: #225 -->
 ### Fixed
 - **A second click on the Menu button closes its list.** The list in the title bar went away and came straight back, so it could only be closed with Esc or a click somewhere else.
@@ -18,6 +18,25 @@
 - **Update or downgrade… says why it cannot open.** If Magpie began checking for updates just after the list opened, picking the line did nothing. Magpie now says it is busy with a version — under the list of emails, with **Try again** beside it; in Calendar and Contacts, in a small box.
 - **A minimised Settings window comes back.** Rules, Templates, Signatures & replies and Settings from the Menu, Ctrl+, and the gear left a minimised Settings window on the taskbar.
 - **Settings → Keyboard shortcuts shows every key whole.** The end of "Alt+M,  then  R  /  T  /  S  /  U" was cut off. In a narrow Settings window the words beside a key now wrap instead of being cut off.
+
+## 35.0.0 (2 Jan 2027)
+### New
+- **Trackers stay blocked, also when an email's pictures are shown.** A tracker is a picture, usually one you cannot see, that tells the sender you opened their email, when, and roughly where. Magpie now recognises such pictures on this computer and does not ask for them: after **Load images**, for a sender whose pictures you always show, and with "Always load". Three signs make a picture a tracker, and one is enough: it comes from a known tracking address of a newsletter or sales-mail service (a short list that comes with Magpie), it is invisible (2 × 2 or smaller, or hidden), or its address carries one of your email addresses. Nothing is looked up on the internet to decide.
+- **A chip on the email says how many.** Beside the date an email shows "1 tracker blocked" or "3 trackers blocked". Click it (or press Enter) for a small card: what was blocked, each named by its service or site only, never by its whole address.
+- **Allow once, or one sender for good.** In the card, **Allow once** loads the trackers and pictures of that conversation until you open another one (the chip turns amber, with **Block again**), and **Always allow trackers from…** lets one sender's trackers through from now on, with Undo.
+- **Settings → General, under "Pictures from the internet" (Windows):** **Block trackers** (on), **Show blocked trackers** (on the email as a chip, as a bar above the email, or not at all), **Take tracking additions off links** (off), **In Spam, load nothing from the internet** (on) and **Senders you have allowed → Manage…**, the first place to take a sender off the "always show pictures" list or the trackers list.
+- **Links without their tracking additions, if you switch it on (Windows).** When you click a link, the extra codes shops and newsletters add to it (utm_source, fbclid, gclid and the like) are taken off before it opens; a note offers **Open original link**. Unsubscribe links, mailto links and a link you copy are never changed, and links that go through a newsletter service first are left as they are.
+- **Ctrl+K (Windows):** Tracker protection settings, Senders you have allowed, Show blocked trackers.
+
+### Changed
+- **Replies, forwards, saved files and printed emails leave trackers out.** The quoted email in a reply or a forward, a saved web page, a saved PDF and the page **Print…** puts on paper (Windows) no longer carry tracker pictures, so your personal code is not passed on. An email saved as an email file (.eml) stays the original.
+- **In Spam, nothing from the internet loads by itself (Windows).** Whatever "Always load" or your sender lists say, an email in Spam shows its pictures only after **Load images** — on the page Print… shows too. A switch in Settings turns this off.
+- **The pictures bar counts ordinary pictures only.** An email whose only internet picture is a tracker no longer asks you to load it, and Print… no longer says that pictures were left out of it.
+- **A second lock in the reading pane (Windows).** The reading pane, an email's own window, the Print window and the hidden page that prints PDFs now refuse anything from the internet that an email was not built to show.
+- **The Mac** gets the blocking, the chip, the card and **Allow once** from the same page. It has no settings for trackers, no "Always allow", no link cleaning and no second lock yet. Nobody has run the Mac app.
+
+### Fixed
+- **Three kinds of internet picture loaded while pictures were blocked.** A background picture whose address held an "&", and a background picture whose address began with "//" (in a style or in a background attribute), were not held back. They are now, and they count in the pictures bar.
 
 ## 34.0.0 (1 Jan 2027)
 <!-- closes: #68 -->

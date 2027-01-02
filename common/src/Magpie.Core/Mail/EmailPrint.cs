@@ -127,6 +127,20 @@ public static class EmailPrint
         try { return RemotePicture.IsMatch(html); }
         catch (RegexMatchTimeoutException) { return true; }
     }
+
+    private static readonly IReadOnlyDictionary<string, string> NoInline = new Dictionary<string, string>();
+
+    /// <summary>
+    /// True when the note about pictures belongs in the Print window: this email's pictures are not shown and its text
+    /// asks for one you could load. Design TP1: while trackers are blocked a tracker is not such a picture — an email
+    /// whose only internet picture is a tracker has no Load images bar in the reader, so the note must not send you
+    /// there. With "Block trackers" off this is <see cref="HasRemotePictures"/>, as in 33.0.0.
+    /// </summary>
+    public static bool PicturesLeftOut(string? html, PicturePolicy pictures)
+    {
+        if (pictures.AllowPictures || !HasRemotePictures(html)) return false;
+        return !pictures.BlockTrackers || HtmlRenderer.SanitizeBody(html!, NoInline, pictures, logFailure: false).BlockedImages > 0;
+    }
 }
 
 /// <summary>

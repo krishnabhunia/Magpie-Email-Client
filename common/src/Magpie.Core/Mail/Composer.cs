@@ -165,7 +165,11 @@ public static class Composer
     }
 
     /// <summary>Prepares a reply/forward draft from the original message.</summary>
-    public static Draft Prepare(ComposeMode mode, Account account, MessageRow original, MessageBody? body, IReadOnlyCollection<string> myAddresses, MimeMessage? originalMime)
+    /// <param name="pictures">Design TP1 (row 15): the policy for the quoted email — <see cref="PicturePolicy.ForQuote"/>
+    /// — so its tracker pictures are left out of the quote and the reader's personal code is not passed on. Null =
+    /// as before TP1: every internet picture of the original is quoted.</param>
+    public static Draft Prepare(ComposeMode mode, Account account, MessageRow original, MessageBody? body, IReadOnlyCollection<string> myAddresses, MimeMessage? originalMime,
+        PicturePolicy? pictures = null)
     {
         var d = new Draft { AccountId = account.Id, Mode = mode, ThreadKey = original.ThreadKey };
         var isMine = myAddresses.Contains(original.FromAddress, StringComparer.OrdinalIgnoreCase);
@@ -180,13 +184,13 @@ public static class Composer
             var refs = Threading.ParseReferences(original.References);
             if (mid.Length > 0 && !refs.Contains(mid)) refs.Add(mid);
             d.References = string.Join(" ", refs.TakeLast(20).Select(r => "<" + r + ">"));
-            d.Html = "<p><br></p>" + sig + QuoteBlock(original, body);
+            d.Html = "<p><br></p>" + sig + QuoteBlock(original, body, pictures);
         }
         else if (mode == ComposeMode.Forward)
         {
             d.Subject = Threading.ForwardSubject(original.Subject);
             d.ForwardOfRow = original.Id;
-            d.Html = "<p><br></p>" + sig + ForwardBlock(original, body);
+            d.Html = "<p><br></p>" + sig + ForwardBlock(original, body, pictures);
             if (originalMime != null)
                 foreach (var part in originalMime.BodyParts)
                     if (part is MimePart { IsAttachment: true } || part is MessagePart) d.CarriedParts.Add(part);
@@ -236,30 +240,37 @@ public static class Composer
     }
 
     /// <summary>A quick reply (design B6): the reply draft with <paramref name="text"/> as its message, above the signature and quote.</summary>
-    public static Draft QuickReply(Account account, MessageRow original, MessageBody? body, IReadOnlyCollection<string> myAddresses, string text)
+    public static Draft QuickReply(Account account, MessageRow original, MessageBody? body, IReadOnlyCollection<string> myAddresses, string text,
+        PicturePolicy? pictures = null)
     {
-        var d = Prepare(ComposeMode.Reply, account, original, body, myAddresses, null);
+        var d = Prepare(ComposeMode.Reply, account, original, body, myAddresses, null, pictures);
         const string empty = "<p><br></p>";
         d.Html = TextToParagraphs(text) + (d.Html.StartsWith(empty, StringComparison.Ordinal) ? d.Html[empty.Length..] : d.Html);
         return d;
     }
 
-    private static string BodyForQuote(MessageBody? body)
+    /// <summary>
+    /// The quoted email's text: only the sanitised body (never scripts), with remote images kept as-is for the
+    /// recipient. Design TP1 (row 15): under a policy that blocks trackers, a tracker picture is taken out whole —
+    /// a sender the user allowed keeps them, and with no policy (or "Block trackers" off) the quote is as before.
+    /// Pictures are quoted whatever the policy says about showing them: nothing is loaded here.
+    /// </summary>
+    internal static string BodyForQuote(MessageBody? body, PicturePolicy? pictures = null)
     {
         if (body == null) return "";
         var html = string.IsNullOrWhiteSpace(body.Html) ? MimeText.TextToHtml(body.Text) : body.Html;
-        // Quote only the sanitised body (never scripts), with remote images kept as-is for the recipient.
-        return HtmlRenderer.SanitizeBody(html, new Dictionary<string, string>(), allowRemote: true).html;
+        var policy = pictures == null ? PicturePolicy.AsBefore(true) : pictures with { AllowPictures = true };
+        return HtmlRenderer.Sanitize(html, new Dictionary<string, string>(), policy, logFailure: true, dropTrackers: true).Html;
     }
 
-    public static string QuoteBlock(MessageRow o, MessageBody? body)
+    public static string QuoteBlock(MessageRow o, MessageBody? body, PicturePolicy? pictures = null)
     {
         var who = string.IsNullOrWhiteSpace(o.FromName) ? o.FromAddress : $"{o.FromName} &lt;{WebUtility.HtmlEncode(o.FromAddress)}&gt;";
         var when = o.Date.ToLocalTime().ToString("ddd, d MMM yyyy 'at' HH:mm");
-        return $"<div class=\"magpie-quote\"><p>On {WebUtility.HtmlEncode(when)}, {who} wrote:</p><blockquote style=\"margin:0 0 0 .8ex;border-left:2px solid #ccc;padding-left:1ex\">{BodyForQuote(body)}</blockquote></div>";
+        return $"<div class=\"magpie-quote\"><p>On {WebUtility.HtmlEncode(when)}, {who} wrote:</p><blockquote style=\"margin:0 0 0 .8ex;border-left:2px solid #ccc;padding-left:1ex\">{BodyForQuote(body, pictures)}</blockquote></div>";
     }
 
-    public static string ForwardBlock(MessageRow o, MessageBody? body)
+    public static string ForwardBlock(MessageRow o, MessageBody? body, PicturePolicy? pictures = null)
     {
         var sb = new StringBuilder("<div class=\"magpie-quote\"><p>---------- Forwarded message ---------<br>");
         sb.Append($"From: {WebUtility.HtmlEncode(o.Sender)} &lt;{WebUtility.HtmlEncode(o.FromAddress)}&gt;<br>");
@@ -267,7 +278,7 @@ public static class Composer
         sb.Append($"Subject: {WebUtility.HtmlEncode(o.Subject)}<br>");
         sb.Append($"To: {WebUtility.HtmlEncode(o.To)}<br>");
         if (!string.IsNullOrEmpty(o.Cc)) sb.Append($"Cc: {WebUtility.HtmlEncode(o.Cc)}<br>");
-        sb.Append("</p>").Append(BodyForQuote(body)).Append("</div>");
+        sb.Append("</p>").Append(BodyForQuote(body, pictures)).Append("</div>");
         return sb.ToString();
     }
 
